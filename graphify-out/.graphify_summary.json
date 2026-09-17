@@ -1,0 +1,196 @@
+{
+  "num_nodes": 356,
+  "num_edges": 505,
+  "num_communities": 43,
+  "god_nodes": [
+    {
+      "id": "backtalk_backtalk_vlog_log",
+      "label": "log()",
+      "degree": 28
+    },
+    {
+      "id": "backtalk_backtalk_brain_warmbrain",
+      "label": "WarmBrain",
+      "degree": 17
+    },
+    {
+      "id": "backtalk_backtalk_main_amain",
+      "label": "amain()",
+      "degree": 17
+    },
+    {
+      "id": "backtalk_backtalk_mouth_mouth",
+      "label": "Mouth",
+      "degree": 17
+    },
+    {
+      "id": "backtalk_readme_backtalk",
+      "label": "backtalk (voice loop)",
+      "degree": 13
+    },
+    {
+      "id": "ai_visualizer_readme_signalbuscontract",
+      "label": "Signal bus contract (.voice_state, .voice_waveform, .voice_loading_pid)",
+      "degree": 10
+    },
+    {
+      "id": "backtalk_backtalk_ducking_ducker",
+      "label": "Ducker",
+      "degree": 9
+    },
+    {
+      "id": "backtalk_backtalk_ears_warm",
+      "label": "warm()",
+      "degree": 9
+    },
+    {
+      "id": "backtalk_backtalk_main_speak_reply",
+      "label": "speak_reply()",
+      "degree": 9
+    },
+    {
+      "id": "backtalk_backtalk_ptt_pttlistener",
+      "label": "PTTListener",
+      "degree": 9
+    }
+  ],
+  "surprises": [
+    {
+      "source": "Adoption policy (never delete/overwrite, adopt existing setups)",
+      "target": "Phase 3: Wire the voice",
+      "source_files": [
+        "fullstack-agent/README.md",
+        "ai-visualizer/ai-visualizer.md"
+      ],
+      "confidence": "INFERRED",
+      "relation": "semantically_similar_to",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities; semantically similar concepts with no structural link"
+    },
+    {
+      "source": "Rules That Can't Lapse",
+      "target": "Ask-First Permission Mode",
+      "source_files": [
+        "CLAUDE.md",
+        "backtalk/README.md"
+      ],
+      "confidence": "INFERRED",
+      "relation": "semantically_similar_to",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; semantically similar concepts with no structural link"
+    },
+    {
+      "source": "Issue-Driven Contribution Workflow",
+      "target": "Issue-Driven Contribution Workflow",
+      "source_files": [
+        "backtalk/CONTRIBUTING.md",
+        "fullstack-agent/CONTRIBUTING.md"
+      ],
+      "confidence": "INFERRED",
+      "relation": "semantically_similar_to",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; semantically similar concepts with no structural link"
+    },
+    {
+      "source": "Issue-not-PR contribution policy",
+      "target": "Adoption policy (never delete/overwrite, adopt existing setups)",
+      "source_files": [
+        "ai-visualizer/CONTRIBUTING.md",
+        "fullstack-agent/README.md"
+      ],
+      "confidence": "INFERRED",
+      "relation": "semantically_similar_to",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; semantically similar concepts with no structural link"
+    },
+    {
+      "source": "Phase 5.75: Leave a Desktop icon/launcher",
+      "target": "macOS .command PATH export requirement",
+      "source_files": [
+        "ai-visualizer/ai-visualizer.md",
+        "fullstack-agent/fullstack-agent.md"
+      ],
+      "confidence": "INFERRED",
+      "relation": "semantically_similar_to",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; semantically similar concepts with no structural link"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `Mouth` connect `Mouth` to `main.py`, `signals.py`, `mouth.py`, `Ducker`?",
+      "why": "High betweenness centrality (0.067) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `log()` connect `main.py` to `WarmBrain`, `signals.py`, `Mouth`, `mouth.py`?",
+      "why": "High betweenness centrality (0.062) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `WarmBrain` connect `WarmBrain` to `main.py`, `signals.py`?",
+      "why": "High betweenness centrality (0.051) - this node is a cross-community bridge."
+    },
+    {
+      "type": "verify_inferred",
+      "question": "Are the 2 inferred relationships involving `Mouth` (e.g. with `speak_reply()` and `Ducker`) actually correct?",
+      "why": "`Mouth` has 2 INFERRED edges - model-reasoned connections that need verification."
+    },
+    {
+      "type": "isolated_nodes",
+      "question": "What connects `AV`, `run.sh script`, `install.sh script` to the rest of the system?",
+      "why": "47 weakly-connected nodes found - possible documentation gaps or missing edges."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `main.py` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.0597567424643046 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `backtalk (voice loop)` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.07311827956989247 - nodes in this community are weakly interconnected."
+    }
+  ],
+  "labels": {
+    "0": "main.py",
+    "1": "backtalk (voice loop)",
+    "2": "WarmBrain",
+    "3": "signals.py",
+    "4": "Mouth",
+    "5": "mouth.py",
+    "6": "Ducker",
+    "7": "Templates (starter files)",
+    "8": "PTTListener",
+    "9": "ai-visualizer (repo)",
+    "10": "fullstack-agent (repo)",
+    "11": "server.py",
+    "12": "_typed_reader",
+    "13": "ai-visualizer setup wizard",
+    "14": "Signal bus contract (.voice_state, .voice_waveform, .voice_loading_pid)",
+    "15": "Phase 4: Wire the seams (config wiring)",
+    "16": "Face in the Code (rain) face",
+    "17": "Adoption policy (never delete/overwrite, adopt existing setups)",
+    "18": "ai-visualizer troubleshooting guide",
+    "19": "ai-visualizer/update.sh",
+    "20": "install.sh",
+    "21": "backtalk/run.sh",
+    "22": "backtalk/update.sh",
+    "23": "start.sh",
+    "24": "fullstack-agent/update.sh",
+    "25": "obsidian.json Registration Step",
+    "26": "AI Memory Vault (project)",
+    "27": "core.js",
+    "28": "ai-visualizer/run.sh",
+    "29": "Issue-Driven Contribution Workflow",
+    "30": "Part 1: Get Connected",
+    "31": "Part 2: Build The System",
+    "32": "AI Priming",
+    "33": "Living Profile",
+    "34": "Vault Rules for AI (template)",
+    "35": "Vault Backup Guidance",
+    "36": "Cloud Sync Conflict Risk",
+    "37": "face.png (Elderly Man Portrait)",
+    "38": "Voice Console Commands",
+    "39": "Habits That Compound",
+    "40": "Jarvis Tone Rules",
+    "41": "How The Vault Stays Healthy",
+    "42": "backtalk"
+  }
+}
