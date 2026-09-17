@@ -10,102 +10,72 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 :root{
-  --bg:#F2F0F4;
-  --card:#FFFFFF;
-  --ink:#0D0C0E;
-  --muted:#5C5B5E;
-  --faint:#BCB2AD;
-  --accent:#EE4924;
-  --slate:#677A99;
-  --teal:#2C514A;
-  --pos:#1A9E5C;
-  --neg:#D93025;
-  --line:#EDEAEE;
-  --radius:16px;
+  --bg:#F2F0F4; --card:#FFFFFF; --ink:#0D0C0E; --muted:#5C5B5E; --faint:#BCB2AD;
+  --accent:#EE4924; --slate:#677A99; --teal:#2C514A; --pos:#1A9E5C; --neg:#D93025;
+  --line:#EDEAEE; --radius:16px;
 }
 :root[data-theme="dark"]{
   --bg:#0D0C0E; --card:#181719; --ink:#F2F0F4; --muted:#BCB2AD;
   --faint:#5C5B5E; --line:#262428;
 }
 *{margin:0;padding:0;box-sizing:border-box}
-body{
-  font-family:'Inter',-apple-system,'Segoe UI',sans-serif;
-  background:var(--bg); color:var(--ink);
-  -webkit-font-smoothing:antialiased;
-  padding:20px 16px 48px;
-}
+body{font-family:'Inter',-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);
+  -webkit-font-smoothing:antialiased;padding:20px 16px 48px}
 .wrap{max-width:1560px;margin:0 auto}
 
 .topbar{display:flex;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:11px;margin-right:auto}
-.logo{
-  width:38px;height:38px;border-radius:11px;background:var(--accent);
-  display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px;
-  box-shadow:0 4px 12px rgba(238,73,36,.28);flex-shrink:0;
-}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--accent);display:grid;place-items:center;
+  color:#fff;font-weight:700;font-size:16px;box-shadow:0 4px 12px rgba(238,73,36,.28);flex-shrink:0}
 .brand h1{font-size:19px;font-weight:600;letter-spacing:-.3px;line-height:1.2}
-.brand p{font-size:12px;color:var(--muted);font-weight:400}
+.brand p{font-size:12px;color:var(--muted)}
 .segment{display:flex;background:var(--card);border-radius:11px;padding:4px;gap:2px;border:1px solid var(--line)}
-.segment button{
-  border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:500;
-  color:var(--muted);padding:7px 15px;border-radius:8px;cursor:pointer;transition:.15s;
-}
+.segment button{border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:500;
+  color:var(--muted);padding:7px 15px;border-radius:8px;cursor:pointer;transition:.15s}
 .segment button.on{background:var(--ink);color:var(--bg)}
-.iconbtn{
-  width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--card);
-  display:grid;place-items:center;cursor:pointer;font-size:15px;color:var(--muted);transition:.15s;
-}
+.iconbtn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--card);
+  display:grid;place-items:center;cursor:pointer;font-size:15px;color:var(--muted);transition:.15s}
 .iconbtn:hover{border-color:var(--faint)}
 
 .grid{display:grid;grid-template-columns:repeat(4,1fr) 320px;gap:16px;align-items:start}
-.card{
-  background:var(--card);border-radius:var(--radius);padding:18px;
-  border:1px solid var(--line);
-}
+.card{background:var(--card);border-radius:var(--radius);padding:18px;border:1px solid var(--line)}
 .card.pad0{padding:0;overflow:hidden}
 
+.stat{cursor:default}
 .stat .row1{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
 .stat .name{font-size:13.5px;font-weight:600;letter-spacing:-.1px}
 .stat .sub{font-size:11px;color:var(--faint);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
 .coin{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px;flex-shrink:0}
-.big{font-size:27px;font-weight:700;letter-spacing:-1px;line-height:1.1}
+.big{font-size:27px;font-weight:700;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums}
 .row2{display:flex;align-items:center;justify-content:space-between;margin-top:9px}
 .vs{font-size:11.5px;color:var(--faint)}
-.pill{
-  font-size:11px;font-weight:600;padding:3.5px 9px;border-radius:20px;
-  display:inline-flex;align-items:center;gap:3px;
-}
+.pill{font-size:11px;font-weight:600;padding:3.5px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:3px}
 .pill.up{background:rgba(26,158,92,.1);color:var(--pos)}
 .pill.down{background:rgba(217,48,37,.1);color:var(--neg)}
 .pill.neutral{background:rgba(103,122,153,.12);color:var(--slate)}
+.pill.warn{background:rgba(238,73,36,.12);color:var(--accent)}
 
 .rail{grid-column:5;grid-row:1 / span 3;display:flex;flex-direction:column;gap:16px}
 .balance .lab{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
-.balance .amt{font-size:32px;font-weight:700;letter-spacing:-1.3px;margin:9px 0 3px}
-.balance .meta{font-size:11.5px;color:var(--faint);margin-bottom:15px}
+.balance .amt{font-size:32px;font-weight:700;letter-spacing:-1.3px;margin:9px 0 3px;font-variant-numeric:tabular-nums}
+.balance .meta{font-size:11.5px;color:var(--faint);margin-bottom:15px;line-height:1.5}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.abtn{
-  border:1px solid var(--line);background:transparent;border-radius:10px;padding:10px 6px;
+.abtn{border:1px solid var(--line);background:transparent;border-radius:10px;padding:10px 6px;
   font-family:inherit;font-size:11.5px;font-weight:500;color:var(--ink);cursor:pointer;
-  display:flex;align-items:center;justify-content:center;gap:5px;transition:.15s;
-}
-.abtn:hover{border-color:var(--faint)}
+  display:flex;align-items:center;justify-content:center;gap:5px;transition:.15s}
+.abtn:hover{border-color:var(--faint);transform:translateY(-1px)}
 .abtn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .abtn.primary:hover{filter:brightness(.94)}
 
-.panelhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.panelhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;gap:8px}
 .panelhead h3{font-size:13.5px;font-weight:600;letter-spacing:-.1px}
-.dots{color:var(--faint);cursor:pointer;font-size:15px;letter-spacing:1px}
-.minihead{
-  display:grid;grid-template-columns:1fr 62px 58px;gap:8px;
-  font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;
-  padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:4px;
-}
-.lrow{
-  display:grid;grid-template-columns:1fr 62px 58px;gap:8px;align-items:center;
-  padding:9px 0;border-bottom:1px solid var(--line);
-}
-.lrow:last-child{border-bottom:0;padding-bottom:0}
+.minihead{display:grid;grid-template-columns:1fr 62px 58px;gap:8px;font-size:10px;color:var(--faint);
+  text-transform:uppercase;letter-spacing:.5px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.lrow{display:grid;grid-template-columns:1fr 62px 58px;gap:8px;align-items:center;padding:9px 0;
+  border-bottom:1px solid var(--line);cursor:pointer;transition:.12s;border-radius:6px}
+.lrow:hover{background:var(--bg)}
+.lrow:last-child{border-bottom:0}
+.lrow.sel{background:rgba(238,73,36,.07)}
 .who{display:flex;align-items:center;gap:9px;min-width:0}
 .who .nm{font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who .tk{font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.4px}
@@ -115,53 +85,66 @@ body{
 .leaders{grid-column:1 / 3}
 .chartcard{grid-column:3 / 5}
 .bars{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
-.bar{border-radius:11px;padding:11px;position:relative;overflow:hidden}
+.bar{border-radius:11px;padding:11px;cursor:pointer;transition:.15s}
+.bar:hover{transform:translateY(-2px)}
 .bar .bp{font-size:10.5px;font-weight:600;margin-bottom:22px}
 .bar .bv{font-size:9.5px;color:var(--muted)}
-.tf{display:flex;gap:4px}
-.tf button{
-  border:1px solid var(--line);background:transparent;border-radius:7px;padding:4px 9px;
-  font-family:inherit;font-size:10.5px;font-weight:500;color:var(--muted);cursor:pointer;transition:.15s;
-}
+.tf{display:flex;gap:4px;flex-wrap:wrap}
+.tf button{border:1px solid var(--line);background:transparent;border-radius:7px;padding:4px 9px;
+  font-family:inherit;font-size:10.5px;font-weight:500;color:var(--muted);cursor:pointer;transition:.15s}
+.tf button:hover{border-color:var(--faint)}
 .tf button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chartwrap{position:relative;height:196px;margin-top:6px}
 
 .tablecard{grid-column:1 / 5}
 .thead-bar{display:flex;align-items:center;gap:12px;padding:18px 18px 14px;flex-wrap:wrap}
 .thead-bar h3{font-size:14px;font-weight:600;margin-right:auto;letter-spacing:-.1px}
-.search{
-  display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:9px;
-  padding:7px 11px;font-size:12px;color:var(--faint);min-width:190px;
-}
+.search{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:9px;
+  padding:7px 11px;font-size:12px;color:var(--faint);min-width:200px;transition:.15s}
+.search:focus-within{border-color:var(--accent)}
 .search input{border:0;background:transparent;font-family:inherit;font-size:12px;color:var(--ink);outline:0;width:100%}
 table{width:100%;border-collapse:collapse}
-th{
-  font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;
-  font-weight:500;text-align:right;padding:9px 14px;border-bottom:1px solid var(--line);
-  border-top:1px solid var(--line);background:var(--bg);
-}
+th{font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;font-weight:500;
+  text-align:right;padding:9px 14px;border-bottom:1px solid var(--line);border-top:1px solid var(--line);
+  background:var(--bg);cursor:pointer;user-select:none;white-space:nowrap;transition:.15s}
+th:hover{color:var(--ink)}
+th.sorted{color:var(--accent)}
 th:first-child{text-align:left;padding-left:18px}
 th:last-child{padding-right:18px}
 td{padding:12px 14px;text-align:right;font-size:12.5px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 td:first-child{text-align:left;padding-left:18px}
 td:last-child{padding-right:18px}
 tbody tr:last-child td{border-bottom:0}
-tbody tr{transition:.12s}
+tbody tr{transition:.12s;cursor:pointer}
 tbody tr:hover{background:var(--bg)}
 .asset{display:flex;align-items:center;gap:10px}
 .asset .nm{font-size:12.5px;font-weight:500}
 .asset .tk{font-size:9.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.4px}
-.spark{display:block}
+.mini{width:56px;height:6px;background:var(--line);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle}
+.mini i{display:block;height:100%;border-radius:3px}
+.empty{padding:38px;text-align:center;color:var(--faint);font-size:13px}
 
-.foot{
-  margin-top:22px;padding-top:16px;border-top:1px solid var(--line);
-  font-size:11px;color:var(--faint);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
-}
-.flag{
-  grid-column:1 / 6;background:rgba(238,73,36,.06);border:1px solid rgba(238,73,36,.22);
-  border-radius:12px;padding:12px 15px;font-size:12px;color:var(--ink);line-height:1.55;
-}
+.flag{grid-column:1 / 6;background:rgba(238,73,36,.06);border:1px solid rgba(238,73,36,.22);
+  border-radius:12px;padding:13px 16px;font-size:12px;line-height:1.6}
 .flag b{color:var(--accent)}
+.foot{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:11px;color:var(--faint);
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(13,12,14,.4);opacity:0;pointer-events:none;transition:.22s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:400px;max-width:92vw;background:var(--card);
+  border-left:1px solid var(--line);transform:translateX(100%);transition:transform .26s cubic-bezier(.4,0,.2,1);
+  z-index:50;padding:24px;overflow-y:auto}
+.drawer.on{transform:translateX(0)}
+.drawer h2{font-size:19px;font-weight:600;letter-spacing:-.4px;margin-bottom:3px}
+.drawer .dsub{font-size:12px;color:var(--faint);margin-bottom:20px}
+.dclose{position:absolute;top:20px;right:20px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);
+  background:transparent;cursor:pointer;color:var(--muted);font-size:15px;line-height:1}
+.dstat{display:flex;justify-content:space-between;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line)}
+.dstat .k{font-size:12px;color:var(--muted)}
+.dstat .v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.dnote{margin-top:18px;padding:13px;border-radius:10px;background:var(--bg);font-size:11.5px;line-height:1.6;color:var(--muted)}
 
 @media(max-width:1280px){
   .grid{grid-template-columns:repeat(4,1fr)}
@@ -189,77 +172,75 @@ tbody tr:hover{background:var(--bg)}
       <div class="logo">E</div>
       <div>
         <h1>Executive Dashboard</h1>
-        <p>AI adoption &amp; value &middot; IXS Coatings / GFX Solutions</p>
+        <p>Copilot &amp; Claude seat utilization &middot; IXS Coatings / GFX Solutions</p>
       </div>
     </div>
-    <div class="segment">
-      <button class="on">30D</button><button>90D</button><button>1Y</button>
+    <div class="segment" id="seg">
+      <button class="on" data-v="all">Full window</button>
+      <button data-v="q">Last 13 wks</button>
     </div>
-    <div class="iconbtn" onclick="toggleTheme()" title="Toggle theme">&#9686;</div>
+    <div class="iconbtn" onclick="toggleTheme()" title="Light / dark">&#9686;</div>
   </div>
 
   <div class="grid">
 
     <div class="card stat">
       <div class="row1">
-        <div><div class="name">Copilot Active</div><div class="sub">M365 users</div></div>
-        <div class="coin" style="background:rgba(103,122,153,.13);color:var(--slate)">&#9670;</div>
+        <div><div class="name">Copilot Seats Active</div><div class="sub">of 136 licensed</div></div>
+        <div class="coin" style="background:rgba(26,158,92,.12);color:var(--pos)">&#9670;</div>
       </div>
-      <div class="big">753</div>
-      <div class="row2"><span class="vs">127 habitual</span><span class="pill neutral">16.9% hab</span></div>
+      <div class="big">135</div>
+      <div class="row2"><span class="vs">1 seat unused</span><span class="pill up">&#9650; 99.3%</span></div>
     </div>
 
     <div class="card stat">
       <div class="row1">
-        <div><div class="name">Claude Active</div><div class="sub">of 72 seats</div></div>
+        <div><div class="name">Claude Seats Active</div><div class="sub">of 72 provisioned</div></div>
         <div class="coin" style="background:rgba(238,73,36,.12);color:var(--accent)">&#10022;</div>
       </div>
       <div class="big">65</div>
-      <div class="row2"><span class="vs">29 habitual</span><span class="pill up">&#9650; 90.3%</span></div>
+      <div class="row2"><span class="vs">7 never activated</span><span class="pill up">&#9650; 90.3%</span></div>
     </div>
 
     <div class="card stat">
       <div class="row1">
-        <div><div class="name">Hours Saved</div><div class="sub">Copilot &middot; 90d</div></div>
-        <div class="coin" style="background:rgba(44,81,74,.12);color:var(--teal)">&#9719;</div>
+        <div><div class="name">Unlicensed Demand</div><div class="sub">chat, no seat</div></div>
+        <div class="coin" style="background:rgba(238,73,36,.12);color:var(--accent)">&#9888;</div>
       </div>
-      <div class="big">10,135</div>
-      <div class="row2"><span class="vs">13.5 hrs / user</span><span class="pill up">&#9650; 119 depts</span></div>
+      <div class="big">572</div>
+      <div class="row2"><span class="vs">53,354 prompts</span><span class="pill warn">4.2&times; seat base</span></div>
     </div>
 
     <div class="card stat">
       <div class="row1">
-        <div><div class="name">Assisted Value</div><div class="sub">at $85/hr</div></div>
-        <div class="coin" style="background:rgba(26,158,92,.12);color:var(--pos)">$</div>
+        <div><div class="name">Copilot Actions</div><div class="sub">licensed &middot; 27 wks</div></div>
+        <div class="coin" style="background:rgba(103,122,153,.13);color:var(--slate)">&#9719;</div>
       </div>
-      <div class="big">$861.5K</div>
-      <div class="row2"><span class="vs">$1,144 / user</span><span class="pill up">&#9650; 90 days</span></div>
+      <div class="big">151,137</div>
+      <div class="row2"><span class="vs">median 21 of 27 wks</span><span class="pill neutral">counted</span></div>
     </div>
 
     <div class="rail">
       <div class="card balance">
-        <div class="lab"><span>Total Program Value</span><span style="color:var(--faint)">&#10227;</span></div>
-        <div class="amt">$861,485</div>
-        <div class="meta">90 days &middot; Copilot assisted value &middot; $3,137 Claude spend</div>
+        <div class="lab"><span>Total Reach</span><span style="color:var(--faint)">&#10227;</span></div>
+        <div class="amt">708 <span style="font-size:15px;font-weight:500;color:var(--faint)">/ 753</span></div>
+        <div class="meta">People who touched Copilot in any form. Only 45 never did.<br>Claude spend: <b>$3,137</b> / 30 days (measured).</div>
         <div class="actions">
-          <button class="abtn primary">&#8593; Export</button>
-          <button class="abtn">&#10515; Refresh</button>
-          <button class="abtn">&#8977; Model</button>
-          <button class="abtn">&#8599; Share</button>
+          <button class="abtn primary" id="expBtn" style="display:none" onclick="exportCsv()">&#8595; Export CSV</button>
+          <button class="abtn" onclick="resetAll()">&#10227; Reset</button>
+          <button class="abtn" onclick="setFilter('demand')">&#9888; Demand</button>
+          <button class="abtn" onclick="setFilter('seats')">&#9670; Seated</button>
         </div>
       </div>
 
       <div class="card">
-        <div class="panelhead"><h3>Top Surfaces</h3><span class="dots">&middot;&middot;&middot;</span></div>
-        <div class="minihead"><span>Surface</span><span style="text-align:right">Users</span><span style="text-align:right">Reach</span></div>
-        <div class="lrow"><div class="who"><div class="coin" style="background:rgba(26,158,92,.12);color:var(--pos);width:26px;height:26px;font-size:12px">&#9671;</div><div><div class="nm">Cowork</div><div class="tk">1,498 sess</div></div></div><div class="num">49</div><div class="pct" style="color:var(--pos)">68.1%</div></div>
-        <div class="lrow"><div class="who"><div class="coin" style="background:rgba(238,73,36,.12);color:var(--accent);width:26px;height:26px;font-size:12px">&#9672;</div><div><div class="nm">Chat</div><div class="tk">7,923 msgs</div></div></div><div class="num">41</div><div class="pct" style="color:var(--pos)">56.9%</div></div>
-        <div class="lrow"><div class="who"><div class="coin" style="background:rgba(103,122,153,.13);color:var(--slate);width:26px;height:26px;font-size:12px">&#9673;</div><div><div class="nm">Artifacts</div><div class="tk">105 built</div></div></div><div class="num">28</div><div class="pct" style="color:var(--slate)">38.9%</div></div>
-        <div class="lrow"><div class="who"><div class="coin" style="background:rgba(188,178,173,.25);color:var(--muted);width:26px;height:26px;font-size:12px">&#9680;</div><div><div class="nm">Claude Code</div><div class="tk">1,464 sess</div></div></div><div class="num">20</div><div class="pct" style="color:var(--neg)">27.8%</div></div>
+        <div class="panelhead"><h3>Surface Reach</h3><span style="font-size:10px;color:var(--faint)">USERS</span></div>
+        <div class="minihead"><span>Surface</span><span style="text-align:right">Users</span><span style="text-align:right">Actions</span></div>
+        <div id="surfaceList"></div>
       </div>
 
       <div class="card">
-        <div class="panelhead"><h3>Top Gainers</h3><span class="dots">&middot;&middot;&middot;</span></div>
+        <div class="panelhead"><h3>Claude by Opco</h3><span style="font-size:10px;color:var(--faint)">SEATS</span></div>
         <div class="minihead"><span>Operating Co.</span><span style="text-align:right">Act.</span><span style="text-align:right">Rate</span></div>
         <div class="lrow"><div class="who"><div class="coin" style="background:rgba(26,158,92,.12);color:var(--pos);width:26px;height:26px;font-size:11px">LX</div><div><div class="nm">LINE-X</div><div class="tk">6 seats</div></div></div><div class="num">6</div><div class="pct" style="color:var(--pos)">100%</div></div>
         <div class="lrow"><div class="who"><div class="coin" style="background:rgba(26,158,92,.12);color:var(--pos);width:26px;height:26px;font-size:11px">UL</div><div><div class="nm">Ultimate Lin.</div><div class="tk">2 seats</div></div></div><div class="num">2</div><div class="pct" style="color:var(--pos)">100%</div></div>
@@ -270,173 +251,368 @@ tbody tr:hover{background:var(--bg)}
 
     <div class="card leaders">
       <div class="panelhead">
-        <h3>Adoption Leaders</h3>
-        <div class="tf"><button class="on">Dept</button><button>Opco</button></div>
-      </div>
-      <div class="bars">
-        <div class="bar" style="background:rgba(238,73,36,.09)">
-          <div class="bp" style="color:var(--accent)">&#9650; 76.4%</div>
-          <div class="bv">IT &middot; 42 of 55</div>
-        </div>
-        <div class="bar" style="background:rgba(238,73,36,.055)">
-          <div class="bp" style="color:var(--accent)">&#9650; 50.0%</div>
-          <div class="bv">Executive &middot; 3 of 6</div>
-        </div>
-        <div class="bar" style="background:rgba(103,122,153,.09)">
-          <div class="bp" style="color:var(--slate)">&#9650; 28.6%</div>
-          <div class="bv">Office &middot; 14 of 49</div>
+        <h3 id="leadTitle">Engagement Depth</h3>
+        <div class="tf" id="leadTabs">
+          <button class="on" data-v="depth">Depth</button>
+          <button data-v="seats">Seats</button>
         </div>
       </div>
-      <div class="minihead" style="grid-template-columns:1fr 70px 62px"><span>Department</span><span style="text-align:right">Hours</span><span style="text-align:right">Value</span></div>
-      <div class="lrow" style="grid-template-columns:1fr 70px 62px"><div class="who"><span style="width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0"></span><div class="nm">IT</div></div><div class="num">5,224.8</div><div class="num">$444.1K</div></div>
-      <div class="lrow" style="grid-template-columns:1fr 70px 62px"><div class="who"><span style="width:7px;height:7px;border-radius:50%;background:var(--slate);flex-shrink:0"></span><div class="nm">Office</div></div><div class="num">878.2</div><div class="num">$74.6K</div></div>
-      <div class="lrow" style="grid-template-columns:1fr 70px 62px"><div class="who"><span style="width:7px;height:7px;border-radius:50%;background:var(--teal);flex-shrink:0"></span><div class="nm">Management</div></div><div class="num">378.5</div><div class="num">$32.2K</div></div>
-      <div class="lrow" style="grid-template-columns:1fr 70px 62px"><div class="who"><span style="width:7px;height:7px;border-radius:50%;background:var(--faint);flex-shrink:0"></span><div class="nm">Executive</div></div><div class="num">286.0</div><div class="num">$24.3K</div></div>
+      <div class="bars" id="leadBars"></div>
+      <div class="minihead" style="grid-template-columns:1fr 70px 62px"><span id="lh1">Cohort</span><span style="text-align:right" id="lh2">Users</span><span style="text-align:right" id="lh3">Share</span></div>
+      <div id="leadList"></div>
     </div>
 
     <div class="card chartcard">
       <div class="panelhead">
         <div>
-          <div style="font-size:11.5px;color:var(--muted);margin-bottom:3px">Cumulative Assisted Value</div>
-          <div style="font-size:25px;font-weight:700;letter-spacing:-1px">$861,485.00</div>
-          <div style="font-size:11px;color:var(--pos);margin-top:2px">&#9650; 10,135 hours reclaimed across 119 departments</div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:3px" id="chartLab">Weekly Active Licensed Users</div>
+          <div style="font-size:25px;font-weight:700;letter-spacing:-1px" id="chartBig">97</div>
+          <div style="font-size:11px;color:var(--pos);margin-top:2px" id="chartSub">&#9650; latest week &middot; 27-week window</div>
         </div>
-        <div class="tf"><button>1M</button><button class="on">3M</button><button>6M</button><button>1Y</button></div>
+        <div class="tf" id="metricTabs">
+          <button class="on" data-v="active">Active</button>
+          <button data-v="cum">Cumulative</button>
+        </div>
       </div>
-      <div class="chartwrap"><canvas id="valueChart"></canvas></div>
+      <div class="chartwrap"><canvas id="mainChart"></canvas></div>
     </div>
 
     <div class="card pad0 tablecard">
       <div class="thead-bar">
         <h3>Department Detail</h3>
-        <div class="search">&#128269; <input id="q" placeholder="Search departments..." oninput="filterRows(this.value)"></div>
-        <div class="tf"><button>All</button><button class="on">Active</button><button>At risk</button></div>
+        <div class="search">&#128269; <input id="q" placeholder="Search departments...  (press /)" oninput="setSearch(this.value)"></div>
+        <div class="tf" id="filterTabs">
+          <button class="on" data-v="all">All</button>
+          <button data-v="seats">Has seats</button>
+          <button data-v="demand">Demand, no seat</button>
+          <button data-v="gap">Under-seated</button>
+        </div>
       </div>
-      <table id="deptTable">
-        <thead>
-          <tr>
-            <th>Department</th><th>Active</th><th>Activation</th><th>Habitual</th>
-            <th>Hours Saved</th><th>Trend</th><th>Assisted Value</th>
-          </tr>
-        </thead>
+      <table>
+        <thead><tr id="thr"></tr></thead>
         <tbody id="tbody"></tbody>
       </table>
+      <div class="empty" id="empty" style="display:none">No departments match that filter.</div>
     </div>
 
     <div class="flag">
-      <b>&#9888; Data integrity note.</b> Copilot figures are computed from the usage export and Entra org structure; Claude figures from the Console member export (Aug 18 &ndash; Sep 16, 2026). <b>No org-wide Copilot activation rate is shown</b> because the licensed-seat denominator has not been verified against M365 Admin Center. Pull that number before any cost-per-active-user comparison goes to leadership.
+      <b>&#9888; What this board does and does not claim.</b> Every figure here is <b>counted</b> from the source exports &mdash; seats, people, actions, prompts. There is <b>no hours-saved or dollar-value model</b>; the earlier version carried 15/45/60/20-minute baselines and an $85/hour rate that were assumptions, not org policy, and they have been removed rather than corrected. The only currency shown is Claude&rsquo;s <b>$3,137 measured spend</b>. Copilot window: <b>Mar 8 &ndash; Sep 6, 2026 (27 weeks)</b>, de-duplicated &mdash; the three source exports were byte-identical. Claude window: Aug 18 &ndash; Sep 16, 2026.
     </div>
 
   </div>
 
   <div class="foot">
-    <span>Executive Dashboard &middot; Copilot May 17 &ndash; Sep 17, 2026 &middot; Claude Aug 18 &ndash; Sep 16, 2026</span>
-    <span>Sources: Purview audit &middot; Microsoft Entra &middot; M365 usage &middot; Claude Console</span>
+    <span>Executive Dashboard &middot; Copilot 27 weeks to Sep 6, 2026 &middot; Claude 30 days to Sep 16, 2026</span>
+    <span>Counted from M365 usage export &middot; Microsoft Entra &middot; Claude Console</span>
   </div>
 </div>
 
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <button class="dclose" onclick="closeDrawer()">&times;</button>
+  <h2 id="dName">&mdash;</h2>
+  <div class="dsub" id="dSub">&mdash;</div>
+  <div id="dBody"></div>
+</aside>
+
 <script>
-const DEPTS=[
- ["IT",42,55,76.4,41,5224.8,444108,[12,18,26,35,48,62,78,95]],
- ["Office",14,49,28.6,14,878.2,74647,[8,11,14,19,24,29,36,42]],
- ["Management",7,29,24.1,7,378.5,32173,[5,8,10,14,17,22,28,34]],
- ["Executive",3,6,50.0,3,286.0,24310,[3,6,9,13,18,21,25,30]],
- ["Admin Mgt Salary Split",3,10,30.0,3,194.0,16490,[2,4,7,9,12,15,18,22]],
- ["25720-00",1,1,100.0,1,189.0,16065,[1,3,6,8,11,14,17,21]],
- ["HR",3,4,75.0,3,181.2,15402,[2,4,6,9,11,14,17,20]],
- ["155 - Field Ops",1,1,100.0,1,162.0,13770,[1,3,5,8,10,13,16,18]],
- ["Management Salary Split",3,11,27.3,3,162.0,13770,[2,3,6,8,10,13,15,18]],
- ["Operations",3,10,30.0,3,154.0,13090,[1,3,5,7,10,12,15,17]],
- ["Information Technology",2,2,100.0,2,124.0,10540,[1,2,4,6,8,10,12,14]],
- ["OE/WH/Logistics",4,26,15.4,4,117.0,9945,[1,2,4,6,7,9,11,13]],
- ["Admin Salary Split",2,27,7.4,2,117.0,9945,[1,2,3,5,7,9,11,13]],
- ["Management (2730-00)",2,2,100.0,1,96.8,8228,[1,2,3,4,6,8,9,11]],
- ["Engineering",3,12,25.0,3,95.7,8135,[1,2,3,4,6,7,9,11]],
- ["Accounting",1,4,25.0,1,100.0,8500,[1,2,3,4,6,7,9,11]],
- ["National Accounts",2,2,100.0,2,93.0,7905,[1,1,3,4,5,7,8,10]],
- ["Infirmary",1,4,25.0,1,81.0,6885,[1,1,2,4,5,6,8,9]],
- ["Total Rewards",1,4,25.0,1,78.0,6630,[1,1,2,3,5,6,7,9]],
- ["Indirect-Office",1,10,10.0,1,78.0,6630,[1,1,2,3,4,6,7,9]],
- ["Engineer-Robotics Split",2,9,22.2,2,75.0,6375,[1,1,2,3,4,5,7,8]],
- ["Technical Support",1,1,100.0,1,69.0,5865,[1,1,2,3,4,5,6,8]],
- ["Production",1,58,1.7,1,68.0,5780,[1,1,2,3,4,5,6,8]],
- ["HR Department",1,1,100.0,1,68.0,5780,[1,1,2,3,4,5,6,8]],
- ["Technical Services",1,4,25.0,1,64.0,5440,[1,1,2,3,4,5,6,7]],
- ["Customs",1,1,100.0,1,42.0,3570,[0,1,1,2,3,3,4,5]],
- ["Supply Chain",1,3,33.3,1,32.0,2720,[0,1,1,2,2,3,3,4]],
- ["Quality",1,7,14.3,1,20.2,1717,[0,1,1,1,2,2,3,3]],
- ["Marketing",1,3,33.3,1,17.2,1462,[0,0,1,1,2,2,2,3]],
- ["Indirect Floor",1,74,1.4,1,9.0,765,[0,0,1,1,1,1,2,2]]
+/* ---------- verified data ---------- */
+// [dept, headcount, seats, active, unlicensedNoSeat, actions]
+var DEPTS=[
+ ["IT",55,43,42,11,107037],
+ ["Office",49,14,14,33,41386],
+ ["(unassigned)",76,12,12,61,12738],
+ ["Management",30,7,7,23,6720],
+ ["OE/WH/Logistics",26,4,4,21,652],
+ ["Engineering",12,3,3,9,333],
+ ["Management Salary Split",11,3,3,8,914],
+ ["Admin Management Salary Split",10,3,3,7,6026],
+ ["Operations",10,3,3,6,1649],
+ ["Executive",6,3,3,3,8761],
+ ["HR",4,3,3,0,4427],
+ ["Admin Salary Split",27,2,2,25,2655],
+ ["Engineer-Robotics Salary Split",9,2,2,7,427],
+ ["Management (2730-00)",2,2,2,0,1974],
+ ["IT Department",2,2,2,0,40],
+ ["National Accounts",2,2,2,0,2261],
+ ["Information Technology",2,2,2,0,1238],
+ ["Indirect-Floor",14,0,0,13,0],
+ ["Maintenance Indirect Floor",14,0,0,12,0],
+ ["Quality Indirect Floor",13,0,0,11,0],
+ ["Product Development",11,0,0,10,0],
+ ["Maintenance",7,0,0,7,0]
 ];
-const money=n=>n>=1000?"$"+(n/1000).toFixed(1)+"K":"$"+n;
-function spark(pts,color){
-  const w=68,h=22,mx=Math.max.apply(null,pts),mn=Math.min.apply(null,pts),rg=(mx-mn)||1;
-  const d=pts.map(function(p,i){return ((i/(pts.length-1))*w)+","+(h-((p-mn)/rg)*(h-4)-2)}).join(" ");
-  return '<svg class="spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" fill="none">'+
-    '<polyline points="'+d+'" stroke="'+color+'" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var SURFACES=[
+ ["M365 Copilot app",422,91525,"#EE4924"],
+ ["Copilot Chat (licensed)",128,71909,"#1A9E5C"],
+ ["Outlook",120,39116,"#677A99"],
+ ["Teams",127,26463,"#2C514A"],
+ ["Word",90,3759,"#BCB2AD"],
+ ["Edge",51,2227,"#BCB2AD"],
+ ["PowerPoint",47,1019,"#BCB2AD"],
+ ["Excel",80,595,"#BCB2AD"]
+];
+var WK_LABELS=["Mar 8","Mar 15","Mar 22","Mar 29","Apr 5","Apr 12","Apr 19","Apr 26","May 3","May 10","May 17","May 24","May 31","Jun 7","Jun 14","Jun 21","Jun 28","Jul 5","Jul 12","Jul 19","Jul 26","Aug 2","Aug 9","Aug 16","Aug 23","Aug 30","Sep 6"];
+var WK_ACTIVE=[84,83,83,77,75,75,85,92,91,84,90,89,92,91,96,98,93,94,93,93,88,94,95,89,91,97,97];
+var COHORTS=[["Sustained",93,"12+ of 27 weeks","#1A9E5C"],["Intermittent",25,"4-11 weeks","#EE4924"],["Trial only",17,"1-3 weeks","#677A99"]];
+
+var COLS=[
+ {k:"dept",  t:"Department", i:0},
+ {k:"head",  t:"Headcount",  i:1},
+ {k:"seats", t:"Seats",      i:2},
+ {k:"active",t:"Active",     i:3},
+ {k:"util",  t:"Utilization",i:-1},
+ {k:"unlic", t:"Unlic. Demand", i:4},
+ {k:"cover", t:"Coverage",   i:-2},
+ {k:"act",   t:"Actions",    i:5}
+];
+
+var S={filter:"all",search:"",sort:"seats",dir:-1,lead:"depth",metric:"active",win:"all"};
+
+function util(d){return d[2]?Math.round(d[3]/d[2]*1000)/10:null}
+function cover(d){return d[1]?Math.round(d[2]/d[1]*1000)/10:0}
+function fmt(n){return n.toLocaleString()}
+
+function rowsNow(){
+  var r=DEPTS.slice();
+  if(S.filter==="seats")  r=r.filter(function(d){return d[2]>0});
+  if(S.filter==="demand") r=r.filter(function(d){return d[2]===0&&d[4]>0});
+  if(S.filter==="gap")    r=r.filter(function(d){return d[4]>=d[2]&&d[4]>0});
+  if(S.search){var t=S.search.toLowerCase();r=r.filter(function(d){return d[0].toLowerCase().indexOf(t)>-1})}
+  var c=COLS.filter(function(x){return x.k===S.sort})[0]||COLS[2];
+  r.sort(function(a,b){
+    var va,vb;
+    if(c.i===-1){va=util(a)||0;vb=util(b)||0}
+    else if(c.i===-2){va=cover(a);vb=cover(b)}
+    else {va=a[c.i];vb=b[c.i]}
+    if(typeof va==="string")return va.localeCompare(vb)*S.dir;
+    return (va-vb)*S.dir;
+  });
+  return r;
 }
-function render(list){
-  document.getElementById('tbody').innerHTML=list.map(function(d){
-    const name=d[0],act=d[1],tot=d[2],rate=d[3],hab=d[4],hrs=d[5],val=d[6],sp=d[7];
-    const col=rate>=50?'#1A9E5C':rate>=25?'#EE4924':'#677A99';
-    const bgc=rate>=50?'rgba(26,158,92,.12)':rate>=25?'rgba(238,73,36,.12)':'rgba(103,122,153,.13)';
-    const badge=rate>=50?'up':rate>=25?'neutral':'down';
-    const ini=name.replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase();
-    return '<tr>'+
-      '<td><div class="asset">'+
-        '<div class="coin" style="background:'+bgc+';color:'+col+';width:28px;height:28px;font-size:10px;font-weight:600">'+ini+'</div>'+
-        '<div><div class="nm">'+name+'</div><div class="tk">'+act+' of '+tot+' users</div></div></div></td>'+
-      '<td>'+act+'</td>'+
-      '<td><span class="pill '+badge+'">'+rate.toFixed(1)+'%</span></td>'+
-      '<td>'+hab+'</td>'+
-      '<td>'+hrs.toLocaleString(undefined,{minimumFractionDigits:1})+'</td>'+
-      '<td><div style="display:flex;justify-content:flex-end">'+spark(sp,col)+'</div></td>'+
-      '<td style="font-weight:600">'+money(val)+'</td>'+
-    '</tr>';
-  }).join('');
+
+function renderHead(){
+  document.getElementById("thr").innerHTML=COLS.map(function(c){
+    var on=S.sort===c.k?" sorted":"";
+    var ar=S.sort===c.k?(S.dir===-1?" ↓":" ↑"):"";
+    return '<th class="'+on+'" onclick="sortBy(\''+c.k+'\')">'+c.t+ar+'</th>';
+  }).join("");
 }
-render(DEPTS);
-function filterRows(q){
-  const t=q.trim().toLowerCase();
-  render(t?DEPTS.filter(function(d){return d[0].toLowerCase().indexOf(t)>-1}):DEPTS);
+
+function renderTable(){
+  var r=rowsNow();
+  document.getElementById("empty").style.display=r.length?"none":"block";
+  document.getElementById("tbody").innerHTML=r.map(function(d,idx){
+    var u=util(d), cv=cover(d);
+    var col=d[2]===0?"#677A99":(u>=95?"#1A9E5C":"#EE4924");
+    var bg =d[2]===0?"rgba(103,122,153,.13)":(u>=95?"rgba(26,158,92,.12)":"rgba(238,73,36,.12)");
+    var ini=d[0].replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase()||"--";
+    var utilCell=d[2]===0?'<span class="pill neutral">no seat</span>'
+      :'<span class="pill '+(u>=95?"up":"neutral")+'">'+u+'%</span>';
+    var demandCell=d[4]>0?'<span class="pill warn">'+d[4]+'</span>':'<span style="color:var(--faint)">0</span>';
+    return '<tr onclick="openDrawer('+DEPTS.indexOf(d)+')">'+
+      '<td><div class="asset"><div class="coin" style="background:'+bg+';color:'+col+';width:28px;height:28px;font-size:10px;font-weight:600">'+ini+'</div>'+
+      '<div><div class="nm">'+d[0]+'</div><div class="tk">'+(d[2]?d[2]+" seats":"no seats")+'</div></div></div></td>'+
+      '<td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+d[3]+'</td>'+
+      '<td>'+utilCell+'</td><td>'+demandCell+'</td>'+
+      '<td><span class="mini"><i style="width:'+Math.min(100,cv)+'%;background:'+col+'"></i></span> '+cv+'%</td>'+
+      '<td style="font-weight:600">'+fmt(d[5])+'</td></tr>';
+  }).join("");
 }
-function toggleTheme(){
-  const r=document.documentElement;
-  r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');
+
+function sortBy(k){ if(S.sort===k){S.dir=-S.dir}else{S.sort=k;S.dir=-1} renderHead();renderTable(); }
+function setSearch(v){S.search=v;renderTable()}
+function setFilter(v){
+  S.filter=v;
+  [].forEach.call(document.querySelectorAll("#filterTabs button"),function(b){
+    b.classList.toggle("on",b.getAttribute("data-v")===v)});
+  renderTable();
 }
-const ctx=document.getElementById('valueChart');
-const g=ctx.getContext('2d').createLinearGradient(0,0,0,196);
-g.addColorStop(0,'rgba(238,73,36,.22)');
-g.addColorStop(1,'rgba(238,73,36,0)');
-new Chart(ctx,{
-  type:'line',
-  data:{
-    labels:['May 17','Jun 1','Jun 15','Jul 1','Jul 15','Aug 1','Aug 15','Sep 1','Sep 17'],
-    datasets:[{
-      data:[42000,118000,206000,297000,401000,518000,641000,762000,861485],
-      borderColor:'#EE4924',backgroundColor:g,fill:true,
-      borderWidth:2,tension:.4,pointRadius:0,pointHoverRadius:5,
-      pointHoverBackgroundColor:'#EE4924',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2
-    }]
-  },
-  options:{
-    responsive:true,maintainAspectRatio:false,
-    interaction:{intersect:false,mode:'index'},
-    plugins:{
-      legend:{display:false},
-      tooltip:{
-        backgroundColor:'#0D0C0E',padding:10,cornerRadius:8,displayColors:false,
-        titleFont:{size:10,weight:'500'},bodyFont:{size:13,weight:'700'},
-        callbacks:{label:function(c){return '$'+c.parsed.y.toLocaleString()}}
-      }
-    },
-    scales:{
-      x:{grid:{display:false},border:{display:false},ticks:{color:'#BCB2AD',font:{size:10}}},
-      y:{grid:{color:'rgba(188,178,173,.16)'},border:{display:false},
-         ticks:{color:'#BCB2AD',font:{size:10},callback:function(v){return '$'+(v/1000)+'K'}}}
-    }
+function resetAll(){
+  S.filter="all";S.search="";S.sort="seats";S.dir=-1;
+  document.getElementById("q").value="";
+  setFilter("all");renderHead();renderTable();
+}
+
+/* surfaces */
+function renderSurfaces(){
+  document.getElementById("surfaceList").innerHTML=SURFACES.map(function(s){
+    return '<div class="lrow"><div class="who">'+
+      '<div class="coin" style="background:'+s[3]+'1f;color:'+s[3]+';width:26px;height:26px;font-size:11px">&#9671;</div>'+
+      '<div><div class="nm">'+s[0]+'</div><div class="tk">'+Math.round(s[1]/753*100)+'% of people</div></div></div>'+
+      '<div class="num">'+s[1]+'</div><div class="pct" style="color:'+s[3]+'">'+(s[2]>=1000?(s[2]/1000).toFixed(1)+"k":s[2])+'</div></div>';
+  }).join("");
+}
+
+/* leaders panel */
+function renderLeaders(){
+  var bars,list,h=["Cohort","Users","Share"];
+  if(S.lead==="depth"){
+    document.getElementById("leadTitle").textContent="Engagement Depth";
+    bars=COHORTS.map(function(c){
+      return '<div class="bar" style="background:'+c[3]+'17"><div class="bp" style="color:'+c[3]+'">'+
+        Math.round(c[1]/135*100)+'%</div><div class="bv">'+c[0]+' &middot; '+c[1]+'</div></div>';
+    }).join("");
+    list=COHORTS.map(function(c){
+      return '<div class="lrow" style="grid-template-columns:1fr 70px 62px"><div class="who">'+
+        '<span style="width:7px;height:7px;border-radius:50%;background:'+c[3]+';flex-shrink:0"></span>'+
+        '<div><div class="nm">'+c[0]+'</div><div class="tk">'+c[2]+'</div></div></div>'+
+        '<div class="num">'+c[1]+'</div><div class="num">'+Math.round(c[1]/135*100)+'%</div></div>';
+    }).join("");
+  } else {
+    document.getElementById("leadTitle").textContent="Seat Distribution";
+    h=["Department","Seats","Util."];
+    var top=DEPTS.filter(function(d){return d[2]>0}).sort(function(a,b){return b[2]-a[2]}).slice(0,3);
+    bars=top.map(function(d){
+      var u=util(d),c=u>=95?"#1A9E5C":"#EE4924";
+      return '<div class="bar" style="background:'+c+'17"><div class="bp" style="color:'+c+'">'+u+'%</div>'+
+        '<div class="bv">'+d[0]+' &middot; '+d[3]+' of '+d[2]+'</div></div>';
+    }).join("");
+    list=DEPTS.filter(function(d){return d[2]>0}).sort(function(a,b){return b[2]-a[2]}).slice(0,5).map(function(d){
+      var u=util(d),c=u>=95?"#1A9E5C":"#EE4924";
+      return '<div class="lrow" style="grid-template-columns:1fr 70px 62px" onclick="openDrawer('+DEPTS.indexOf(d)+')"><div class="who">'+
+        '<span style="width:7px;height:7px;border-radius:50%;background:'+c+';flex-shrink:0"></span>'+
+        '<div class="nm">'+d[0]+'</div></div><div class="num">'+d[2]+'</div><div class="num">'+u+'%</div></div>';
+    }).join("");
   }
+  document.getElementById("leadBars").innerHTML=bars;
+  document.getElementById("leadList").innerHTML=list;
+  document.getElementById("lh1").textContent=h[0];
+  document.getElementById("lh2").textContent=h[1];
+  document.getElementById("lh3").textContent=h[2];
+}
+
+/* drawer */
+function openDrawer(i){
+  var d=DEPTS[i];if(!d)return;
+  var u=util(d),cv=cover(d);
+  document.getElementById("dName").textContent=d[0];
+  document.getElementById("dSub").textContent=d[1]+" people in export · "+(d[2]?d[2]+" licensed seats":"no licensed seats");
+  var rows=[
+    ["Headcount in export",d[1]],
+    ["Licensed seats",d[2]],
+    ["Seats active",d[3]],
+    ["Seat utilization",d[2]?u+"%":"—"],
+    ["Seat coverage of dept",cv+"%"],
+    ["Unlicensed chat users",d[4]],
+    ["Copilot actions",fmt(d[5])]
+  ];
+  var note;
+  if(d[2]===0&&d[4]>0){
+    note="<b style='color:var(--accent)'>Unmet demand.</b> "+d[4]+" people here use Copilot Chat with no licensed seat. This department has never been allocated one.";
+  } else if(d[4]>=d[2]&&d[2]>0){
+    note="<b style='color:var(--accent)'>Under-seated.</b> "+d[4]+" unlicensed chat users against "+d[2]+" seat"+(d[2]>1?"s":"")+". Demand exceeds allocation.";
+  } else if(u!==null&&u>=95){
+    note="<b style='color:var(--pos)'>Fully utilized.</b> "+d[3]+" of "+d[2]+" seats active. No reclaim opportunity here.";
+  } else {
+    note="Seat utilization below 95%. Worth confirming whether the idle seat is a leaver or a non-starter.";
+  }
+  document.getElementById("dBody").innerHTML=rows.map(function(r){
+    return '<div class="dstat"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>';
+  }).join("")+'<div class="dnote">'+note+'</div>';
+  document.getElementById("drawer").classList.add("on");
+  document.getElementById("scrim").classList.add("on");
+}
+function closeDrawer(){
+  document.getElementById("drawer").classList.remove("on");
+  document.getElementById("scrim").classList.remove("on");
+}
+
+/* export — via the downloads capability; the affordance stays hidden unless granted */
+var DL=null;
+if(window.claude&&claude.use){
+  claude.use("downloads").then(function(d){
+    DL=d;
+    if(d)document.getElementById("expBtn").style.display="flex";
+  }).catch(function(){});
+}
+function exportCsv(){
+  if(!DL)return;
+  var btn=document.getElementById("expBtn"),was=btn.textContent;
+  var r=rowsNow();
+  var head=["Department","Headcount","Seats","Active","Utilization %","Unlicensed demand","Coverage %","Actions"];
+  var lines=[head.join(",")].concat(r.map(function(d){
+    return ['"'+d[0].replace(/"/g,'""')+'"',d[1],d[2],d[3],util(d)===null?"":util(d),d[4],cover(d),d[5]].join(",");
+  }));
+  DL.save({filename:"copilot-department-detail.csv",data:lines.join("\r\n")})
+    .then(function(){btn.textContent="✓ Saved";setTimeout(function(){btn.textContent=was},1800)})
+    .catch(function(e){
+      var c=e&&e.code;
+      if(c==="declined")return;
+      if(c==="rate_limited"){btn.textContent="Try again";setTimeout(function(){btn.textContent=was},1800);return}
+      btn.style.display="none";
+    });
+}
+
+function toggleTheme(){
+  var r=document.documentElement;
+  var dark=r.getAttribute("data-theme")==="dark";
+  r.setAttribute("data-theme",dark?"light":"dark");
+  chart.options.scales.x.ticks.color=dark?"#BCB2AD":"#5C5B5E";
+  chart.update();
+}
+
+/* chart */
+var ctx=document.getElementById("mainChart");
+var g=ctx.getContext("2d").createLinearGradient(0,0,0,196);
+g.addColorStop(0,"rgba(238,73,36,.22)");g.addColorStop(1,"rgba(238,73,36,0)");
+var chart=new Chart(ctx,{
+  type:"line",
+  data:{labels:WK_LABELS,datasets:[{data:WK_ACTIVE,borderColor:"#EE4924",backgroundColor:g,fill:true,
+    borderWidth:2,tension:.4,pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:"#EE4924",
+    pointHoverBorderColor:"#fff",pointHoverBorderWidth:2}]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:"index"},
+    plugins:{legend:{display:false},tooltip:{backgroundColor:"#0D0C0E",padding:10,cornerRadius:8,
+      displayColors:false,titleFont:{size:10,weight:"500"},bodyFont:{size:13,weight:"700"},
+      callbacks:{label:function(c){return S.metric==="active"?c.parsed.y+" active users":fmt(c.parsed.y)+" cumulative"}}}},
+    scales:{x:{grid:{display:false},border:{display:false},ticks:{color:"#BCB2AD",font:{size:10},maxTicksLimit:9}},
+      y:{grid:{color:"rgba(188,178,173,.16)"},border:{display:false},ticks:{color:"#BCB2AD",font:{size:10}}}}}
 });
+
+function applyWindow(){
+  var L=WK_LABELS,A=WK_ACTIVE;
+  if(S.win==="q"){L=L.slice(-13);A=A.slice(-13)}
+  var data;
+  if(S.metric==="cum"){var c=0;data=A.map(function(v){c+=v;return c});
+    document.getElementById("chartLab").textContent="Cumulative Weekly Actives";
+    document.getElementById("chartBig").textContent=fmt(data[data.length-1]);
+    document.getElementById("chartSub").textContent="▲ sum of weekly active counts · "+L.length+" weeks";
+  } else {data=A;
+    document.getElementById("chartLab").textContent="Weekly Active Licensed Users";
+    document.getElementById("chartBig").textContent=data[data.length-1];
+    document.getElementById("chartSub").textContent="▲ latest week · "+L.length+"-week window";
+  }
+  chart.data.labels=L;chart.data.datasets[0].data=data;chart.update();
+}
+
+/* wiring */
+document.getElementById("filterTabs").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;setFilter(b.getAttribute("data-v"));
+});
+document.getElementById("leadTabs").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  S.lead=b.getAttribute("data-v");
+  [].forEach.call(this.querySelectorAll("button"),function(x){x.classList.toggle("on",x===b)});
+  renderLeaders();
+});
+document.getElementById("metricTabs").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  S.metric=b.getAttribute("data-v");
+  [].forEach.call(this.querySelectorAll("button"),function(x){x.classList.toggle("on",x===b)});
+  applyWindow();
+});
+document.getElementById("seg").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  S.win=b.getAttribute("data-v");
+  [].forEach.call(this.querySelectorAll("button"),function(x){x.classList.toggle("on",x===b)});
+  applyWindow();
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="/"&&document.activeElement.id!=="q"){e.preventDefault();document.getElementById("q").focus()}
+  if(e.key==="Escape"){closeDrawer();}
+});
+
+renderHead();renderTable();renderSurfaces();renderLeaders();applyWindow();
 </script>
 </body>
 </html>
