@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ValueLens — Copilot Adoption Analytics</title>
+    <title>Executive Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <style>
@@ -327,7 +327,7 @@
 </head>
 <body>
     <div class="app-header">
-        <h1>ValueLens — Copilot Adoption Analytics</h1>
+        <h1>Executive Dashboard</h1>
         <p>Real-time adoption insights, maturity tracking, and business value analysis | 90-day window (May 17 - September 17, 2026)</p>
     </div>
 
@@ -337,6 +337,7 @@
         <button class="tab-button" onclick="showTab(event, 'departments')">🏢 Departments</button>
         <button class="tab-button" onclick="showTab(event, 'value')">💰 Business Value</button>
         <button class="tab-button" onclick="showTab(event, 'trends')">📈 Trends</button>
+        <button class="tab-button" onclick="showTab(event, 'claude')">🤖 Claude Adoption</button>
     </div>
 
     <!-- OVERVIEW TAB -->
@@ -618,8 +619,180 @@
         </div>
     </div>
 
+    <!-- CLAUDE ADOPTION TAB -->
+    <div id="claude" class="content">
+        <div class="container">
+            <div class="insight-box">
+                <strong>🤖 Headline:</strong> 65 of 72 Claude seats active in 30 days — a <strong>90.3% activation rate</strong>. 7,923 chat messages, 1,464 Claude Code sessions, 3,380 file edits, and 105 artifacts shipped on $3,137 of total spend. Seven seats have never been activated.
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Seats Provisioned</div>
+                    <div class="metric-value">72</div>
+                    <div class="metric-unit">7 Premium · 65 Standard</div>
+                    <div class="metric-trend">Aug 18 – Sep 16, 2026</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Active Users</div>
+                    <div class="metric-value">65</div>
+                    <div class="metric-unit">at least one active day</div>
+                    <div class="metric-trend">↑ 90.3% activation</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Total Spend</div>
+                    <div class="metric-value">$3,137</div>
+                    <div class="metric-unit">30-day estimated</div>
+                    <div class="metric-trend">→ $48.27 per active user</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Messages</div>
+                    <div class="metric-value">7,923</div>
+                    <div class="metric-unit">across 885 chats</div>
+                    <div class="metric-trend">→ 122 per active user</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Habitual Users</div>
+                    <div class="metric-value">29</div>
+                    <div class="metric-unit">15+ active days of 30</div>
+                    <div class="metric-trend">↑ 40.3% of all seats</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Artifacts Shipped</div>
+                    <div class="metric-value">105</div>
+                    <div class="metric-unit">by 28 distinct users</div>
+                    <div class="metric-trend">→ 46 projects created</div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-box">
+                    <h3>Engagement Depth (days active of 30)</h3>
+                    <div class="chart-container">
+                        <canvas id="claudeMaturityChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <h3>Surface Reach — users per product surface</h3>
+                    <div class="chart-container">
+                        <canvas id="claudeSurfaceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-box full-width" style="margin-bottom: 30px;">
+                <h3>Activity Volume by Surface (30 days)</h3>
+                <div class="chart-container" style="height: 320px;">
+                    <canvas id="claudeVolumeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="insight-box">
+                <strong>⚠️ Cost-per-active-user comparison:</strong> Claude runs <strong>$587 per active user per year</strong> (annualized from real spend). Copilot at $2,500/seat across an unverified licensed base returns a far higher cost per <em>actually active</em> user. <strong>The Copilot licensed-seat denominator on the Overview tab is an unverified estimate</strong> — pull the real M365 Copilot seat count from Admin Center before this slide goes to leadership.
+            </div>
+
+            <h2 class="section-title" style="margin-bottom: 20px;">Top 10 Users by Message Volume</h2>
+            <div class="leaderboard" style="margin-bottom: 30px;">
+                <div class="leaderboard-header">
+                    <div>#</div>
+                    <div>User</div>
+                    <div>Messages</div>
+                    <div>Days Active</div>
+                    <div>Tier</div>
+                    <div>Spend</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank gold">1</div><div>DeMario Cannon</div>
+                    <div class="right-text">2,347</div><div class="right-text">23 / 30</div>
+                    <div class="right-text">Premium</div><div class="right-text">$147.37</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank silver">2</div><div>Narcis Ionita</div>
+                    <div class="right-text">1,942</div><div class="right-text">20 / 30</div>
+                    <div class="right-text">Standard</div><div class="right-text">$8.58</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank bronze">3</div><div>Mahesh Yedida</div>
+                    <div class="right-text">566</div><div class="right-text">21 / 30</div>
+                    <div class="right-text">Premium</div><div class="right-text">$499.35</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">4</div><div>Joshua Jacob Washington</div>
+                    <div class="right-text">512</div><div class="right-text">21 / 30</div>
+                    <div class="right-text">Standard</div><div class="right-text">$0.00</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">5</div><div>Anson Washington</div>
+                    <div class="right-text">461</div><div class="right-text">28 / 30</div>
+                    <div class="right-text">Premium</div><div class="right-text">$50.47</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">6</div><div>Talena Adams</div>
+                    <div class="right-text">243</div><div class="right-text">18 / 30</div>
+                    <div class="right-text">Standard</div><div class="right-text">$0.00</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">7</div><div>Rakesh Pinninty</div>
+                    <div class="right-text">207</div><div class="right-text">12 / 30</div>
+                    <div class="right-text">Standard</div><div class="right-text">$91.73</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">8</div><div>Gowtham Veeravarapu</div>
+                    <div class="right-text">195</div><div class="right-text">30 / 30</div>
+                    <div class="right-text">Standard</div><div class="right-text">$124.23</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">9</div><div>David Ring</div>
+                    <div class="right-text">179</div><div class="right-text">21 / 30</div>
+                    <div class="right-text">Standard</div><div class="right-text">$0.00</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">10</div><div>Yaritza Ramirez</div>
+                    <div class="right-text">154</div><div class="right-text">7 / 30</div>
+                    <div class="right-text">Standard</div><div class="right-text">$0.00</div>
+                </div>
+            </div>
+
+            <h2 class="section-title" style="margin-bottom: 20px;">Adoption by Operating Company</h2>
+            <div class="leaderboard" style="margin-bottom: 30px;">
+                <div class="leaderboard-header">
+                    <div>#</div>
+                    <div>Domain</div>
+                    <div>Seats</div>
+                    <div>Active</div>
+                    <div>Activation</div>
+                    <div>Spend</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">1</div><div>ixscoatings.com</div>
+                    <div class="right-text">33</div><div class="right-text">32</div>
+                    <div class="right-text">97.0%</div><div class="right-text">$2,250.81</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">2</div><div>gfxsolutions.com</div>
+                    <div class="right-text">31</div><div class="right-text">25</div>
+                    <div class="right-text">80.6%</div><div class="right-text">$885.03</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">3</div><div>linex.com</div>
+                    <div class="right-text">6</div><div class="right-text">6</div>
+                    <div class="right-text">100%</div><div class="right-text">$0.00</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">4</div><div>ultimatelinings.com</div>
+                    <div class="right-text">2</div><div class="right-text">2</div>
+                    <div class="right-text">100%</div><div class="right-text">$1.51</div>
+                </div>
+            </div>
+
+            <div class="insight-box">
+                <strong>🎯 Actions:</strong> (1) Reclaim or reassign the <strong>7 never-activated seats</strong>. (2) Only 20 of 72 users have touched Claude Code despite 1,464 sessions concentrated in a handful of people — that is the largest untapped capability. (3) Cowork has the widest reach at 49 users, making it the best on-ramp for the next adoption wave.
+            </div>
+        </div>
+    </div>
+
     <div class="footer">
-        <p>ValueLens Interactive Dashboard | Real Copilot Usage Data (May 17 - Sep 17, 2026) | Entra Org Structure + M365 Metrics | Ready for Gate G3</p>
+        <p>Executive Dashboard | Copilot usage (May 17 – Sep 17, 2026) + Claude member analytics (Aug 18 – Sep 16, 2026) | Entra org structure, M365 metrics, Claude Console | Ready for Gate G3</p>
     </div>
 
     <script>
@@ -695,7 +868,7 @@
         const topDeptCtx = document.getElementById('topDeptChart')?.getContext('2d');
         if (topDeptCtx) {
             charts.topDept = new Chart(topDeptCtx, {
-                type: 'barChart',
+                type: 'bar',
                 data: {
                     labels: ['IT', 'Office', 'Executive', 'Management', 'OE/Logistics', 'Admin Mgt', 'Engineering', 'HR', 'Operations', 'Mgt Salary Split', 'National Tech', 'Field Ops', 'Accounting', 'Marketing', 'Logistics'],
                     datasets: [{
@@ -814,6 +987,64 @@
                         ...chartOptions.plugins,
                         datalabels: { display: false }
                     }
+                }
+            });
+        }
+
+        // Claude: engagement depth
+        const claudeMatCtx = document.getElementById('claudeMaturityChart')?.getContext('2d');
+        if (claudeMatCtx) {
+            charts.claudeMat = new Chart(claudeMatCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Habitual (15+ days)', 'Developing (5-14)', 'Beginner (1-4)', 'Never activated'],
+                    datasets: [{
+                        data: [29, 22, 14, 7],
+                        backgroundColor: ['#107c10', '#0078d4', '#ffb900', '#d13438'],
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: chartOptions
+            });
+        }
+
+        // Claude: surface reach
+        const claudeSurfCtx = document.getElementById('claudeSurfaceChart')?.getContext('2d');
+        if (claudeSurfCtx) {
+            charts.claudeSurf = new Chart(claudeSurfCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Cowork', 'Chat', 'Artifacts', 'Claude Code'],
+                    datasets: [{
+                        label: 'Users reached (of 72 seats)',
+                        data: [49, 41, 28, 20],
+                        backgroundColor: ['#107c10', '#0078d4', '#8764b8', '#ffb900']
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    indexAxis: 'y',
+                    scales: { x: { beginAtZero: true, max: 72 } }
+                }
+            });
+        }
+
+        // Claude: activity volume
+        const claudeVolCtx = document.getElementById('claudeVolumeChart')?.getContext('2d');
+        if (claudeVolCtx) {
+            charts.claudeVol = new Chart(claudeVolCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Chat messages', 'Cowork messages', 'File edits', 'Cowork sessions', 'Code sessions', 'Chats', 'Artifacts', 'Projects'],
+                    datasets: [{
+                        label: 'Count (30 days)',
+                        data: [7923, 4044, 3380, 1498, 1464, 885, 105, 46],
+                        backgroundColor: '#0078d4'
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    scales: { y: { beginAtZero: true } }
                 }
             });
         }
