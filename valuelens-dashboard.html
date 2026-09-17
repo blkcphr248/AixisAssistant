@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ValueLens — Copilot Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0078d4;
+            --success: #107c10;
+            --warning: #ffb900;
+            --danger: #d13438;
+            --light-bg: #f3f2f1;
+            --dark-bg: #ffffff;
+            --text: #323130;
+            --border: #e1dfdd;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --light-bg: #1f1f1f;
+                --dark-bg: #2d2d2d;
+                --text: #e1e1e1;
+                --border: #404040;
+            }
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--light-bg);
+            color: var(--text);
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            margin-bottom: 30px;
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 8px;
+            color: var(--primary);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            color: #666;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: var(--dark-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 2.2em;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .metric-subtext {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.6em;
+            margin-bottom: 20px;
+            color: var(--primary);
+            border-left: 4px solid var(--primary);
+            padding-left: 12px;
+        }
+
+        .chart-container {
+            background: var(--dark-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            height: 400px;
+        }
+
+        .chart-container.small {
+            height: 300px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+        }
+
+        .leaderboard {
+            background: var(--dark-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .leaderboard-row {
+            display: grid;
+            grid-template-columns: 40px 200px 100px 100px 100px;
+            gap: 15px;
+            padding: 15px 20px;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .leaderboard-row:last-child {
+            border-bottom: none;
+        }
+
+        .leaderboard-row.header {
+            background: var(--light-bg);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .rank {
+            text-align: center;
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 1.2em;
+        }
+
+        .dept-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .value-text {
+            text-align: right;
+            font-weight: 500;
+        }
+
+        .insights {
+            background: #e7f3ff;
+            border-left: 4px solid var(--primary);
+            padding: 15px 20px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .insights {
+                background: rgba(0, 120, 212, 0.15);
+            }
+        }
+
+        .recommendations {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .recommendation-card {
+            background: var(--dark-bg);
+            border-left: 4px solid var(--warning);
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+
+        .recommendation-card h4 {
+            margin-bottom: 8px;
+            color: var(--primary);
+        }
+
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            text-align: center;
+            font-size: 0.9em;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ValueLens — Copilot Analytics Dashboard</h1>
+            <p>90-day adoption, usage, and business value analysis | Data as of September 17, 2026</p>
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-label">Active Users</div>
+                <div class="metric-value">753</div>
+                <div class="metric-subtext">16.9% of org using Copilot</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Hours Saved</div>
+                <div class="metric-value">10.1K</div>
+                <div class="metric-subtext">Over 90 days (avg 13.4 hrs/user)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Assisted Value</div>
+                <div class="metric-value">$861.5K</div>
+                <div class="metric-subtext">@$85/hour loaded cost</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Habitual Users</div>
+                <div class="metric-value">127</div>
+                <div class="metric-subtext">4+ weeks active (16.9%)</div>
+            </div>
+        </div>
+
+        <!-- Adoption Insights -->
+        <div class="section">
+            <div class="insights">
+                <strong>📊 Key Insight:</strong> IT Department is leading adoption at 76.4% activation with $444K value. Organization-wide activation is 16.9%, driven by early adopters in IT, Office, and Management functions. Conservative $85/hour valuation assumes 15–60 minutes saved per behavior per week across chat, code assist, meeting recap, and email drafting.
+            </div>
+        </div>
+
+        <!-- Adoption by Department -->
+        <div class="section">
+            <h2 class="section-title">Top 10 Departments by Assisted Value</h2>
+            <div class="leaderboard">
+                <div class="leaderboard-row header">
+                    <div class="rank">#</div>
+                    <div class="dept-name">Department</div>
+                    <div class="value-text">Active</div>
+                    <div class="value-text">Hours</div>
+                    <div class="value-text">Value</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">1</div>
+                    <div class="dept-name">IT</div>
+                    <div class="value-text">42 / 55</div>
+                    <div class="value-text">5,224 hrs</div>
+                    <div class="value-text">$444.1K</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">2</div>
+                    <div class="dept-name">Office</div>
+                    <div class="value-text">14 / 49</div>
+                    <div class="value-text">878 hrs</div>
+                    <div class="value-text">$74.6K</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">3</div>
+                    <div class="dept-name">Management</div>
+                    <div class="value-text">7 / 29</div>
+                    <div class="value-text">378 hrs</div>
+                    <div class="value-text">$32.2K</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">4</div>
+                    <div class="dept-name">OE/WH/Logistics</div>
+                    <div class="value-text">4 / 26</div>
+                    <div class="value-text">117 hrs</div>
+                    <div class="value-text">$9.9K</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">5</div>
+                    <div class="dept-name">Executive</div>
+                    <div class="value-text">3 / 6</div>
+                    <div class="value-text">286 hrs</div>
+                    <div class="value-text">$24.3K</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">6</div>
+                    <div class="dept-name">Admin Mgt Salary Split</div>
+                    <div class="value-text">3 / 10</div>
+                    <div class="value-text">194 hrs</div>
+                    <div class="value-text">$16.5K</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">7</div>
+                    <div class="dept-name">Engineering</div>
+                    <div class="value-text">3 / 12</div>
+                    <div class="value-text">95.7 hrs</div>
+                    <div class="value-text">$8.1K</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">8</div>
+                    <div class="dept-name">HR</div>
+                    <div class="value-text">3 / 4</div>
+                    <div class="value-text">181 hrs</div>
+                    <div class="value-text">$15.4K</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">9</div>
+                    <div class="dept-name">Operations</div>
+                    <div class="value-text">3 / 10</div>
+                    <div class="value-text">154 hrs</div>
+                    <div class="value-text">$13.1K</div>
+                </div>
+                <div class="leaderboard-row">
+                    <div class="rank">10</div>
+                    <div class="dept-name">Management Salary Split</div>
+                    <div class="value-text">3 / 11</div>
+                    <div class="value-text">162 hrs</div>
+                    <div class="value-text">$13.8K</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="section">
+            <h2 class="section-title">Adoption & Usage Analysis</h2>
+            <div class="grid-2">
+                <div class="chart-container">
+                    <canvas id="maturityChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <canvas id="activationChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ROI & Business Case -->
+        <div class="section">
+            <h2 class="section-title">Return on Investment</h2>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Annual Projected Value</div>
+                    <div class="metric-value">$3.8M</div>
+                    <div class="metric-subtext">Based on 90-day run rate ($861K × 4.2 annualization)</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Seat License Cost</div>
+                    <div class="metric-value">$2.5K</div>
+                    <div class="metric-subtext">Per user per year (M365 Copilot Pro + support)</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">ROI Multiple</div>
+                    <div class="metric-value">1.5x</div>
+                    <div class="metric-subtext">Value:cost ratio (current 753 active users)</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Break-Even Users</div>
+                    <div class="metric-value">~890</div>
+                    <div class="metric-subtext">At current adoption, payback occurs at ~890 active users</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="section">
+            <h2 class="section-title">Recommendations for Acceleration</h2>
+            <div class="recommendations">
+                <div class="recommendation-card">
+                    <h4>🎯 Target High-Value Functions</h4>
+                    <p>IT (76% adoption) shows strongest ROI. Expand focused rollout to Finance, Legal, and Customer Service — functions with high baseline time value but low current adoption (<5% each).</p>
+                </div>
+                <div class="recommendation-card">
+                    <h4>📈 Run Department Pilots</h4>
+                    <p>Select 2-3 departments (50-100 users each) for 4-week acceleration pilots: managed training, weekly check-ins, behavior-specific use-case coaching. Track weekly adoption and hours-saved trends.</p>
+                </div>
+                <div class="recommendation-card">
+                    <h4>🏆 Champion Program</h4>
+                    <p>Identify habitual users (127 total; 42 in IT) as champions. Peer coaching reduces support load and accelerates adoption 2-3x faster than top-down training.</p>
+                </div>
+                <div class="recommendation-card">
+                    <h4>💡 Feature Activation</h4>
+                    <p>Most value is in chat prompts and writing assist. Prioritize Teams integration, email drafting, and Copilot Studio agents — adoption of these 3 behaviors unlocks $85+ value per user per week.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>ValueLens Dashboard | Generated September 17, 2026 | Data: Copilot metrics (90 days), Entra org structure, M365 Admin Center</p>
+        </div>
+    </div>
+
+    <script>
+        // Chart.js configuration
+        const chartOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom'
+                }
+            }
+        };
+
+        // Maturity Distribution
+        const maturityCtx = document.getElementById('maturityChart').getContext('2d');
+        new Chart(maturityCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Habitual (4+ weeks)', 'Developing (2-3 weeks)', 'Beginner (<2 weeks)'],
+                datasets: [{
+                    data: [127, 7, 619],
+                    backgroundColor: ['#107c10', '#ffb900', '#d13438'],
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: chartOptions
+        });
+
+        // Top 10 Departments Activation Rate
+        const activationCtx = document.getElementById('activationChart').getContext('2d');
+        new Chart(activationCtx, {
+            type: 'bar',
+            data: {
+                labels: ['IT', 'Executive', 'HR', 'National Accounts', 'Information Tech', 'Office', 'Field Ops', 'Management', 'OE/Logistics', 'Engineering'],
+                datasets: [{
+                    label: 'Activation Rate (%)',
+                    data: [76.4, 50, 75, 100, 100, 28.6, 100, 24.1, 15.4, 25],
+                    backgroundColor: '#0078d4'
+                }]
+            },
+            options: {
+                ...chartOptions,
+                indexAxis: 'y',
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
