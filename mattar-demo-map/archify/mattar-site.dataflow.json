@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Mattar — Whole-Site Data Flow",
+    "output": "mattar-site.dataflow.html",
+    "quality_profile": "showcase",
+    "viewBox": [1068, 545],
+    "views": [
+      { "id": "signal-path", "label": "Signal path", "focus": ["integrations", "classify", "correlate", "agents"], "note": "Follow a raw tool event from an integration through classification and correlation to an assigned agent." },
+      { "id": "human-loop", "label": "Human-in-the-loop", "focus": ["humanintel", "correlate", "actions"], "note": "See how End of Day submissions merge with system signals before reaching a recommendation." },
+      { "id": "admin-plane", "label": "Admin control plane", "focus": ["settings", "integrations", "agents"], "note": "Settings governs what feeds the pipeline and which agents can act on it." }
+    ]
+  },
+  "stages": [
+    { "label": "Sources" },
+    { "label": "Signal Engine" },
+    { "label": "Agent Workforce" },
+    { "label": "Outputs" },
+    { "label": "Front End" }
+  ],
+  "nodes": [
+    { "id": "integrations", "type": "external", "label": "Signal Integrations", "sublabel": "44 connected tools", "stage": 0, "row": 0, "tag": "connected", "width": 145 },
+    { "id": "humanintel", "type": "external", "label": "Human Intelligence", "sublabel": "End of Day submissions", "stage": 0, "row": 2, "tag": "manual", "width": 145 },
+    { "id": "classify", "type": "backend", "label": "Signal Classification", "sublabel": "Detected to Classified", "stage": 1, "row": 0, "width": 160 },
+    { "id": "correlate", "type": "backend", "label": "Correlation Engine", "sublabel": "System + human signals", "stage": 1, "row": 2, "width": 160 },
+    { "id": "agents", "type": "backend", "label": "Agent Workforce", "sublabel": "30 specialised agents", "stage": 2, "row": 1, "tag": "Agent Assigned", "width": 160 },
+    { "id": "pursuits", "type": "database", "label": "Live Pursuit Engine", "sublabel": "Goals & KPIs tracked", "stage": 3, "row": 0, "width": 160 },
+    { "id": "actions", "type": "database", "label": "Actions & Decisions", "sublabel": "Escalations, recommendations", "stage": 3, "row": 2, "width": 160 },
+    { "id": "pages", "type": "frontend", "label": "Awareness Pages", "sublabel": "11 live dashboard pages", "stage": 4, "row": 0, "tag": "Updates Awareness", "width": 160 },
+    { "id": "settings", "type": "frontend", "label": "Settings & Admin", "sublabel": "Agents, integrations, team", "stage": 4, "row": 2, "width": 160 }
+  ],
+  "flows": [
+    { "id": "raw-signals", "from": "integrations", "to": "classify", "label": "raw tool events", "classification": "signal", "variant": "emphasis", "fromSide": "right", "toSide": "left", "labelDy": -40 },
+    { "id": "submitted-notes", "from": "humanintel", "to": "correlate", "label": "submitted observations", "classification": "human signal", "variant": "default", "fromSide": "right", "toSide": "left", "labelDy": -40 },
+    { "id": "classified-events", "from": "classify", "to": "correlate", "label": "classified events", "classification": "internal", "variant": "default", "labelDy": 24 },
+    { "id": "correlated-findings", "from": "correlate", "to": "agents", "label": "correlated findings", "classification": "signal", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "id": "assigned-work", "from": "agents", "to": "pursuits", "label": "assigned work", "classification": "pursuit", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "id": "recommendations", "from": "agents", "to": "actions", "label": "recommendations", "classification": "action", "variant": "default", "fromSide": "right", "toSide": "left" },
+    { "id": "kpi-cards", "from": "pursuits", "to": "pages", "label": "live KPI cards", "classification": "render", "variant": "emphasis", "route": "straight", "labelDy": -40 },
+    { "id": "alerts-briefings", "from": "actions", "to": "pages", "label": "alerts & briefings", "classification": "render", "variant": "default", "fromSide": "right", "toSide": "left" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Primary Signal Path",
+      "items": [
+        "Every integration event is classified, then correlated before an agent ever sees it",
+        "The Agent Workforce stage is the single chokepoint between raw signal and any output",
+        "Live Pursuit Engine cards and page alerts are both just renders of the same agent output"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Human-in-the-Loop",
+      "items": [
+        "End of Day submissions enter at the same Correlation stage as system signals, not after it",
+        "This is the real mechanism behind the quoted 'Leadership Note' cards on the Alerts page",
+        "No human path exists that bypasses correlation — even manual notes get cross-checked"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Admin Control Plane",
+      "items": [
+        "Settings governs the pipeline from outside it — which tools feed signals, which agents can act",
+        "Agent Assignment and Signal Integrations are control surfaces, not data consumers",
+        "This is the one place a toggle should be genuinely stateful, not decorative"
+      ]
+    }
+  ]
+}
