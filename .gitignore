@@ -1,0 +1,4 @@
+# Vendored copy of the public anthropics/claude-for-legal marketplace.
+# install-claude-for-legal.ps1 pulls these from upstream, so the repo does not carry them.
+claude-for-legal-skills/
+claude-for-legal-skills.zip
