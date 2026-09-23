@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Ticket Workflows</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+  :root{
+    --bg:#f4f5f7;
+    --surface:#ffffff;
+    --border:#dde1e7;
+    --text:#1b1e24;
+    --text-muted:#6b7280;
+    --accent:#2f6f5e;
+    --sky:#2f6fa8; --sky-bg:#e7f0f8;
+    --emerald:#1f7a5c; --emerald-bg:#e4f4ec;
+    --slate:#565d68; --slate-bg:#eceef1;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14161b;
+      --surface:#1c1f26;
+      --border:#2b2f38;
+      --text:#e7e9ec;
+      --text-muted:#9aa1ac;
+      --accent:#4fb894;
+      --sky:#6fb4e6; --sky-bg:#152531;
+      --emerald:#57caa2; --emerald-bg:#132821;
+      --slate:#aab0ba; --slate-bg:#22252b;
+    }
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    padding:40px 20px 60px;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"IBM Plex Sans",system-ui,sans-serif;
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+  .title{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;}
+  .title .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);}
+  h1{
+    margin:0;
+    font-family:"IBM Plex Mono",monospace;
+    font-weight:600;
+    font-size:22px;
+  }
+  .subtitle{color:var(--text-muted);font-size:14px;margin:0 0 30px;}
+  .card{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-left:5px solid var(--card-accent, var(--accent));
+    border-radius:10px;
+    padding:16px 18px;
+    margin-bottom:12px;
+    text-decoration:none;
+    color:inherit;
+  }
+  .card:hover{filter:brightness(1.03);}
+  .card-main h2{
+    margin:0 0 3px;
+    font-family:"IBM Plex Mono",monospace;
+    font-size:15px;
+    font-weight:600;
+  }
+  .card-main p{margin:0;font-size:12.5px;color:var(--text-muted);}
+  .arrow{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:14px;
+    color:var(--card-accent, var(--accent));
+    flex:0 0 auto;
+  }
+  .note{
+    margin-top:28px;
+    font-size:12.5px;
+    color:var(--text-muted);
+    line-height:1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title"><span class="dot"></span><h1>AI Ticket Workflows</h1></div>
+  <p class="subtitle">Intake through hypercare, plus the three team hand-off pipelines that pick up at AI Feasibility.</p>
+
+  <a class="card" href="ai-ticket-workflow.html" style="--card-accent:var(--emerald)">
+    <div class="card-main">
+      <h2>AI Ticket Intake to Hypercare Workflow</h2>
+      <p>New Ticket &rarr; Triage &rarr; Discovery &rarr; Intake Review &rarr; AI Feasibility &rarr; IT Panel &rarr; Build/Pilot &rarr; Security &rarr; CCB &rarr; Production &rarr; Hypercare</p>
+    </div>
+    <span class="arrow">open &rarr;</span>
+  </a>
+
+  <a class="card" href="infrastructure-workflow.html" style="--card-accent:var(--sky)">
+    <div class="card-main">
+      <h2>Infrastructure Project Workflow</h2>
+      <p>Picks up at AI Feasibility when Intake Review routes to Infrastructure</p>
+    </div>
+    <span class="arrow">open &rarr;</span>
+  </a>
+
+  <a class="card" href="applications-workflow.html" style="--card-accent:var(--sky)">
+    <div class="card-main">
+      <h2>Applications Project Workflow</h2>
+      <p>Picks up at AI Feasibility when Intake Review routes to Applications</p>
+    </div>
+    <span class="arrow">open &rarr;</span>
+  </a>
+
+  <a class="card" href="process-engineering-workflow.html" style="--card-accent:var(--sky)">
+    <div class="card-main">
+      <h2>Process Engineering Project Workflow</h2>
+      <p>Picks up at AI Feasibility when Intake Review routes to Process Engineering</p>
+    </div>
+    <span class="arrow">open &rarr;</span>
+  </a>
+
+  <p class="note">All four are self-contained archify diagrams (pan / zoom / search / theme / trace) &mdash; open any one directly, or come back here to jump between them.</p>
+</div>
+</body>
+</html>
