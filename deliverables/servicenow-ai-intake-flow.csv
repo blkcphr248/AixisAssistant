@@ -1,0 +1,21 @@
+State,Order,Stage/Lane,Assignment Group / Actor,Action Type,Wait Condition,Field to Capture,Outcome 1 Label,Outcome 1 Next State,Outcome 2 Label,Outcome 2 Next State,Outcome 3 Label,Outcome 3 Next State,Notification Trigger
+New Ticket,10,Intake,Requester (record producer),Create Record,,short_description; description,Submitted,Triage & Classify,,,,,On create: notify Anson Washington
+Triage & Classify,20,Intake,Anson Washington,Manual Task,,category; priority,Classified,Discovery,,,,,On complete: notify Roderick Moore
+Discovery,30,Discovery & Intake Review,Roderick Moore,Manual Task,Wait for Discovery Complete,discovery_notes,Complete,Intake Review,,,,,On complete: notify Kirsten Bentley & Jim Rice
+Intake Review,40,Discovery & Intake Review,Kirsten Bentley & Jim Rice,Approval (User Selects Approvers),,team_routed,For AI Team,AI Feasibility,Route to Applications/Infra/ProcEng,Routed Out - Closed (create linked record in target team table),Hold,On Hold,On each outcome: notify submitter + target team lead
+Routed Out - Closed (Applications),45,Routed Out,Gowtham Veeravarapu,Set State + Create Linked Record,,target_team; routing_reason,,,,,,,On create: notify Gowtham Veeravarapu's Applications intake flow
+Routed Out - Closed (Infrastructure),45,Routed Out,Albion Dani,Set State + Create Linked Record,,target_team; routing_reason,,,,,,,On create: notify Albion Dani's Infrastructure intake flow
+Routed Out - Closed (Process Engineering),45,Routed Out,Sean O'Conner,Set State + Create Linked Record,,target_team; routing_reason,,,,,,,On create: notify Sean O'Conner's Process Engineering intake flow
+On Hold,50,Exceptions,Submitter,Wait for Condition,Wait for resubmit flag,hold_reason,Corrected & Resubmitted,Intake Review,,,,,On hold: notify submitter with reason; on resubmit: notify Kirsten Bentley & Jim Rice
+AI Feasibility,60,Planning & Feasibility (SDLC: Planning),AI Feasibility Agent / Anson Washington,AI Agent Task + Manual Review,,feasibility_notes; viability_score,Complete,IT Panel Review,,,,,On complete: notify IT Panel group
+IT Panel Review,70,Planning & Feasibility,IT Leadership (multi-approver),Approval,,panel_decision_notes,Approved,Requirements (SRS),Hold,On Hold,Decline,Declined - Closed,On each outcome: notify submitter + AI Feasibility owner
+Declined - Closed,75,Exceptions,n/a,Set State (Closed),,decline_reason,,,,,,,On close: notify submitter
+Requirements (SRS),80,SDLC: Requirements & Design,TBD - BA / Product Owner,Manual Task + Approval,,srs_document; stakeholder_signoff,Signed Off,System Design (DDS),,,,,On signoff: notify design owner
+System Design (DDS),90,SDLC: Requirements & Design,TBD - Architect,Manual Task,,dds_document,Complete,Development,,,,,On complete: notify dev team
+Development,100,SDLC: Development & Testing,Akshay Singh,Manual Task,,dev_notes; build_link,Complete,Testing,,,,,On complete: notify QA
+Testing,110,SDLC: Development & Testing,TBD - QA,Manual Task,,unit_test_pass; integration_test_pass; system_test_pass; uat_pass,All Passed,Security Review,,,,,On complete: notify Talena Adams
+Security Review,120,Security Review,Talena Adams,Approval,,security_findings,Cleared,CCB,,,,,On clear: notify CCB board
+CCB,130,CCB,TBD - CCB Board (multi-approver),Approval,,scope; value; timeline; rollback_plan; impact,Signed Off,Deployment,Hold - Needs Info,Development,Denied,Declined - Closed,On each outcome: notify submitter + Akshay Singh + Talena Adams
+Deployment,140,Deployment,TBD - Release Manager,Flow Action + optional Change Request,,go_live_date; smoke_test_result,Deployed,Maintenance (Hypercare),,,,,On deploy: notify submitter + sponsor + AI team
+Maintenance (Hypercare),150,Maintenance (Hypercare),AI Team (monitoring),Timer (30 days) + Approval,Wait 30 days then request sign-off,hypercare_notes; patches_applied,Signed Off,Closed - Complete,,,,,On day 30: notify sponsor + AI team for sign-off; on signoff: notify submitter
+Closed - Complete,160,Maintenance (Hypercare),n/a,Set State (Closed),,,,,,,,,On close: notify submitter + sponsor
