@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inbox x Jev</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo"><i></i><i></i><i></i></div>
+    <div>
+      <h1>Inbox × Jev</h1>
+      <div class="sub" id="sub">loading…</div>
+    </div>
+  </div>
+  <div class="tabs"><button class="tab on" data-mode="emails">Emails</button><button class="tab" data-mode="links">Links</button></div>
+  <div class="actions">
+    <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Idle</span></span>
+    <button class="btn" id="btnSettings">Settings</button>
+    <button class="btn primary" id="btnRun">Run</button>
+    <button class="btn ghost" id="btnClear">Clear</button>
+  </div>
+</header>
+
+<div class="banner" id="banner" hidden></div>
+
+<section class="cards" id="cards"></section>
+
+<section class="table-wrap">
+  <div class="table-head">
+    <div><strong>Emails</strong> <span class="muted" id="count"></span></div>
+    <input id="search" type="search" placeholder="Search subject or sender">
+  </div>
+  <div class="scroll">
+    <table id="table"><thead></thead><tbody></tbody></table>
+  </div>
+</section>
+
+<aside class="drawer" id="drawer" hidden>
+  <div class="drawer-scrim" id="scrim"></div>
+  <div class="drawer-panel">
+    <div class="drawer-head">
+      <div>
+        <h2>Settings</h2>
+        <p class="muted">Everything the classifier uses. Saved locally, so it survives reloads.</p>
+      </div>
+      <button class="x" id="btnCloseX">×</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-foot">
+      <span class="muted" id="dirty"></span>
+      <button class="btn ghost" id="btnReset">Reset to defaults</button>
+      <button class="btn" id="btnSave">Save</button>
+      <button class="btn" id="btnClose">Close</button>
+    </div>
+  </div>
+</aside>
+
+<script src="/app.js"></script>
+</body>
+</html>
