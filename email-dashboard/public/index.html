@@ -4,40 +4,82 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Inbox x Jev</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap">
 <link rel="stylesheet" href="/style.css">
+<script>
+  // Apply the saved theme before first paint to avoid a flash.
+  try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <div class="logo"><i></i><i></i><i></i></div>
-    <div>
-      <h1>Inbox × Jev</h1>
-      <div class="sub" id="sub">loading…</div>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="brand-txt"><b>Inbox × Jev</b><span>triage by TypeSafe</span></div>
     </div>
-  </div>
-  <div class="tabs"><button class="tab on" data-mode="emails">Emails</button><button class="tab" data-mode="links">Links</button></div>
-  <div class="actions">
-    <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Idle</span></span>
-    <button class="btn" id="btnSettings">Settings</button>
-    <button class="btn primary" id="btnRun">Run</button>
-    <button class="btn ghost" id="btnRescan" title="Ignore the cache and re-scan every item">Rescan all</button>
-    <button class="btn ghost" id="btnClear">Clear</button>
-  </div>
-</header>
+    <nav class="nav" aria-label="Views">
+      <button class="nav-item" data-mode="emails">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z M4 7l8 6 8-6"/></svg>
+        <span>Emails</span><em id="count-emails"></em>
+      </button>
+      <button class="nav-item" data-mode="links">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+        <span>Links</span><em id="count-links"></em>
+      </button>
+    </nav>
+    <div class="side-foot">
+      <button class="nav-item" id="btnSettings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span>Settings</span>
+      </button>
+      <button class="nav-item" id="btnTheme" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <span id="themeLabel">Theme</span>
+      </button>
+    </div>
+  </aside>
 
-<div class="banner" id="banner" hidden></div>
+  <main class="main">
+    <header class="top">
+      <div>
+        <h1 id="title">Emails</h1>
+        <div class="sub" id="sub">loading…</div>
+      </div>
+      <div class="actions">
+        <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Idle</span></span>
+        <button class="btn ghost" id="btnClear">Clear</button>
+        <button class="btn outline" id="btnRescan" title="Ignore the cache and re-scan every item">Rescan all</button>
+        <button class="btn primary" id="btnRun">Run</button>
+      </div>
+    </header>
 
-<section class="cards" id="cards"></section>
+    <div class="banner" id="banner" hidden></div>
 
-<section class="table-wrap">
-  <div class="table-head">
-    <div><strong>Emails</strong> <span class="muted" id="count"></span></div>
-    <input id="search" type="search" placeholder="Search subject or sender">
+    <section class="bento" id="cards"></section>
+
+    <section class="panel table-panel">
+      <div class="table-head">
+        <div class="th-left"><h2 id="listTitle">Emails</h2><span class="count" id="count"></span></div>
+        <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="search" type="search" placeholder="Search subject or sender"></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="scroll">
+        <table id="table"><thead></thead><tbody></tbody></table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<aside class="detail" id="detail" hidden aria-label="Item details">
+  <div class="detail-head">
+    <span class="eyebrow" id="detailKicker">Email</span>
+    <button class="x" id="detailClose" aria-label="Close details">×</button>
   </div>
-  <div class="scroll">
-    <table id="table"><thead></thead><tbody></tbody></table>
-  </div>
-</section>
+  <div class="detail-body" id="detailBody"></div>
+</aside>
 
 <aside class="drawer" id="drawer" hidden>
   <div class="drawer-scrim" id="scrim"></div>
@@ -45,16 +87,16 @@
     <div class="drawer-head">
       <div>
         <h2>Settings</h2>
-        <p class="muted">Everything the classifier uses. Saved locally, so it survives reloads.</p>
+        <p class="muted">Everything the classifier uses for this view. Saved locally, so it survives reloads.</p>
       </div>
-      <button class="x" id="btnCloseX">×</button>
+      <button class="x" id="btnCloseX" aria-label="Close settings">×</button>
     </div>
     <div class="drawer-body" id="drawerBody"></div>
     <div class="drawer-foot">
       <span class="muted" id="dirty"></span>
       <button class="btn ghost" id="btnReset">Reset to defaults</button>
-      <button class="btn" id="btnSave">Save</button>
-      <button class="btn" id="btnClose">Close</button>
+      <button class="btn outline" id="btnClose">Close</button>
+      <button class="btn primary" id="btnSave">Save</button>
     </div>
   </div>
 </aside>
