@@ -3,6 +3,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import net from "node:net";
+import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -195,8 +196,51 @@ async function pageMeta(url) {
 }
 
 // ---------- run state (per mode) ----------
-const fresh = () => ({ status: "idle", startedAt: 0, endedAt: 0, version: 0, results: {}, updates: [], errors: 0, done: 0, total: 0, tokensIn: 0, tokensOut: 0, latencySum: 0, lastError: "", stopFlag: false });
+const fresh = () => ({ status: "idle", startedAt: 0, endedAt: 0, version: 0, results: {}, updates: [], errors: 0, done: 0, cached: 0, total: 0, tokensIn: 0, tokensOut: 0, latencySum: 0, lastError: "", stopFlag: false, hydrated: false });
 const runs = { emails: fresh(), links: fresh() };
+
+// ---------- result cache: only items never scanned (under the same settings) hit the API ----------
+const cacheFile = (mode) => path.join(DATA, `cache-${mode}.json`);
+const sha = (s) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 16);
+// Any change to what Jev sees or is asked invalidates the cache.
+const fingerprint = (s) => sha(JSON.stringify([s.model, s.about, s.inboxGuide, s.questions]));
+// Identity of an item = exactly the input we send, so edited or new items rescan; ids may repeat across exports.
+const itemKey = (mode, it) =>
+  mode === "links" ? sha(`${it.url}\n${it.context}`) : sha(JSON.stringify([it.from, it.subject, it.received, String(it.body || it.preview || "").slice(0, MAX_BODY_CHARS)]));
+// One-time: seed the cache from a pre-cache run (last-results-<mode>.json, keyed by item id) so it isn't paid for twice.
+function migrateLegacy(mode, settings) {
+  const legacy = readJson(path.join(DATA, `last-results-${mode}.json`), null);
+  if (!legacy) return null;
+  const results = {};
+  for (const it of loadItems(mode).items) if (legacy[it.id]?.answers) results[itemKey(mode, it)] = legacy[it.id];
+  const c = { fp: fingerprint(settings), results };
+  fs.writeFileSync(cacheFile(mode), JSON.stringify(c));
+  return c;
+}
+function loadCache(mode, settings) {
+  const c = readJson(cacheFile(mode), null) || (fs.existsSync(cacheFile(mode)) ? null : migrateLegacy(mode, settings));
+  return c && c.fp === fingerprint(settings) && c.results ? c.results : {};
+}
+function saveCache(mode, settings, results) {
+  fs.writeFileSync(cacheFile(mode), JSON.stringify({ fp: fingerprint(settings), results }));
+}
+// Show previously scanned results without spending any tokens.
+function hydrate(mode) {
+  const run = runs[mode];
+  if (run.hydrated || run.status !== "idle") return;
+  run.hydrated = true;
+  const { items } = loadItems(mode);
+  const cache = loadCache(mode, getSettings(mode));
+  let n = 0;
+  for (const it of items) {
+    const hit = cache[itemKey(mode, it)];
+    if (!hit) continue;
+    run.results[it.id] = hit;
+    run.updates.push({ v: ++run.version, id: it.id });
+    n++;
+  }
+  Object.assign(run, { done: n, cached: n, total: items.length });
+}
 
 function buildQuestions(questions) {
   const q = {};
@@ -253,7 +297,7 @@ async function classify(mode, item, settings, key, meta) {
   }
 }
 
-async function startRun(mode) {
+async function startRun(mode, force = false) {
   const run = runs[mode];
   if (run.status === "running") return { ok: false, error: "already running" };
   const key = loadKey();
@@ -263,18 +307,31 @@ async function startRun(mode) {
   const { items } = loadItems(mode);
   if (!items.length) return { ok: false, error: mode === "links" ? "No links found. Put notes in data/notes.json" : "No emails loaded" };
 
-  Object.assign(run, fresh(), { status: "running", startedAt: Date.now(), total: items.length });
+  // Reuse every result already cached for these exact inputs; only the rest go to the API.
+  const cache = force ? {} : loadCache(mode, settings);
+  const keys = new Map(items.map((it) => [it.id, itemKey(mode, it)]));
+  Object.assign(run, fresh(), { status: "running", hydrated: true, startedAt: Date.now(), total: items.length });
+  const todo = [];
+  for (const it of items) {
+    const hit = cache[keys.get(it.id)];
+    if (hit) {
+      run.results[it.id] = hit;
+      run.updates.push({ v: ++run.version, id: it.id });
+      run.done++; run.cached++;
+    } else todo.push(it);
+  }
+  const fresh_results = {}; // key -> result, only for items scanned in this run
 
   let next = 0;
   const worker = async () => {
     while (!run.stopFlag) {
       const i = next++;
-      if (i >= items.length) return;
-      const item = items[i];
+      if (i >= todo.length) return;
+      const item = todo[i];
       try {
         const meta = mode === "links" && settings.fetchPages ? await pageMeta(item.url) : {};
         const { json, ms } = await classify(mode, item, settings, key, meta);
-        run.results[item.id] = { answers: json.answers, ms, title: meta.title, description: meta.description };
+        run.results[item.id] = fresh_results[keys.get(item.id)] = { answers: json.answers, ms, title: meta.title, description: meta.description };
         run.tokensIn += json.usage?.input_tokens || 0;
         run.tokensOut += json.usage?.output_tokens || 0;
         run.latencySum += ms;
@@ -292,6 +349,7 @@ async function startRun(mode) {
   Promise.all(Array.from({ length: n }, worker)).then(() => {
     run.status = run.stopFlag ? "stopped" : "done";
     run.endedAt = Date.now();
+    saveCache(mode, settings, { ...cache, ...fresh_results }); // keeps older entries so re-exports don't rescan
     fs.writeFileSync(path.join(DATA, `last-results-${mode}.json`), JSON.stringify(run.results));
   });
   return { ok: true };
@@ -313,6 +371,7 @@ const server = http.createServer(async (req, res) => {
   const mode = modeOf(url);
   const run = runs[mode];
   try {
+    if (url.pathname.startsWith("/api/") && url.pathname !== "/api/run") hydrate(mode);
     if (url.pathname === "/api/emails") {
       const { items, source } = loadItems(mode);
       return send(res, 200, {
@@ -321,14 +380,18 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (url.pathname === "/api/settings") {
-      if (req.method === "PUT") fs.writeFileSync(settingsFile(mode), JSON.stringify({ ...getSettings(mode), ...(await readBody(req)) }, null, 2));
+      if (req.method === "PUT") {
+        fs.writeFileSync(settingsFile(mode), JSON.stringify({ ...getSettings(mode), ...(await readBody(req)) }, null, 2));
+        // A settings change may invalidate the cache: rebuild the view from it on the next request.
+        if (run.status !== "running") { Object.assign(run, fresh()); }
+      }
       return send(res, 200, { settings: getSettings(mode), defaults: DEFAULTS[mode] });
     }
-    if (url.pathname === "/api/run" && req.method === "POST") return send(res, 200, await startRun(mode));
+    if (url.pathname === "/api/run" && req.method === "POST") return send(res, 200, await startRun(mode, url.searchParams.get("force") === "1"));
     if (url.pathname === "/api/stop" && req.method === "POST") { run.stopFlag = true; return send(res, 200, { ok: true }); }
     if (url.pathname === "/api/clear" && req.method === "POST") {
       if (run.status === "running") return send(res, 409, { ok: false, error: "stop the run first" });
-      Object.assign(run, fresh());
+      Object.assign(run, fresh(), { hydrated: true }); // stay cleared until the next run; the cache is kept
       return send(res, 200, { ok: true });
     }
     if (url.pathname === "/api/state") {
@@ -337,7 +400,7 @@ const server = http.createServer(async (req, res) => {
       for (const u of run.updates.filter((u) => u.v > since)) results[u.id] = run.results[u.id];
       return send(res, 200, {
         mode, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, now: Date.now(),
-        done: run.done, total: run.total, errors: run.errors, lastError: run.lastError,
+        done: run.done, cached: run.cached, total: run.total, errors: run.errors, lastError: run.lastError,
         tokensIn: run.tokensIn, tokensOut: run.tokensOut,
         avgLatency: run.done - run.errors > 0 ? Math.round(run.latencySum / (run.done - run.errors)) : 0,
         version: run.version, results,

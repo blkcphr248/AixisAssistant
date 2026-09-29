@@ -97,7 +97,8 @@ function renderCards() {
   const html = [];
   const pct = total ? (done / total) * 100 : 0;
   const elapsed = state.startedAt ? ((state.status === "running" ? state.now : state.endedAt) - state.startedAt) / 1000 : 0;
-  const rate = elapsed > 0 ? done / elapsed : 0;
+  const cached = state.cached || 0;
+  const rate = elapsed > 0 ? (done - cached) / elapsed : 0;
   const eta = rate > 0 && state.status === "running" ? Math.ceil((total - done) / rate) : 0;
   html.push(`<div class="card"><h3>Progress</h3>
     <div class="big">${done}<small> / ${total}</small></div>
@@ -105,8 +106,10 @@ function renderCards() {
     <div class="stats">
       <div class="stat"><label>Rate</label><b>${rate.toFixed(1)}<small class="muted">/s</small></b></div>
       <div class="stat"><label>${state.status === "running" ? "ETA" : "Remaining"}</label><b>${state.status === "running" ? `0:${String(eta).padStart(2, "0")}` : total - done}</b></div>
+      <div class="stat"><label>Cached</label><b>${cached}</b></div>
       <div class="stat"><label>Errors</label><b>${state.errors || 0}</b></div>
-    </div></div>`);
+    </div>
+    ${cached ? `<div class="foot-note">${cached} already scanned, skipped to save tokens. ${total - cached - (state.errors || 0) > 0 && state.status !== "running" ? `${total - done} new since last run.` : ""}</div>` : ""}</div>`);
 
   for (const q of settings.questions) {
     const answers = ok.map((r) => r.answers[q.id]).filter(Boolean);
@@ -233,6 +236,13 @@ $("#btnRun").onclick = async () => {
   if (!r.ok) { const b = $("#banner"); b.hidden = false; b.textContent = r.error; return; }
   results = {}; cursor = 0; cardsSig = "";
   tick();
+};
+$("#btnRescan").onclick = async () => {
+  if (state.status === "running") return;
+  if (!confirm("Rescan everything? This re-sends every item to Jev and spends tokens.")) return;
+  const r = await api("/api/run?force=1", { method: "POST", body: {} });
+  if (!r.ok) { const b = $("#banner"); b.hidden = false; b.textContent = r.error; return; }
+  results = {}; cursor = 0; cardsSig = ""; tick();
 };
 $("#btnClear").onclick = async () => {
   const r = await api("/api/clear", { method: "POST", body: {} });
