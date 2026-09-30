@@ -92,7 +92,7 @@ function renderCounts() {
 function renderHeader() {
   renderCounts();
   const n = emails.length, nq = settings.questions.length;
-  $("#sub").innerHTML = `${n} ${mode === "links" ? "links from Outlook Notes" : "emails"} · <code>${esc(settings.model)}</code> · ${nq} question${nq === 1 ? "" : "s"} · ${settings.workers} workers`;
+  $("#sub").innerHTML = `${n} ${mode === "links" ? "links from Outlook Notes" : "emails" + (source === "emails.json" ? "" : " (sample)")} · <code>${esc(settings.model)}</code> · ${nq} question${nq === 1 ? "" : "s"} · ${settings.workers} workers`;
   const pill = $("#pill");
   pill.className = "pill " + state.status;
   let label = { idle: "Idle", running: "Running", done: "Done", stopped: "Stopped" }[state.status] || "Idle";
@@ -106,7 +106,9 @@ function renderHeader() {
   run.textContent = running ? "Stop" : "Run";
   run.className = running ? "btn danger" : "btn primary";
   $("#btnRescan").disabled = running;
+  syncPullButton();
   const b = $("#banner"), msgs = [];
+  if (b.classList.contains("ok")) return; // a success notice is showing; let it time out
   if (!hasKey) msgs.push("No TYPESAFE_API_KEY found. Set it as an environment variable or in email-dashboard/.env, then restart the server.");
   if (state.errors) msgs.push(`${state.errors} request error${state.errors > 1 ? "s" : ""}. Last: ${esc(state.lastError)}`);
   b.hidden = !msgs.length;
@@ -303,7 +305,7 @@ function renderRows() {
     const r = results[e.id];
     const subj = mode === "links"
       ? `<b><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(r?.title || e.url)}</a></b><span>in note: ${esc(e.subject)}</span>`
-      : `<b>${esc(e.subject)}</b><span>${esc(e.preview)}</span>`;
+      : `<b>${esc(e.subject)}</b><span>${e.folder && e.folder !== "Inbox" ? `<i class="folder-tag">${esc(e.folder)}</i>` : ""}${esc(e.preview)}</span>`;
     let conf = "";
     if (r?.answers) {
       const cs = Object.values(r.answers).map((a) => a.confidence).filter((c) => typeof c === "number");
@@ -331,6 +333,7 @@ function closeDetail() { $("#detail").hidden = true; }
 $("#detailClose").onclick = () => { selected = null; closeDetail(); rowsSig = ""; renderRows(); };
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  if (!$("#pullDrawer").hidden) return closePull();
   if (!$("#drawer").hidden) return closeDrawer();
   if (selected) { selected = null; closeDetail(); rowsSig = ""; renderRows(); }
 });
@@ -347,7 +350,7 @@ function renderDetail() {
   const head = mode === "links"
     ? `<h3>${esc(r?.title || e.url)}</h3><div class="meta"><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.url)}</a><br>Saved in note “${esc(e.subject)}” · ${fmtTime(e.received)}</div>
        ${r?.description ? `<div class="preview">${esc(unent(r.description))}</div>` : ""}<div class="preview">${esc(e.preview)}</div>`
-    : `<h3>${esc(e.subject)}</h3><div class="meta">${esc(e.from)} · ${fmtTime(e.received)}</div><div class="preview">${esc(e.preview)}</div>`;
+    : `<h3>${esc(e.subject)}</h3><div class="meta">${esc(e.from)} · ${fmtTime(e.received)}${e.folder ? ` · ${esc(e.folder)}` : ""}</div><div class="preview">${esc(e.preview)}</div>`;
   let body = "";
   if (!r) body = `<div class="empty" style="padding:20px 0">Not scanned yet. Press Run.</div>`;
   else if (r.error) body = `<div class="err">${esc(r.error)}</div>`;
@@ -393,6 +396,79 @@ $("#btnClear").onclick = async () => {
   if (r.ok) { results = {}; cursor = 0; cardsSig = ""; rowsSig = ""; tick(); }
 };
 $("#search").oninput = (e) => { filter = e.target.value; renderRows(); };
+
+// ---------- pull from Outlook ----------
+let pullFolders = [], pullSel = new Set();
+function syncPullButton() {
+  $("#btnPull").hidden = mode !== "emails";
+  const n = Math.max(1, Math.min(2000, Math.round(+$("#pullCount").value || 0)));
+  $("#pullGo").textContent = `Pull ${n.toLocaleString()} email${n === 1 ? "" : "s"}`;
+  $("#pullGo").disabled = !pullSel.size;
+  document.querySelectorAll("#pullPresets .chip").forEach((c) => c.classList.toggle("on", +c.dataset.n === n));
+}
+function renderPullFolders() {
+  if (!pullFolders.length) { $("#pullFolders").innerHTML = `<div class="empty">No mail folders found.</div>`; return; }
+  const byStore = new Map();
+  for (const f of pullFolders) { if (!byStore.has(f.store)) byStore.set(f.store, []); byStore.get(f.store).push(f); }
+  $("#pullFolders").innerHTML = [...byStore].map(([store, list]) => `<div><div class="store-name">${esc(store)}</div>${list.map((f) => `
+    <label class="folder ${f.count ? "" : "empty-f"}" style="padding-left:${10 + f.depth * 18}px">
+      <input type="checkbox" data-fid="${esc(f.id)}" ${pullSel.has(f.id) ? "checked" : ""}>
+      <span class="fname">${esc(f.name)}</span><span class="fcount">${f.count.toLocaleString()}${f.unread ? ` · ${f.unread} unread` : ""}</span>
+    </label>`).join("")}</div>`).join("");
+}
+async function loadPullFolders(refresh) {
+  $("#pullRefresh").disabled = true;
+  $("#pullStatus").textContent = refresh || !pullFolders.length ? "Reading folders from Outlook…" : "";
+  const r = await fetch(`/api/outlook/folders${refresh ? "?refresh=1" : ""}`).then((x) => x.json()).catch((e) => ({ ok: false, error: String(e) }));
+  $("#pullRefresh").disabled = false;
+  if (!r.ok) { $("#pullStatus").textContent = r.error; $("#pullFolders").innerHTML = `<div class="err">${esc(r.error)}</div>`; return; }
+  pullFolders = r.folders;
+  // Drop selections for folders that no longer exist.
+  pullSel = new Set([...pullSel].filter((id) => pullFolders.some((f) => f.id === id)));
+  $("#pullStatus").textContent = r.fetchedAt ? `Folder list from ${new Date(r.fetchedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "";
+  renderPullFolders(); syncPullButton();
+}
+async function openPull() {
+  $("#pullDrawer").hidden = false;
+  const sel = await fetch("/api/outlook/selection").then((x) => x.json()).catch(() => ({}));
+  if (sel.count) $("#pullCount").value = sel.count;
+  if (Array.isArray(sel.folderIds) && !pullSel.size) pullSel = new Set(sel.folderIds);
+  syncPullButton();
+  await loadPullFolders(false);
+  // First time: default to the main Inbox.
+  if (!pullSel.size) { const inbox = pullFolders.find((f) => f.name === "Inbox" && f.depth === 0); if (inbox) pullSel.add(inbox.id); renderPullFolders(); syncPullButton(); }
+}
+function closePull() { $("#pullDrawer").hidden = true; }
+$("#btnPull").onclick = openPull;
+$("#pullScrim").onclick = closePull; $("#pullCloseX").onclick = closePull; $("#pullCancel").onclick = closePull;
+$("#pullRefresh").onclick = () => loadPullFolders(true);
+$("#pullCount").addEventListener("input", syncPullButton);
+$("#pullPresets").addEventListener("click", (e) => { const c = e.target.closest("[data-n]"); if (c) { $("#pullCount").value = c.dataset.n; syncPullButton(); } });
+$("#pullFolders").addEventListener("change", (e) => {
+  const cb = e.target.closest("input[data-fid]");
+  if (!cb) return;
+  cb.checked ? pullSel.add(cb.dataset.fid) : pullSel.delete(cb.dataset.fid);
+  syncPullButton();
+});
+$("#pullGo").onclick = async () => {
+  const count = Math.max(1, Math.min(2000, Math.round(+$("#pullCount").value || 100)));
+  const go = $("#pullGo");
+  go.disabled = true; go.textContent = "Pulling…";
+  $("#pullStatus").textContent = "Reading emails from Outlook…";
+  const r = await fetch("/api/outlook/pull", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ folderIds: [...pullSel], count }) })
+    .then((x) => x.json()).catch((e) => ({ ok: false, error: String(e) }));
+  syncPullButton();
+  if (!r.ok) { $("#pullStatus").textContent = r.error; return; }
+  closePull();
+  await load();
+  const cached = state.cached || 0;
+  showNotice(`Pulled ${r.pulled} emails. ${cached ? `${cached} were scanned before; ` : ""}${r.pulled - cached} new. Press Run to classify the new ones.`);
+};
+function showNotice(msg) {
+  const b = $("#banner");
+  b.hidden = false; b.classList.add("ok"); b.textContent = msg;
+  clearTimeout(showNotice.t); showNotice.t = setTimeout(() => { b.classList.remove("ok"); renderHeader(); }, 9000);
+}
 
 // ---------- theme ----------
 function currentTheme() {

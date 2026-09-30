@@ -4,6 +4,7 @@ import http from "node:http";
 import fs from "node:fs";
 import net from "node:net";
 import crypto from "node:crypto";
+import { execFile } from "node:child_process";
 import dns from "node:dns/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -355,6 +356,56 @@ async function startRun(mode, force = false) {
   return { ok: true };
 }
 
+// ---------- Outlook bridge (classic Outlook via COM, read-only) ----------
+const BRIDGE = path.join(ROOT, "outlook-bridge.ps1");
+const selectionFile = path.join(DATA, "outlook-selection.json");
+let bridgeBusy = false;
+let folderCache = readJson(path.join(DATA, "outlook-folders.json"), null);
+
+function runBridge(args) {
+  const out = path.join(DATA, `bridge-${process.pid}-${Date.now()}.json`);
+  return new Promise((resolve) => {
+    execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", BRIDGE, ...args, "-Out", out],
+      { timeout: 5 * 60 * 1000, windowsHide: true },
+      (err) => {
+        const result = readJson(out, null);
+        try { fs.unlinkSync(out); } catch {}
+        if (result) return resolve(result);
+        resolve({ ok: false, error: err?.killed ? "Outlook took longer than 5 minutes. Try fewer emails or folders." : `Outlook bridge failed: ${String(err?.message || "no output").slice(0, 200)}` });
+      });
+  });
+}
+async function withBridge(fn) {
+  if (bridgeBusy) return { ok: false, error: "Outlook is busy with another request. Try again in a moment." };
+  bridgeBusy = true;
+  try { return await fn(); } finally { bridgeBusy = false; }
+}
+async function listFolders(refresh) {
+  if (folderCache && !refresh) return { ok: true, folders: folderCache.folders, fetchedAt: folderCache.fetchedAt };
+  return withBridge(async () => {
+    const r = await runBridge(["-Action", "folders"]);
+    if (!r.ok) return r;
+    folderCache = { folders: r.folders || [], fetchedAt: Date.now() };
+    fs.writeFileSync(path.join(DATA, "outlook-folders.json"), JSON.stringify(folderCache));
+    return { ok: true, ...folderCache };
+  });
+}
+async function pullEmails(body) {
+  const folderIds = (Array.isArray(body.folderIds) ? body.folderIds : []).filter((x) => /^[0-9A-Fa-f]+$/.test(String(x))).slice(0, 50);
+  const count = Math.max(1, Math.min(2000, Math.round(Number(body.count) || 100)));
+  if (!folderIds.length) return { ok: false, error: "Pick at least one folder." };
+  if (runs.emails.status === "running") return { ok: false, error: "Stop the current run before pulling new emails." };
+  return withBridge(async () => {
+    const r = await runBridge(["-Action", "fetch", "-FolderIds", folderIds.join(","), "-Count", String(count)]);
+    if (!r.ok) return r;
+    const emails = r.emails || [];
+    fs.writeFileSync(path.join(DATA, "emails.json"), JSON.stringify(emails));
+    fs.writeFileSync(selectionFile, JSON.stringify({ folderIds, count, pulledAt: Date.now(), pulled: emails.length }));
+    Object.assign(runs.emails, fresh()); // rebuild the view; cached results re-attach, new emails wait for Run
+    return { ok: true, pulled: emails.length };
+  });
+}
+
 // ---------- http ----------
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 function send(res, code, obj) { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(obj)); }
@@ -371,12 +422,15 @@ const server = http.createServer(async (req, res) => {
   const mode = modeOf(url);
   const run = runs[mode];
   try {
+    if (url.pathname === "/api/outlook/folders") return send(res, 200, await listFolders(url.searchParams.get("refresh") === "1"));
+    if (url.pathname === "/api/outlook/selection") return send(res, 200, readJson(selectionFile, {}));
+    if (url.pathname === "/api/outlook/pull" && req.method === "POST") return send(res, 200, await pullEmails(await readBody(req)));
     if (url.pathname.startsWith("/api/") && url.pathname !== "/api/run") hydrate(mode);
     if (url.pathname === "/api/emails") {
       const { items, source } = loadItems(mode);
       return send(res, 200, {
         mode, source, hasKey: !!loadKey(),
-        emails: items.map((e) => ({ id: e.id, from: e.from, subject: e.subject, url: e.url, received: e.received, preview: (e.preview || e.body || "").replace(/\s+/g, " ").slice(0, 160) })),
+        emails: items.map((e) => ({ id: e.id, from: e.from, subject: e.subject, url: e.url, received: e.received, folder: e.folder, preview: (e.preview || e.body || "").replace(/\s+/g, " ").slice(0, 160) })),
       });
     }
     if (url.pathname === "/api/settings") {

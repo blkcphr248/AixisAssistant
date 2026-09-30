@@ -51,6 +51,8 @@
       <div class="actions">
         <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Idle</span></span>
         <button class="btn ghost" id="btnClear">Clear</button>
+        <button class="btn outline" id="btnPull" title="Choose Outlook folders and how many emails to load">
+          <svg viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px;vertical-align:-2px;margin-right:4px"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>Pull from Outlook</button>
         <button class="btn outline" id="btnRescan" title="Ignore the cache and re-scan every item">Rescan all</button>
         <button class="btn primary" id="btnRun">Run</button>
       </div>
@@ -79,6 +81,40 @@
     <button class="x" id="detailClose" aria-label="Close details">×</button>
   </div>
   <div class="detail-body" id="detailBody"></div>
+</aside>
+
+<aside class="drawer" id="pullDrawer" hidden>
+  <div class="drawer-scrim" id="pullScrim"></div>
+  <div class="drawer-panel pull-panel">
+    <div class="drawer-head">
+      <div>
+        <h2>Pull from Outlook</h2>
+        <p class="muted">Loads the newest emails from the folders you pick, read-only, through the classic Outlook app on this PC.</p>
+      </div>
+      <button class="x" id="pullCloseX" aria-label="Close">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="sec">How many emails</div>
+      <div class="count-row">
+        <input id="pullCount" type="number" min="1" max="2000" step="1" value="100" aria-label="Number of emails">
+        <div class="presets" id="pullPresets">
+          <button class="chip" data-n="25">25</button><button class="chip" data-n="50">50</button><button class="chip" data-n="100">100</button><button class="chip" data-n="250">250</button><button class="chip" data-n="500">500</button>
+        </div>
+      </div>
+      <div class="hint">Newest first, across all selected folders combined. Max 2,000.</div>
+
+      <div class="sec folders-sec">
+        <span>Folders</span>
+        <button class="linkbtn" id="pullRefresh">Refresh list</button>
+      </div>
+      <div id="pullFolders" class="folders"><div class="empty">Loading folders…</div></div>
+    </div>
+    <div class="drawer-foot">
+      <span class="muted" id="pullStatus"></span>
+      <button class="btn outline" id="pullCancel">Cancel</button>
+      <button class="btn primary" id="pullGo">Pull emails</button>
+    </div>
+  </div>
 </aside>
 
 <aside class="drawer" id="drawer" hidden>
