@@ -416,7 +416,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-export { pageMeta, loadLinks };
+export { pageMeta, loadLinks, loadItems, DEFAULTS };
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   server.listen(PORT, "127.0.0.1", () => {
     console.log(`Inbox x Jev on http://localhost:${PORT}  (emails: ${loadEmails().items.length}, links: ${loadLinks().items.length}, key ${loadKey() ? "found" : "MISSING"})`);
