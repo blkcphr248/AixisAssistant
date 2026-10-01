@@ -174,6 +174,8 @@ function render() {
     window.scrollTo({ top: 0, behavior: "auto" });
     countUps(v);
     syncSegs(v);
+    const d = document.documentElement.dataset.dir;
+    choreograph(v, d === "back" ? -1 : d === "fwd" ? 1 : 0);
   };
   if (document.startViewTransition && !reduced() && current !== page) {
     const rootEl = document.documentElement;
@@ -214,7 +216,7 @@ function toast(msg, action) {
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), dur);
 }
 function tags(r) { return r.t.map(t => `<span class="tag ${t}">${TYPE_LABEL[t]}</span>`).join(""); }
-function riskEl(r) { return `<span class="risk${riskBucket(r.r) === "High" ? " hi" : ""}">${esc(r.r)}</span>`; }
+function riskEl(r) { const b = riskBucket(r.r); return `<span class="rpill r-${b.toLowerCase().replace(/\s+/g, "-")}" title="Risk: ${esc(r.r)}">${esc(b === "Not rated" ? "Not rated" : b + " risk")}</span>`; }
 function pageHead(title, serif, sub, extra = "") {
   return `<div class="ph"><div><h1>${esc(title)} <span class="serif">${esc(serif)}</span></h1><p>${esc(sub)}</p></div>${extra}</div>`;
 }
@@ -263,6 +265,34 @@ function flip(container, sel, mutate) {
       if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 480, easing: EASE });
     } else el.animate([{ opacity: 0, transform: "translateY(12px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: Math.min(i, 12) * 22, easing: EASE, fill: "backwards" });
   });
+}
+// Choreographed build: top-level blocks rise in reading order, then the rows inside each block follow.
+const BLOCKS = ".hero, .ph, .toolbar, .card, .col";
+const ROWS = ".uc, .mt, .pill-row, .ev, .res, .list-table tbody tr, ul.clean li, .ba > div, .day, .person .hl, .kpi .row, .dl-leg > button, .mt-names .chip, .stepper li, .step:not([hidden]) > *, .wiz-nav, .pv > *";
+function choreograph(root, dir) {
+  if (reduced() || !root) return;
+  const vh = innerHeight + 160;
+  const blocks = $$(BLOCKS, root).filter(el => !el.parentElement.closest(BLOCKS) || el.matches(".col"))
+    .map(el => ({ el, r: el.getBoundingClientRect() }))
+    .filter(x => x.r.top < vh && x.r.height > 0)
+    .sort((a, b) => (Math.round(a.r.top / 40) - Math.round(b.r.top / 40)) || (a.r.left - b.r.left));
+  blocks.forEach(({ el }, i) => {
+    const base = 40 + i * 70;
+    el.animate([{ opacity: 0, transform: `translate(${dir * 16}px, 18px) scale(.985)` }, { opacity: 1, transform: "none" }],
+      { duration: 560, delay: base, easing: EASE, fill: "backwards" });
+    $$(ROWS, el).filter(r => r.getBoundingClientRect().top < vh).slice(0, 16).forEach((row, j) =>
+      row.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+        { duration: 420, delay: base + 180 + j * 38, easing: EASE, fill: "backwards" }));
+  });
+}
+// Count a number from its old value to a new one (used by linked highlights)
+function tick(el, to, suffix = "") {
+  const from = parseFloat(el.textContent) || 0;
+  if (reduced() || from === to) { el.textContent = to + suffix; return; }
+  const t0 = performance.now(), dur = 420;
+  const step = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e) + suffix; if (p < 1) requestAnimationFrame(step); else el.textContent = to + suffix; };
+  requestAnimationFrame(step);
+  setTimeout(() => { el.textContent = to + suffix; }, dur + 60);
 }
 // Sliding thumb for every segmented control
 function syncSegs(scope = document) {
@@ -447,7 +477,7 @@ function dashboard(root) {
           ["Measured before/after", BA.length, "var(--aqua)"],
           ["Data classification recorded", DATA.filter(r => r.dc !== "Not recorded").length, "var(--amber)"]
         ];
-        return rows.map(([l, a, c], i) => { const pct = Math.round(a / DATA.length * 100); return `<div class="pill-row" style="--i:${i}">${ring(pct, c)}<b>${pct}%</b><span>${l}</span><small>${a} of ${DATA.length}</small></div>`; }).join("");
+        return rows.map(([l, a, c], i) => { const pct = Math.round(a / DATA.length * 100); return `<div class="pill-row" style="--i:${i}">${ring(pct, c)}<b data-count="${pct}" data-suffix="%">0%</b><span>${l}</span><small>${a} of ${DATA.length}</small></div>`; }).join("");
       })()}</div>
       <p class="note">Classification starts at zero because no session record states it. Set it in a use case's drawer, or in the SharePoint list.</p>
     </article>
@@ -490,9 +520,11 @@ function dashboard(root) {
         tip.style.left = Math.min(Math.max(0, br.left - wr.left + br.width / 2 - 85), wr.width - 180) + "px";
         tip.style.top = "8px";
         tip.classList.add("on");
+        $$(".labels span", chart).forEach((l, k) => l.classList.toggle("lit", k === +b.dataset.i));
       };
       b.addEventListener("pointerenter", show); b.addEventListener("focus", show);
-      b.addEventListener("pointerleave", () => tip.classList.remove("on")); b.addEventListener("blur", () => tip.classList.remove("on"));
+      const hide = () => { tip.classList.remove("on"); $$(".labels span", chart).forEach(l => l.classList.remove("lit")); };
+      b.addEventListener("pointerleave", hide); b.addEventListener("blur", hide);
       b.addEventListener("click", () => go("use-cases", mode === "d" ? { d: name } : mode === "t" ? { t: TYPES.find(t => TYPE_LABEL[t] === name) } : { risk: name }));
     });
   }
@@ -677,14 +709,23 @@ function openDrawer(name, src) {
     </div>
     <p class="note">The Jev payload is the typed question set for TypeSafe's API. Running it needs an API key held server-side, which IXS does not have.</p>`;
   if (!wasOpen) lastFocus = src || document.activeElement;
-  const srcT = src && (src.querySelector("h4,b,h3") || src);
+  const srcT = src && src !== src.querySelector("h4,b,h3") && (src.querySelector("h4,b,h3") || null);
+  $$(".uc.sel, .dcard.sel").forEach(x => x.classList.remove("sel"));
+  if (src && src.classList && src.classList.contains("uc")) src.classList.add("sel");
+  const build = () => { if (reduced()) return; $$(":scope > *:not(.close)", d).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateX(18px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 140 + i * 55, easing: EASE, fill: "backwards" })); $$("dl > *", d).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 260 + i * 28, easing: EASE, fill: "backwards" })); };
   const show = instant => { d.classList.toggle("instant", !!instant); d.classList.add("on"); $("#scrim").classList.add("on"); d.setAttribute("aria-hidden", "false"); };
-  if (srcT && !wasOpen && document.startViewTransition && !reduced()) {
+  if (src && !wasOpen && document.startViewTransition && !reduced()) {
     document.documentElement.dataset.dir = "none";
-    srcT.style.viewTransitionName = "uc-focus";
-    const vt = document.startViewTransition(() => { srcT.style.viewTransitionName = ""; $("#dTitle").style.viewTransitionName = "uc-focus"; show(true); });
-    vt.finished.finally(() => { const t = $("#dTitle"); if (t) t.style.viewTransitionName = ""; d.classList.remove("instant"); });
-  } else show(false);
+    src.style.viewTransitionName = "uc-card";
+    if (srcT) srcT.style.viewTransitionName = "uc-focus";
+    const vt = document.startViewTransition(() => {
+      src.style.viewTransitionName = ""; if (srcT) srcT.style.viewTransitionName = "";
+      d.style.viewTransitionName = "uc-card"; if (srcT) $("#dTitle").style.viewTransitionName = "uc-focus";
+      show(true);
+    });
+    vt.ready.then(build, build); // build either way, even when the browser skips the transition
+    vt.finished.finally(() => { d.style.viewTransitionName = ""; const t = $("#dTitle"); if (t) t.style.viewTransitionName = ""; d.classList.remove("instant"); });
+  } else { show(false); if (!wasOpen) build(); }
   $("#dClose").focus({ preventScroll: true });
   $("#dClose").onclick = closeDrawer;
   $("#dMove").onclick = () => { moveTo(r, isP ? "Q" : "P"); openDrawer(name); };
@@ -698,6 +739,7 @@ function openDrawer(name, src) {
 function closeDrawer() {
   const d = $("#drawer"); if (!d.classList.contains("on")) return;
   d.classList.remove("on", "instant"); $("#scrim").classList.remove("on"); d.setAttribute("aria-hidden", "true");
+  $$(".uc.sel").forEach(x => x.classList.remove("sel"));
   if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
 }
 $("#scrim").addEventListener("click", () => { closeDrawer(); closePal(); });
@@ -711,7 +753,7 @@ function champions(root) {
       <div class="av" style="background:${grad(c.name)}">${esc(initials(c.name))}</div>
       <h3>${esc(c.name)}</h3><div class="m">${esc(c.dept)} · ${esc(c.bu)}${c.date ? " · session " + new Date(c.date + "T00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : " · session date not recorded"}</div>
       <p class="hl">${esc(c.hl)}</p>
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="status ${cls}"><i></i>${lab}</span><span class="m"><b style="color:var(--ink)">${mine.length}</b> use cases</span></div></button>`;
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="status ${cls}"><i></i>${lab}</span><span class="m"><b style="color:var(--ink)" data-count="${mine.length}">0</b> use cases</span></div></button>`;
   }).join("")}</section><p class="note">Readiness is my read of each record. Silvestre's and Nate's records have no session date.</p>`;
   $$(".person", root).forEach(b => b.addEventListener("click", () => go("use-cases", { champ: b.dataset.k })));
 }
@@ -772,8 +814,8 @@ function governance(root) {
   root.innerHTML = pageHead("Governance", "& blockers", "Flags for Cybersecurity, and blockers that route to the AI team. Tick items off as they close. Ticks save in this browser.") + `
   <section class="grid twocol">
     <article class="card"><h2>Risk mix</h2><p class="sub">Click a slice to open those use cases</p>
-      <div class="donut-wrap"><svg viewBox="0 0 170 170" role="img" aria-label="Risk distribution">${arcs}</svg>
-      <div class="dl-leg">${counts.map(([b, n]) => `<div><i style="background:${RISK_COLOR[b]}"></i>${b}: <b>${n}</b></div>`).join("")}</div></div>
+      <div class="donut-wrap"><div class="donut-box"><svg viewBox="0 0 170 170" role="img" aria-label="Risk distribution">${arcs}</svg><div class="donut-c" aria-hidden="true"><b id="dcN">${total}</b><span id="dcL">use cases</span></div></div>
+      <div class="dl-leg">${counts.map(([b, n]) => `<button type="button" class="lg-row" data-b="${b}"><i style="background:${RISK_COLOR[b]}"></i><span>${b}</span><b>${n}</b></button>`).join("")}</div></div>
       <p class="note">Risk is the champion's stated tier, bucketed. HR and safety items are High by program policy.</p></article>
     <article class="card"><h2>High risk and unclassified</h2><p class="sub">${DATA.filter(r => riskBucket(r.r) === "High" && r.dc === "Not recorded").length} use cases need a data classification first</p>
       <ul class="clean">${DATA.filter(r => riskBucket(r.r) === "High" && r.dc === "Not recorded").map(r => `<li><div><button class="chip" data-open="${esc(r.n)}" type="button">${esc(r.n)}</button> <span class="note" style="margin:0">${esc(r.d)}</span></div></li>`).join("") || "<li>Everything rated High has a classification.</li>"}</ul></article>
@@ -781,6 +823,18 @@ function governance(root) {
     <article class="card"><h2>Blockers for the AI team</h2><p class="sub" id="bp"></p><ul class="clean" id="bl">${list(BLOCKERS)}</ul></article>
   </section>`;
   if (!reduced()) $$("circle[data-len]", root).forEach((c, i) => { const len = +c.dataset.len; c.animate([{ strokeDasharray: `0 ${C}` }, { strokeDasharray: `${len} ${C - len}` }], { duration: 900, delay: 150 + i * 110, easing: EASE, fill: "backwards" }); });
+  const svg = $(".donut-box svg", root);
+  const lit = b => {
+    svg.classList.toggle("has-act", !!b);
+    $$("circle[data-b]", root).forEach(c => c.classList.toggle("act", c.dataset.b === b));
+    $$(".lg-row", root).forEach(r => r.classList.toggle("act", r.dataset.b === b));
+    const n = b ? counts.find(([k]) => k === b)[1] : total;
+    tick($("#dcN", root), n); $("#dcL", root).textContent = b ? b.toLowerCase() : "use cases";
+  };
+  $$("circle[data-b], .lg-row", root).forEach(el => {
+    el.addEventListener("pointerenter", () => lit(el.dataset.b)); el.addEventListener("focus", () => lit(el.dataset.b));
+    el.addEventListener("pointerleave", () => lit(null)); el.addEventListener("blur", () => lit(null));
+  });
   const prog = () => {
     const f = FLAGS.filter(([id]) => checks[id]).length, b = BLOCKERS.filter(([id]) => checks[id]).length;
     $("#fp", root).textContent = `${f} of ${FLAGS.length} closed`; $("#bp", root).textContent = `${b} of ${BLOCKERS.length} closed`;
@@ -789,7 +843,7 @@ function governance(root) {
   root.addEventListener("click", e => {
     const c = e.target.closest(".check");
     if (c) { const id = c.dataset.id; checks[id] = !checks[id]; store.set("hub.checks", checks); c.setAttribute("aria-checked", !!checks[id]); c.closest("li").classList.toggle("done", !!checks[id]); prog(); return; }
-    const s = e.target.closest("circle[data-b]"); if (s) { go("use-cases", { risk: s.dataset.b }); return; }
+    const s = e.target.closest("circle[data-b], .lg-row"); if (s) { go("use-cases", { risk: s.dataset.b }); return; }
     const o = e.target.closest("[data-open]"); if (o) openDrawer(o.dataset.open, o);
   });
 }
@@ -1090,6 +1144,11 @@ $("#themeBtn").addEventListener("click", () => {
   if (document.startViewTransition && !reduced()) document.startViewTransition(apply); else apply();
 });
 
+if (!reduced()) {
+  const tb = $(".topbar");
+  tb.animate([{ opacity: 0, transform: "translateY(-14px) scale(.99)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: EASE, fill: "backwards" });
+  $$(".nav a, .tools > *", tb).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 400, delay: 180 + i * 35, easing: EASE, fill: "backwards" }));
+}
 loadRemote().then(render);
 requestAnimationFrame(movePill);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncSegs());
