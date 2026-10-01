@@ -30,7 +30,7 @@
       <a href="#/governance" data-r="governance">Governance</a>
     </nav>
     <div class="tools">
-      <span class="src" id="src" role="status">Checking data source</span>
+      <button class="ibtn menu-btn" id="menuBtn" type="button" aria-label="Open page menu" aria-expanded="false" aria-controls="menu"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="lbl">Menu</span></button>
       <button class="ibtn" id="palBtn" type="button" aria-label="Open command palette">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <span class="lbl">Search</span><kbd>Ctrl K</kbd>
@@ -40,8 +40,19 @@
       </button>
       <span class="avatar" title="Anson Washington">AW</span>
     </div>
+    <nav class="menu" id="menu" aria-label="Pages" hidden>
+      <a href="#/dashboard" data-r="dashboard">Dashboard</a>
+      <a href="#/use-cases" data-r="use-cases">Use Cases</a>
+      <a href="#/champions" data-r="champions">Champions</a>
+      <a href="#/calendar" data-r="calendar">Calendar</a>
+      <a href="#/follow-ups" data-r="follow-ups">Follow-ups</a>
+      <a href="#/intake" data-r="intake">Intake</a>
+      <a href="#/value" data-r="value">Value</a>
+      <a href="#/governance" data-r="governance">Governance</a>
+    </nav>
   </header>
   <main id="app" tabindex="-1"></main>
+  <footer class="site-foot"><span class="src" id="src" role="status">Checking data source</span><span class="fnote" id="fnote">Time savings are the champions' own estimates.</span></footer>
 </div>
 
 <div class="scrim" id="scrim"></div>

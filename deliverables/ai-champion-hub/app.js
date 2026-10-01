@@ -125,6 +125,15 @@ const BA = [
   { who: "Darren Hull", task: "Website work", before: "2 to 3 weeks", after: "about 1 week", pct: 40 },
   { who: "Brent Ferguson", task: "One content creation process", before: "baseline", after: "about 70% less effort", pct: 30 }
 ];
+const WINS_DECK = [
+  { uc: "Engineering documentation from customer spec", dept: "Engineering", who: "Nate Shopbell", title: "Ford kit documentation", was: "A week or more", now: "About 20 minutes" },
+  { uc: "Customs, HS-code & import-restriction analysis", dept: "Mexico", who: "Silvestre Lopez", title: "Import restriction review", was: "2 to 3 days", now: "Minutes, first pass" },
+  { uc: "FedEx freight invoice allocation tool", dept: "Supply Chain", who: "Jason Chen", title: "FedEx invoice check", was: "2 hours a week", now: "5 minutes a week" },
+  { uc: "Financial workbook build & variance analysis", dept: "Finance", who: "Theo Kyprianides", title: "Budget workbook build", was: "About 1.5 days", now: "1 hour 45 minutes" },
+  { uc: "Website migration & build (WordPress to Cloudflare static)", dept: "Ultimate Linings", who: "Darren Hull", title: "Website rebuild", was: "2 to 3 weeks", now: "About 1 week" },
+  { uc: "Marketing content & script drafting", dept: "Aftermarket", who: "Brent Ferguson", title: "Marketing scripts", was: "Drafted from scratch", now: "About 70% less effort" }
+];
+let deckTimer = 0;
 const OPPS = [
   { n: 14, u: "h/week", l: "Maintenance EOS reporting", s: "Gate: premium license" },
   { n: 50, u: "to 5 person-hours/month", l: "Board of Directors deck", s: "Gate: Claude Projects 1:1" },
@@ -148,6 +157,8 @@ const ORDER = ["dashboard", "use-cases", "champions", "calendar", "follow-ups", 
 function render() {
   const { page, params } = parseHash();
   if (tourAt >= 0) tour(-1);
+  clearInterval(deckTimer);
+  closeMenu();
   document.documentElement.dataset.dir = ORDER.indexOf(page) >= ORDER.indexOf(current) ? "fwd" : "back";
   const paint = () => {
     const app = $("#app");
@@ -157,15 +168,18 @@ function render() {
     app.appendChild(v);
     routes[page](v, params);
     current = page;
-    $$("#nav a").forEach(a => { if (a.dataset.r === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    $$("#nav a, #menu a").forEach(a => { if (a.dataset.r === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     movePill();
     document.title = "AI Champion Hub · " + ({ dashboard: "Dashboard", "use-cases": "Use Cases", champions: "Champions", calendar: "Calendar", "follow-ups": "Follow-ups", intake: "Intake", value: "Value", governance: "Governance" }[page]);
     window.scrollTo({ top: 0, behavior: "auto" });
     countUps(v);
     syncSegs(v);
   };
-  if (document.startViewTransition && !reduced() && current !== page) document.startViewTransition(paint);
-  else paint();
+  if (document.startViewTransition && !reduced() && current !== page) {
+    const rootEl = document.documentElement;
+    rootEl.classList.add("vt");
+    document.startViewTransition(paint).finished.finally(() => rootEl.classList.remove("vt"));
+  } else paint();
 }
 function movePill() {
   const a = $('#nav a[aria-current="page"]'), p = $("#pillbg");
@@ -293,7 +307,7 @@ const TOUR = [
   ["#nav", "Eight pages", "The pill follows you, and each page slides in from the direction you're heading."],
   [".kpi", "The pulse", "Each count draws its build-up across the session dates, Sep 11 to 24."],
   ["#chart", "Use case mix", "Switch the grouping. Hover a bar for the split, click it to open those use cases."],
-  [".stack", "Top wins", "Tap a card and it opens into the full use case."],
+  ["#deck", "Top wins", "The deck cycles through measured wins. Use the arrows or dots, and tap the front card to open its use case."],
   ["#palBtn", "Jump anywhere", "Press Ctrl K to search every page and use case."]
 ];
 let tourAt = -1;
@@ -306,7 +320,7 @@ function tour(i) {
     ov.innerHTML = `<div class="tour-ring"></div><div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourT"><small id="tourN"></small><h3 id="tourT"></h3><p id="tourP"></p><div class="actions"><button class="btn ghost" id="tourB" type="button">Back</button><button class="btn" id="tourX" type="button">Next</button></div><button class="close" id="tourC" type="button" aria-label="End tour">✕</button></div>`;
     document.body.appendChild(ov);
     $("#tourB").onclick = () => tour(tourAt - 1); $("#tourX").onclick = () => tour(tourAt + 1); $("#tourC").onclick = () => tour(-1);
-    requestAnimationFrame(() => ov.classList.add("on"));
+    void ov.offsetWidth; ov.classList.add("on");
   }
   tourAt = i;
   const [sel, title, text] = steps[i], el = $(sel);
@@ -370,6 +384,7 @@ function dashboard(root) {
   ];
   root.innerHTML = `
   <section class="hero">
+    <div class="hero-copy">
     <h1>${greet},<br><span class="serif">Anson Washington</span></h1>
     <p>Track the AI Champion program, spot the use cases worth building, and see where each seat is stuck.</p>
     <div class="chips-row">
@@ -378,10 +393,10 @@ function dashboard(root) {
       <a class="glass" href="#/calendar">See the schedule</a>
       <button class="glass${store.get("hub.tour", 0) ? "" : " pulse"}" id="tourBtn" type="button">Take the tour</button>
     </div>
-    <div class="stack" data-tilt="12" aria-label="Top measured wins">
-      <button class="folder f1" data-uc="Engineering documentation from customer spec" type="button"><span class="tab">Engineering</span><small>Nate Shopbell</small><b>Ford kit documentation</b><small>A week or more down to about 20 minutes</small></button>
-      <button class="folder f2" data-uc="Customs, HS-code & import-restriction analysis" type="button"><span class="tab">Mexico</span><small>Silvestre Lopez</small><b>Import restriction review</b><small>2 to 3 days down to minutes</small></button>
-      <button class="folder f3" data-uc="FedEx freight invoice allocation tool" type="button"><span class="tab">Supply Chain</span><small>Jason Chen</small><b>FedEx invoice check</b><small>2 hours a week down to 5 minutes</small></button>
+    </div>
+    <div class="deck" id="deck" data-tilt="8" role="region" aria-roledescription="carousel" aria-label="Measured wins">
+      <div class="deck-cards" aria-live="polite">${WINS_DECK.map((w, i) => `<button class="dcard g${i % 3}" type="button" data-uc="${esc(w.uc)}" data-k="${i}"><span class="tab">${esc(w.dept)}</span><small>${esc(w.who)}</small><b>${esc(w.title)}</b><span class="ba-line"><span class="was"><i>Was</i>${esc(w.was)}</span><span class="now"><i>Now</i>${esc(w.now)}</span></span><span class="open">Open use case</span></button>`).join("")}</div>
+      <div class="deck-nav"><button class="dk-arrow" id="dkPrev" type="button" aria-label="Previous win">&#8249;</button><div class="dots">${WINS_DECK.map((w, i) => `<button class="dot" type="button" data-k="${i}" aria-label="Show ${esc(w.title)}"></button>`).join("")}</div><button class="dk-arrow" id="dkNext" type="button" aria-label="Next win">&#8250;</button></div>
     </div>
   </section>
 
@@ -508,7 +523,29 @@ function dashboard(root) {
   });
 
   /* folders and tour */
-  $$(".folder", root).forEach(f => f.addEventListener("click", () => openDrawer(f.dataset.uc, f)));
+  const deck = $("#deck", root), cards = $$(".dcard", deck), dots = $$(".dot", deck);
+  let at = 0;
+  const layoutDeck = () => {
+    cards.forEach((c, i) => {
+      const p = (i - at + cards.length) % cards.length;
+      c.dataset.p = p < 3 ? String(p) : "x";
+      c.tabIndex = p === 0 ? 0 : -1;
+      c.setAttribute("aria-label", p === 0 ? `${c.querySelector("b").textContent}: open use case` : `Show ${c.querySelector("b").textContent}`);
+    });
+    dots.forEach((d, i) => { d.setAttribute("aria-current", i === at ? "true" : "false"); d.classList.remove("run"); });
+    const cur = dots[at]; if (cur && !reduced()) { void cur.offsetWidth; cur.classList.add("run"); }
+  };
+  const goDeck = n => { at = (n + cards.length) % cards.length; layoutDeck(); };
+  cards.forEach((c, i) => c.addEventListener("click", () => { if (c.dataset.p === "0") openDrawer(c.dataset.uc, c); else goDeck(i); }));
+  dots.forEach((d, i) => d.addEventListener("click", () => goDeck(i)));
+  $("#dkPrev", root).addEventListener("click", () => goDeck(at - 1));
+  $("#dkNext", root).addEventListener("click", () => goDeck(at + 1));
+  deck.addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); goDeck(at + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); goDeck(at - 1); } });
+  layoutDeck();
+  if (!reduced()) deckTimer = setInterval(() => {
+    if (document.hidden || deck.matches(":hover, :focus-within") || $("#drawer").classList.contains("on") || tourAt >= 0) { dots[at] && dots[at].classList.remove("run"); return; }
+    goDeck(at + 1);
+  }, 5600);
   $("#tourBtn", root).addEventListener("click", e => { e.currentTarget.classList.remove("pulse"); tour(0); });
 
   /* search */
@@ -1015,7 +1052,7 @@ $("#palIn").addEventListener("input", drawPal);
 $("#palList").addEventListener("click", e => { const b = e.target.closest("button"); if (b) runPal(+b.dataset.i); });
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPal(); return; }
-  if (e.key === "Escape") { if (tourAt >= 0) { tour(-1); return; } closePal(); closeDrawer(); return; }
+  if (e.key === "Escape") { if (tourAt >= 0) { tour(-1); return; } if (!$("#menu").hidden) { closeMenu(); $("#menuBtn").focus(); return; } closePal(); closeDrawer(); return; }
   if ($("#pal").classList.contains("on")) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault(); palIdx = (palIdx + (e.key === "ArrowDown" ? 1 : -1) + palItems.length) % Math.max(1, palItems.length);
@@ -1024,6 +1061,22 @@ document.addEventListener("keydown", e => {
     if (e.key === "Enter") { e.preventDefault(); runPal(palIdx); }
   }
 });
+
+/* ---------- collapsed page menu (narrow widths) ---------- */
+function openMenu() {
+  const m = $("#menu"), b = $("#menuBtn"); if (!m) return;
+  m.hidden = false; b.setAttribute("aria-expanded", "true"); b.classList.add("open");
+  void m.offsetWidth; // commit the hidden state so the open transition runs
+  m.classList.add("on");
+  const cur = $('#menu a[aria-current="page"]') || $("#menu a"); cur && cur.focus({ preventScroll: true });
+}
+function closeMenu() {
+  const m = $("#menu"), b = $("#menuBtn"); if (!m || m.hidden) return;
+  m.classList.remove("on"); b.setAttribute("aria-expanded", "false"); b.classList.remove("open");
+  setTimeout(() => { if (!m.classList.contains("on")) m.hidden = true; }, 220);
+}
+$("#menuBtn").addEventListener("click", () => ($("#menu").hidden ? openMenu() : closeMenu()));
+document.addEventListener("click", e => { if (!$("#menu").hidden && !e.target.closest("#menu, #menuBtn")) closeMenu(); });
 
 /* ---------- theme ---------- */
 const root = document.documentElement;
