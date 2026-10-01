@@ -302,3 +302,125 @@ td.done b{text-decoration:line-through;opacity:.55}
 .pv{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;margin:0;font-size:13.5px}
 .pv dt{color:var(--muted)}.pv dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .pv pre{margin:0;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Consolas,monospace;background:var(--chip);border-radius:10px;padding:10px 12px;max-height:340px;overflow:auto}
+
+/* ================= motion layer (v2) ================= */
+/* direction-aware page transitions; the top bar keeps its own layer so it never slides */
+.topbar{view-transition-name:topbar}
+::view-transition-old(root){animation:vtOutF .26s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:vtInF .52s var(--ease) both}
+:root[data-dir="back"]::view-transition-old(root){animation-name:vtOutB}
+:root[data-dir="back"]::view-transition-new(root){animation-name:vtInB}
+:root[data-dir="none"]::view-transition-old(root){animation:vtFadeOut .25s ease both}
+:root[data-dir="none"]::view-transition-new(root){animation:vtFadeIn .35s ease both}
+@keyframes vtOutF{to{opacity:0;transform:translateX(-36px)}}
+@keyframes vtInF{from{opacity:0;transform:translateX(56px)}}
+@keyframes vtOutB{to{opacity:0;transform:translateX(36px)}}
+@keyframes vtInB{from{opacity:0;transform:translateX(-56px)}}
+@keyframes vtFadeOut{to{opacity:0}}
+@keyframes vtFadeIn{from{opacity:0}}
+::view-transition-group(uc-focus){animation-duration:.55s;animation-timing-function:var(--ease);z-index:90}
+::view-transition-old(uc-focus),::view-transition-new(uc-focus){animation-duration:.55s;height:100%;object-fit:none;object-position:left center}
+:root[data-dir="back"] .view{animation-name:viewInB}
+@keyframes viewInB{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.drawer.instant{transition:none}
+
+/* ripple + magnetic buttons */
+.btn,.chip,.glass,.seg button,.ibtn{position:relative;overflow:hidden}
+.rip{position:absolute;border-radius:50%;background:currentColor;pointer-events:none;transform:scale(0)}
+.btn{transition:transform .2s var(--ease),filter .2s,translate .35s var(--ease)}
+
+/* 3D tilt */
+.stack[data-tilt]{transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform .5s var(--ease)}
+.card.hover[data-tilt]:hover{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-4px)}
+.card.hover[data-tilt]{transition:transform .45s var(--ease),box-shadow .35s var(--ease),border-color .3s}
+
+/* hero aurora: slow drifting light */
+.hero:after{content:"";position:absolute;inset:-40%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(91,148,255,.28),transparent 70%) 20% 30%/40% 40% no-repeat,radial-gradient(closest-side,rgba(23,207,224,.18),transparent 70%) 70% 60%/35% 35% no-repeat;
+  animation:aurora 18s ease-in-out infinite alternate}
+@keyframes aurora{from{transform:translate3d(-4%,-2%,0) rotate(0deg)}to{transform:translate3d(6%,4%,0) rotate(8deg)}}
+.hero>*{position:relative;z-index:1}
+.hero .stack{position:absolute}
+.glass.pulse{box-shadow:0 0 0 0 rgba(91,148,255,.6);animation:gpulse 2.4s infinite}
+@keyframes gpulse{70%{box-shadow:0 0 0 10px rgba(91,148,255,0)}100%{box-shadow:0 0 0 0 rgba(91,148,255,0)}}
+button.glass{font:inherit;cursor:pointer}
+
+/* sliding thumbs on segmented controls */
+.seg{position:relative}
+.seg .thumb{position:absolute;top:3px;left:3px;height:calc(100% - 6px);border-radius:999px;background:var(--card);box-shadow:0 2px 10px -2px rgba(11,23,48,.28);transition:transform .45s var(--ease),width .45s var(--ease),opacity .2s;z-index:0;pointer-events:none}
+.seg button{z-index:1}
+.seg button[aria-pressed="true"]{background:transparent;box-shadow:none}
+
+/* KPI sparklines */
+.spark{width:120px;height:46px;overflow:visible;flex:none}
+.spark .sl{fill:none;stroke:var(--blue);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:sdraw 1.3s var(--ease) .35s forwards}
+.spark .sa{opacity:0;animation:sfade .9s ease .9s forwards}
+.spark .sd{fill:var(--card);stroke:var(--blue);stroke-width:2;opacity:0;animation:sfade .3s ease 1.5s forwards}
+.spark .sp{fill:var(--blue);opacity:0;transform-box:fill-box;transform-origin:center;animation:spulse 2.4s ease-out 1.7s infinite}
+@keyframes sdraw{to{stroke-dashoffset:0}}
+@keyframes sfade{to{opacity:1}}
+@keyframes spulse{0%{opacity:.45;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
+
+/* progress-ring pills (Taski "Projects Pending / Ongoing / Delivered") */
+.pills{display:grid;gap:10px}
+.pill-row{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;border:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 6%,var(--card)),var(--card));
+  animation:rise .6s var(--ease) both;animation-delay:calc(var(--i)*80ms + 120ms);transition:transform .3s var(--ease),border-color .3s}
+.pill-row:hover{transform:translateX(4px);border-color:var(--blue)}
+.pill-row b{font-size:15px;font-variant-numeric:tabular-nums;min-width:42px}
+.pill-row span{font-size:13.5px;flex:1;min-width:0}
+.pill-row small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.ring{width:30px;height:30px;transform:rotate(-90deg);flex:none}
+.ring circle{fill:none;stroke-width:3.2}
+.ring .rb{stroke:var(--line)}
+.ring .rf{stroke-linecap:round;animation:ringfill 1.1s var(--ease) .35s forwards}
+@keyframes ringfill{to{stroke-dashoffset:var(--off)}}
+
+/* search assistant card (Taski "AI Assistant" look, honest label) */
+.card.assist{background:linear-gradient(160deg,color-mix(in srgb,var(--blue) 10%,var(--card)),var(--card) 55%);border-color:color-mix(in srgb,var(--blue) 30%,var(--line))}
+.spark-ico{display:inline-block;width:18px;height:18px;margin-right:8px;vertical-align:-3px;border-radius:6px;background:conic-gradient(from 0deg,var(--blue),var(--aqua),var(--indigo),var(--blue));animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* board settles after first paint so filters don't replay the entry stagger */
+.settled .uc{animation:none}
+
+/* toast with action and countdown bar */
+.toast{display:flex;align-items:center;gap:14px;overflow:hidden;padding:10px 18px 12px}
+.toast.act{pointer-events:auto}
+.tbtn{border:0;background:transparent;color:var(--aqua);font:700 13.5px var(--sans);cursor:pointer;padding:2px 4px;border-radius:6px}
+.tbtn:hover{text-decoration:underline}
+.tbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,var(--blue),var(--aqua));transform-origin:left}
+.toast.on .tbar{animation:tbar var(--dur,2600ms) linear forwards}
+@keyframes tbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+/* guided tour */
+.tour{position:fixed;inset:0;z-index:95;opacity:0;transition:opacity .3s}
+.tour.on{opacity:1}
+.tour-ring{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(3,14,32,.62),0 0 0 2px var(--aqua);transition:left .45s var(--ease),top .45s var(--ease),width .45s var(--ease),height .45s var(--ease);pointer-events:none}
+.tour-card{position:fixed;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.55);transition:left .45s var(--ease),top .45s var(--ease)}
+.tour-card small{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.tour-card h3{margin:4px 0 6px;font-size:18px}
+.tour-card p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.tour-card .close{top:12px;right:12px;width:30px;height:30px}
+
+/* intake wizard */
+.wiz{display:grid;gap:18px}
+.stepper{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);position:relative;gap:6px}
+.stepper li[data-i]{position:relative;z-index:1}
+.stepper button{width:100%;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;color:var(--muted);font:600 12.5px var(--sans);cursor:pointer}
+.stepper button:disabled{cursor:default}
+.stepper .num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:2px solid var(--line);color:var(--muted);transition:all .4s var(--ease);position:relative}
+.stepper .num em{font-style:normal;font-size:13px;transition:opacity .2s}
+.stepper .num svg{position:absolute;width:15px;height:15px;stroke:#fff;stroke-width:3;fill:none;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .45s var(--ease) .1s}
+.stepper li.cur .num{border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 18%,transparent);transform:scale(1.08)}
+.stepper li.cur button{color:var(--ink)}
+.stepper li.done .num{background:var(--blue);border-color:var(--blue)}
+.stepper li.done .num em{opacity:0}
+.stepper li.done .num svg{stroke-dashoffset:0}
+.stepper .track{position:absolute;left:12.5%;right:12.5%;top:16px;height:2px;background:var(--line);z-index:0;list-style:none}
+.stepper .track i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--aqua));transform-origin:left;transform:scaleX(0);transition:transform .55s var(--ease)}
+.step{border:0;margin:0;padding:0;min-width:0;display:grid;gap:14px}
+.step h2{margin:0}
+.wiz-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px dashed var(--line);padding-top:14px}
+@media (max-width:640px){.stepper .sl{display:none}}
+
+@media (prefers-reduced-motion: reduce){.spark .sp,.hero:after,.spark-ico,.glass.pulse{animation:none!important}.spark .sp{opacity:0}}

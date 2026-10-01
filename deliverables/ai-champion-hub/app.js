@@ -144,8 +144,11 @@ function go(page, params) {
   const qs = params && Object.keys(params).length ? "?" + new URLSearchParams(params) : "";
   location.hash = "#/" + page + qs;
 }
+const ORDER = ["dashboard", "use-cases", "champions", "calendar", "follow-ups", "intake", "value", "governance"];
 function render() {
   const { page, params } = parseHash();
+  if (tourAt >= 0) tour(-1);
+  document.documentElement.dataset.dir = ORDER.indexOf(page) >= ORDER.indexOf(current) ? "fwd" : "back";
   const paint = () => {
     const app = $("#app");
     app.innerHTML = "";
@@ -157,8 +160,9 @@ function render() {
     $$("#nav a").forEach(a => { if (a.dataset.r === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     movePill();
     document.title = "AI Champion Hub · " + ({ dashboard: "Dashboard", "use-cases": "Use Cases", champions: "Champions", calendar: "Calendar", "follow-ups": "Follow-ups", intake: "Intake", value: "Value", governance: "Governance" }[page]);
-    window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
     countUps(v);
+    syncSegs(v);
   };
   if (document.startViewTransition && !reduced() && current !== page) document.startViewTransition(paint);
   else paint();
@@ -186,10 +190,14 @@ function countUps(root) {
     requestAnimationFrame(step);
   });
 }
-function toast(msg) {
-  const t = $("#toast");
-  t.textContent = msg; t.classList.add("on");
-  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600);
+function toast(msg, action) {
+  const t = $("#toast"), dur = action ? 5000 : 2600;
+  t.innerHTML = `<span>${esc(msg)}</span>` + (action ? `<button type="button" class="tbtn">${esc(action.label)}</button>` : "") + `<i class="tbar"></i>`;
+  t.style.setProperty("--dur", dur + "ms");
+  t.classList.toggle("act", !!action);
+  t.classList.remove("on"); void t.offsetWidth; t.classList.add("on");
+  if (action) $(".tbtn", t).onclick = () => { t.classList.remove("on"); action.fn(); };
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), dur);
 }
 function tags(r) { return r.t.map(t => `<span class="tag ${t}">${TYPE_LABEL[t]}</span>`).join(""); }
 function riskEl(r) { return `<span class="risk${riskBucket(r.r) === "High" ? " hi" : ""}">${esc(r.r)}</span>`; }
@@ -201,13 +209,123 @@ function grad(n) {
   let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360;
   return `linear-gradient(135deg,hsl(${(h % 60) + 205} 85% 55%),hsl(${(h % 60) + 175} 80% 55%))`;
 }
+/* ---------- motion & effects (WAAPI + View Transitions, no libraries; all skipped under reduced motion) ---------- */
+const fine = () => matchMedia("(pointer: fine)").matches;
+const EASE = "cubic-bezier(.22,.8,.24,1)";
+let tiltEl = null;
 document.addEventListener("pointermove", e => {
-  const c = e.target.closest && e.target.closest(".card.hover");
-  if (!c) return;
-  const r = c.getBoundingClientRect();
-  c.style.setProperty("--mx", e.clientX - r.left + "px");
-  c.style.setProperty("--my", e.clientY - r.top + "px");
+  if (!e.target.closest) return;
+  const c = e.target.closest(".card.hover");
+  if (c) { const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px"); }
+  if (reduced() || !fine()) return;
+  const m = e.target.closest(".btn:not(:disabled)");
+  $$(".btn.mag").forEach(x => { if (x !== m) { x.classList.remove("mag"); x.style.translate = ""; } });
+  if (m) { const r = m.getBoundingClientRect(); m.classList.add("mag"); m.style.translate = `${(((e.clientX - r.left) / r.width) - .5) * 6}px ${(((e.clientY - r.top) / r.height) - .5) * 6}px`; }
+  const t = e.target.closest("[data-tilt]");
+  if (tiltEl && tiltEl !== t) { tiltEl.style.removeProperty("--rx"); tiltEl.style.removeProperty("--ry"); }
+  tiltEl = t;
+  if (t) { const r = t.getBoundingClientRect(), k = +t.dataset.tilt || 6; t.style.setProperty("--ry", ((((e.clientX - r.left) / r.width) - .5) * k).toFixed(2) + "deg"); t.style.setProperty("--rx", ((.5 - (e.clientY - r.top) / r.height) * k).toFixed(2) + "deg"); }
+}, { passive: true });
+document.addEventListener("pointerleave", () => { if (tiltEl) { tiltEl.style.removeProperty("--rx"); tiltEl.style.removeProperty("--ry"); tiltEl = null; } });
+// Ripple on press
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest && e.target.closest(".btn,.chip,.glass,.seg button,.ibtn");
+  if (!b || reduced()) return;
+  const r = b.getBoundingClientRect(), sz = Math.max(r.width, r.height) * 2.2, dot = document.createElement("span");
+  dot.className = "rip";
+  dot.style.cssText = `width:${sz}px;height:${sz}px;left:${e.clientX - r.left - sz / 2}px;top:${e.clientY - r.top - sz / 2}px`;
+  b.appendChild(dot);
+  dot.animate([{ transform: "scale(0)", opacity: .32 }, { transform: "scale(1)", opacity: 0 }], { duration: 650, easing: EASE }).onfinish = () => dot.remove();
 });
+// FLIP: elements glide from where they were to where they land after mutate()
+function flip(container, sel, mutate) {
+  if (reduced() || !container) { mutate(); return; }
+  const before = new Map($$(sel, container).map(el => [el.dataset.n, el.getBoundingClientRect()]));
+  mutate();
+  $$(sel, container).forEach((el, i) => {
+    const b = before.get(el.dataset.n), a = el.getBoundingClientRect();
+    if (b) {
+      const dx = b.left - a.left, dy = b.top - a.top;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 480, easing: EASE });
+    } else el.animate([{ opacity: 0, transform: "translateY(12px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: Math.min(i, 12) * 22, easing: EASE, fill: "backwards" });
+  });
+}
+// Sliding thumb for every segmented control
+function syncSegs(scope = document) {
+  $$(".seg", scope).forEach(sg => {
+    let th = sg.querySelector(":scope > .thumb");
+    if (!th) { th = document.createElement("span"); th.className = "thumb"; th.setAttribute("aria-hidden", "true"); sg.prepend(th); }
+    const b = sg.querySelector('button[aria-pressed="true"]');
+    if (!b) { th.style.opacity = 0; return; }
+    th.style.opacity = 1; th.style.width = b.offsetWidth + "px"; th.style.transform = `translateX(${b.offsetLeft - 3}px)`;
+  });
+}
+// Bubbles after each control's own handler has set aria-pressed, so the thumb can move right away.
+document.addEventListener("click", e => { const sg = e.target.closest && e.target.closest(".seg"); if (sg) syncSegs(sg.parentElement); });
+window.addEventListener("resize", () => syncSegs());
+// Area sparkline that draws itself
+function spark(vals, id) {
+  const w = 120, h = 46, n = vals.length, max = Math.max(...vals, 1);
+  const pts = vals.map((v, i) => [2 + (i / (n - 1)) * (w - 6), h - 5 - (v / max) * (h - 12)]);
+  const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const last = pts[n - 1];
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="sg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--blue);stop-opacity:.34"/><stop offset="1" style="stop-color:var(--blue);stop-opacity:0"/></linearGradient></defs>`
+    + `<path class="sa" d="${line} L${last[0].toFixed(1)} ${h} L${pts[0][0].toFixed(1)} ${h} Z" fill="url(#sg${id})"/><path class="sl" d="${line}" pathLength="1"/>`
+    + `<circle class="sp" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3"/><circle class="sd" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3"/></svg>`;
+}
+// Progress ring
+function ring(pct, color) {
+  const C = 2 * Math.PI * 9;
+  return `<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="rb"/><circle cx="12" cy="12" r="9" class="rf" style="stroke:${color || "var(--blue)"};stroke-dasharray:${C.toFixed(2)};stroke-dashoffset:${C.toFixed(2)};--off:${(C * (1 - pct / 100)).toFixed(2)}"/></svg>`;
+}
+// Use cases logged, cumulative across the session dates (undated sessions land on the last point)
+const SESSION_DATES = [...new Set(CHAMPIONS.map(c => c.date).filter(Boolean))].sort();
+function firstSession(r) {
+  const ds = CHAMPIONS.filter(c => c.date && c.name.split(/\s*&\s*/).some(nm => r.w.includes(nm))).map(c => c.date).sort();
+  return ds[0] || "9999";
+}
+function series(pred) {
+  const ds = DATA.filter(pred).map(firstSession);
+  return [...SESSION_DATES.map(d => ds.filter(x => x <= d).length), ds.length];
+}
+// Guided tour
+const TOUR = [
+  ["#nav", "Eight pages", "The pill follows you, and each page slides in from the direction you're heading."],
+  [".kpi", "The pulse", "Each count draws its build-up across the session dates, Sep 11 to 24."],
+  ["#chart", "Use case mix", "Switch the grouping. Hover a bar for the split, click it to open those use cases."],
+  [".stack", "Top wins", "Tap a card and it opens into the full use case."],
+  ["#palBtn", "Jump anywhere", "Press Ctrl K to search every page and use case."]
+];
+let tourAt = -1;
+function tour(i) {
+  const steps = TOUR.filter(([sel]) => { const el = $(sel); return el && el.offsetParent !== null; });
+  let ov = $("#tourOv");
+  if (i < 0 || i >= steps.length) { if (ov) { ov.classList.remove("on"); setTimeout(() => ov && ov.remove(), 300); } tourAt = -1; store.set("hub.tour", 1); return; }
+  if (!ov) {
+    ov = document.createElement("div"); ov.id = "tourOv"; ov.className = "tour";
+    ov.innerHTML = `<div class="tour-ring"></div><div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourT"><small id="tourN"></small><h3 id="tourT"></h3><p id="tourP"></p><div class="actions"><button class="btn ghost" id="tourB" type="button">Back</button><button class="btn" id="tourX" type="button">Next</button></div><button class="close" id="tourC" type="button" aria-label="End tour">✕</button></div>`;
+    document.body.appendChild(ov);
+    $("#tourB").onclick = () => tour(tourAt - 1); $("#tourX").onclick = () => tour(tourAt + 1); $("#tourC").onclick = () => tour(-1);
+    requestAnimationFrame(() => ov.classList.add("on"));
+  }
+  tourAt = i;
+  const [sel, title, text] = steps[i], el = $(sel);
+  el.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" });
+  $("#tourN").textContent = `${i + 1} of ${steps.length}`; $("#tourT").textContent = title; $("#tourP").textContent = text;
+  $("#tourB").disabled = i === 0; $("#tourX").textContent = i === steps.length - 1 ? "Done" : "Next";
+  setTimeout(() => placeTour(el), reduced() ? 0 : 380);
+  $("#tourX").focus({ preventScroll: true });
+}
+function placeTour(el) {
+  const ov = $("#tourOv"); if (!ov || !el) return;
+  const r = el.getBoundingClientRect(), pad = 8, rg = $(".tour-ring", ov), cd = $(".tour-card", ov);
+  Object.assign(rg.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
+  const cw = Math.min(340, innerWidth - 32), below = r.bottom + 16 + 190 < innerHeight;
+  cd.style.width = cw + "px";
+  cd.style.left = Math.max(16, Math.min(r.left, innerWidth - cw - 16)) + "px";
+  cd.style.top = (below ? r.bottom + 16 : Math.max(16, r.top - 16 - cd.offsetHeight)) + "px";
+}
+window.addEventListener("resize", () => { if (tourAt >= 0) { const st = TOUR.filter(([sel]) => { const el = $(sel); return el && el.offsetParent !== null; }); st[tourAt] && placeTour($(st[tourAt][0])); } });
 
 /* ---------- DASHBOARD ---------- */
 function dashboard(root) {
@@ -219,13 +337,11 @@ function dashboard(root) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const upcoming = EVENTS.filter(e => new Date(e.d + "T00:00") >= today && e.k !== "ss").slice(0, 3);
   const shown = upcoming.length ? upcoming : EVENTS.slice(-2);
-  const mix = k => TYPES.map(t => DATA.filter(r => r.t.includes(t)).length);
-  const mixBars = arr => { const m = Math.max(...arr); return arr.map((v, i) => `<i style="--k:${i};height:${Math.max(8, v / m * 100)}%"></i>`).join(""); };
   const kp = [
-    ["Use cases logged", DATA.length, "16 sessions", mixBars(mix()), "Across skill, connector, app, AI"],
-    ["Plausible today", p, Math.round(p / DATA.length * 100) + "%", mixBars(TYPES.map(t => DATA.filter(r => r.t.includes(t) && status(r) === "P").length)), "Working or doable now"],
-    ["Potential", q, Math.round(q / DATA.length * 100) + "%", mixBars(TYPES.map(t => DATA.filter(r => r.t.includes(t) && status(r) === "Q").length)), "Needs build, link, or license"],
-    ["Rated High risk", hi, Math.round(hi / DATA.length * 100) + "%", mixBars(RISK_ORDER.map(b => DATA.filter(r => riskBucket(r.r) === b).length)), people + " champions across 15 depts"]
+    ["Use cases logged", DATA.length, "16 sessions", spark(series(() => true), 0), "Built up across Sep 11 to 24"],
+    ["Plausible today", p, Math.round(p / DATA.length * 100) + "%", spark(series(r => status(r) === "P"), 1), "Working or doable now"],
+    ["Potential", q, Math.round(q / DATA.length * 100) + "%", spark(series(r => status(r) === "Q"), 2), "Needs build, link, or license"],
+    ["Rated High risk", hi, Math.round(hi / DATA.length * 100) + "%", spark(series(r => riskBucket(r.r) === "High"), 3), people + " champions across 15 depts"]
   ];
   root.innerHTML = `
   <section class="hero">
@@ -235,8 +351,9 @@ function dashboard(root) {
       <a class="glass" href="#/use-cases">Open the board</a>
       <a class="glass" href="#/governance">Review flags</a>
       <a class="glass" href="#/calendar">See the schedule</a>
+      <button class="glass${store.get("hub.tour", 0) ? "" : " pulse"}" id="tourBtn" type="button">Take the tour</button>
     </div>
-    <div class="stack" aria-label="Top measured wins">
+    <div class="stack" data-tilt="12" aria-label="Top measured wins">
       <button class="folder f1" data-uc="Engineering documentation from customer spec" type="button"><span class="tab">Engineering</span><small>Nate Shopbell</small><b>Ford kit documentation</b><small>A week or more down to about 20 minutes</small></button>
       <button class="folder f2" data-uc="Customs, HS-code & import-restriction analysis" type="button"><span class="tab">Mexico</span><small>Silvestre Lopez</small><b>Import restriction review</b><small>2 to 3 days down to minutes</small></button>
       <button class="folder f3" data-uc="FedEx freight invoice allocation tool" type="button"><span class="tab">Supply Chain</span><small>Jason Chen</small><b>FedEx invoice check</b><small>2 hours a week down to 5 minutes</small></button>
@@ -244,7 +361,7 @@ function dashboard(root) {
   </section>
 
   <section class="grid g4 stagger" style="margin-top:16px">
-    ${kp.map((k, i) => `<article class="card hover kpi" style="--i:${i}">
+    ${kp.map((k, i) => `<article class="card hover kpi" data-tilt="6" style="--i:${i}">
       <div class="lab">${k[0]}</div>
       <div class="row"><div><span class="big" data-count="${k[1]}">0</span><span class="delta">${k[2]}</span><div class="foot">${k[4]}</div></div><div class="mini" aria-hidden="true">${k[3]}</div></div></article>`).join("")}
   </section>
@@ -270,8 +387,8 @@ function dashboard(root) {
             return `<div class="ev${isToday ? " today" : ""}"><div class="d"><b>${d.getDate()}</b><span>${d.toLocaleString("en-US", { month: "short" })}</span></div><div><div class="tt">${esc(e.t)}${isToday ? " (today)" : ""}</div><div class="ss">${esc(e.s || "")}</div></div></div>`; }).join("")}
         </div>
       </article>
-      <article class="card">
-        <h2>Ask the data</h2><p class="sub">Keyword search across every use case. No AI model involved.</p>
+      <article class="card assist">
+        <h2><span class="spark-ico" aria-hidden="true"></span>Search assistant</h2><p class="sub">Keyword search across every use case. No AI model involved.</p>
         <form class="ask" id="askForm"><input id="askIn" type="search" placeholder="Try Epicor, license, High risk" aria-label="Search use cases"><button class="btn" type="submit">Search</button></form>
         <div class="sugg">${["Epicor", "license", "Claude", "Excel", "customer"].map(s => `<button type="button" class="chip" data-s="${s}">${s}</button>`).join("")}</div>
         <div class="results" id="askOut" aria-live="polite"></div>
@@ -282,15 +399,15 @@ function dashboard(root) {
   <section class="grid twocol" style="margin-top:16px">
     <article class="card">
       <h2>Pipeline health</h2><p class="sub">How complete the evidence is</p>
-      <div class="prog">${(() => {
+      <div class="pills">${(() => {
         const rated = DATA.filter(r => riskBucket(r.r) !== "Not rated").length;
         const rows = [
-          ["Working today", p, DATA.length],
-          ["Has a risk tier recorded", rated, DATA.length],
-          ["Has a measured before/after", BA.length, DATA.length],
-          ["Has data classification recorded", DATA.filter(r => r.dc !== "Not recorded").length, DATA.length]
+          ["Working today", p, "var(--blue)"],
+          ["Risk tier recorded", rated, "var(--indigo)"],
+          ["Measured before/after", BA.length, "var(--aqua)"],
+          ["Data classification recorded", DATA.filter(r => r.dc !== "Not recorded").length, "var(--amber)"]
         ];
-        return rows.map(([l, a, b]) => `<div><div class="t"><b>${l}</b><span>${a} of ${b} · ${Math.round(a / b * 100)}%</span></div><div class="pbar"><i style="width:${a / b * 100}%"></i></div></div>`).join("");
+        return rows.map(([l, a, c], i) => { const pct = Math.round(a / DATA.length * 100); return `<div class="pill-row" style="--i:${i}">${ring(pct, c)}<b>${pct}%</b><span>${l}</span><small>${a} of ${DATA.length}</small></div>`; }).join("");
       })()}</div>
       <p class="note">Classification starts at zero because no session record states it. Set it in a use case's drawer, or in the SharePoint list.</p>
     </article>
@@ -309,7 +426,13 @@ function dashboard(root) {
     r: () => RISK_ORDER.map(b => [b, DATA.filter(r => riskBucket(r.r) === b)])
   };
   const chart = $("#chart", root);
-  let mode = "d";
+  let mode = "d", chartTok = 0;
+  async function swapChart() {
+    const tok = ++chartTok, old = $$(".stk", chart);
+    $("#tip", chart) && $("#tip", chart).classList.remove("on");
+    if (old.length && !reduced()) await Promise.all(old.map((st, i) => st.animate([{ transform: "scaleY(1)", opacity: 1 }, { transform: "scaleY(0)", opacity: .2 }], { duration: 200, delay: i * 10, easing: "ease-in", fill: "forwards" }).finished.catch(() => {})));
+    if (tok === chartTok) drawChart();
+  }
   function drawChart() {
     const g = groups[mode]().filter(([, rows]) => rows.length);
     const max = Math.max(...g.map(([, rows]) => rows.length));
@@ -336,13 +459,15 @@ function dashboard(root) {
   drawChart();
   $("#mode", root).addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
+    if (mode === b.dataset.m) return;
     mode = b.dataset.m;
     $$("#mode button", root).forEach(x => x.setAttribute("aria-pressed", x === b));
-    drawChart();
+    swapChart();
   });
 
-  /* folders */
-  $$(".folder", root).forEach(f => f.addEventListener("click", () => openDrawer(f.dataset.uc)));
+  /* folders and tour */
+  $$(".folder", root).forEach(f => f.addEventListener("click", () => openDrawer(f.dataset.uc, f)));
+  $("#tourBtn", root).addEventListener("click", e => { e.currentTarget.classList.remove("pulse"); tour(0); });
 
   /* search */
   const out = $("#askOut", root);
@@ -359,7 +484,7 @@ function dashboard(root) {
   }
   $("#askForm", root).addEventListener("submit", e => { e.preventDefault(); runSearch($("#askIn", root).value); });
   $$(".chip[data-s]", root).forEach(c => c.addEventListener("click", () => { $("#askIn", root).value = c.dataset.s; runSearch(c.dataset.s); }));
-  out.addEventListener("click", e => { const b = e.target.closest(".res"); if (b) openDrawer(b.dataset.n); });
+  out.addEventListener("click", e => { const b = e.target.closest(".res"); if (b) openDrawer(b.dataset.n, b); });
 }
 
 /* ---------- USE CASES ---------- */
@@ -389,7 +514,7 @@ function useCases(root, params) {
     $("#reset", root).textContent = `Reset ${Object.keys(overrides).length} moves`;
     if (filt.view === "list") {
       body.innerHTML = `<div class="card" style="padding:8px 12px;overflow:auto"><table class="list-table"><thead><tr><th>Use case</th><th>Status</th><th>Type</th><th>Who</th><th>Risk</th></tr></thead><tbody>${rows.map(r => `<tr class="clk" tabindex="0" data-n="${esc(r.n)}"><td><b>${esc(r.n)}</b><div style="color:var(--muted);font-size:12.5px">${esc(r.v)}</div></td><td>${status(r) === "P" ? "Plausible" : "Potential"}</td><td><div class="tags" style="margin:0">${tags(r)}</div></td><td>${esc(r.w)}<div style="color:var(--muted);font-size:12.5px">${esc(r.d)}</div></td><td>${riskEl(r)}</td></tr>`).join("")}</tbody></table></div>`;
-      $$("tr.clk", body).forEach(tr => { tr.addEventListener("click", () => openDrawer(tr.dataset.n)); tr.addEventListener("keydown", e => { if (e.key === "Enter") openDrawer(tr.dataset.n); }); });
+      $$("tr.clk", body).forEach(tr => { tr.addEventListener("click", () => openDrawer(tr.dataset.n, tr)); tr.addEventListener("keydown", e => { if (e.key === "Enter") openDrawer(tr.dataset.n, tr); }); });
       return;
     }
     const col = (s, label, color) => {
@@ -399,8 +524,8 @@ function useCases(root, params) {
     };
     body.innerHTML = `<div class="board">${col("P", "Plausible", "var(--blue)")}${col("Q", "Potential", "var(--amber)")}</div>`;
     $$(".uc", body).forEach(c => {
-      c.addEventListener("click", () => openDrawer(c.dataset.n));
-      c.addEventListener("keydown", e => { if (e.key === "Enter") openDrawer(c.dataset.n); });
+      c.addEventListener("click", () => openDrawer(c.dataset.n, c));
+      c.addEventListener("keydown", e => { if (e.key === "Enter") openDrawer(c.dataset.n, c); });
       c.addEventListener("dragstart", e => { c.classList.add("drag"); e.dataTransfer.setData("text/plain", c.dataset.n); e.dataTransfer.effectAllowed = "move"; });
       c.addEventListener("dragend", () => c.classList.remove("drag"));
     });
@@ -415,13 +540,16 @@ function useCases(root, params) {
     });
   }
   draw();
-  window.__redraw = draw;
-  $("#q", root).addEventListener("input", e => { filt.q = e.target.value; draw(); });
-  $("#fd", root).addEventListener("change", e => { filt.d = e.target.value; draw(); });
-  $("#fr", root).addEventListener("change", e => { filt.risk = e.target.value; draw(); });
-  $("#ft", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filt.t = b.dataset.t; $$("#ft button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+  requestAnimationFrame(() => body.classList.add("settled"));
+  const animDraw = () => flip(body, ".uc", draw);
+  window.__redraw = animDraw;
+  let qT;
+  $("#q", root).addEventListener("input", e => { filt.q = e.target.value; clearTimeout(qT); qT = setTimeout(animDraw, 120); });
+  $("#fd", root).addEventListener("change", e => { filt.d = e.target.value; animDraw(); });
+  $("#fr", root).addEventListener("change", e => { filt.risk = e.target.value; animDraw(); });
+  $("#ft", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filt.t = b.dataset.t; $$("#ft button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); animDraw(); });
   $("#view", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filt.view = b.dataset.v; $$("#view button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
-  $("#reset", root).addEventListener("click", () => { overrides = {}; store.set("hub.moves", overrides); draw(); toast("Moves reset"); });
+  $("#reset", root).addEventListener("click", () => { overrides = {}; store.set("hub.moves", overrides); animDraw(); toast("Moves reset"); });
   const clr = $("#clrC", root); if (clr) clr.addEventListener("click", () => go("use-cases"));
 }
 function moveTo(r, s) {
@@ -432,11 +560,11 @@ function moveTo(r, s) {
       .catch(e => toast("Save failed: " + e.message));
     return;
   }
+  const prev = status(r);
   if (s === r.s) delete overrides[r.n]; else overrides[r.n] = s;
   store.set("hub.moves", overrides);
-  const apply = () => window.__redraw && window.__redraw();
-  if (document.startViewTransition && !reduced()) document.startViewTransition(apply); else apply();
-  toast(`Moved to ${s === "P" ? "Plausible" : "Potential"}`);
+  window.__redraw && window.__redraw();
+  toast(`Moved to ${s === "P" ? "Plausible" : "Potential"}`, { label: "Undo", fn: () => { moveTo(r, prev); if ($("#drawer").classList.contains("on")) openDrawer(r.n); } });
 }
 
 /* ---------- DRAWER ---------- */
@@ -453,12 +581,13 @@ function jevPayload(r) {
     }
   };
 }
-function openDrawer(name) {
+let lastFocus = null;
+function openDrawer(name, src) {
   const r = byName(name); if (!r) return;
-  const d = $("#drawer"), isP = status(r) === "P";
+  const d = $("#drawer"), isP = status(r) === "P", wasOpen = d.classList.contains("on");
   d.innerHTML = `<button class="close" id="dClose" type="button" aria-label="Close">✕</button>
     <span class="status ${isP ? "s-ready" : "s-support"}"><i></i>${isP ? "Plausible" : "Potential"}</span>
-    <h2>${esc(r.n)}</h2><div class="tags" style="margin:0">${tags(r)}</div>
+    <h2 id="dTitle">${esc(r.n)}</h2><div class="tags" style="margin:0">${tags(r)}</div>
     <dl><dt>Who</dt><dd>${esc(r.w)}</dd><dt>Department</dt><dd>${esc(r.d)} · ${esc(r.bu)}</dd><dt>Tool</dt><dd>${esc(r.tool)}</dd><dt>Evidence</dt><dd>${esc(r.v)}</dd><dt>Risk</dt><dd>${esc(r.r)}</dd>
     <dt>Data class</dt><dd>${SRC.live && SRC.writes && r.id ? `<select class="field" id="dDc" aria-label="Data classification">${DATACLASS.map(c => `<option${c === r.dc ? " selected" : ""}>${c}</option>`).join("")}</select>` : esc(r.dc) + (r.dc === "Not recorded" ? ` <span class="note" style="margin:0">(set in SharePoint)</span>` : "")}</dd>
     <dt>${isP ? "Next" : "Gate"}</dt><dd>${esc(r.x)}</dd></dl>
@@ -468,8 +597,16 @@ function openDrawer(name) {
       <button class="btn ghost" id="dWho" type="button">More from ${esc(r.w.split(",")[0])}</button>
     </div>
     <p class="note">The Jev payload is the typed question set for TypeSafe's API. Running it needs an API key held server-side, which IXS does not have.</p>`;
-  d.classList.add("on"); $("#scrim").classList.add("on"); d.setAttribute("aria-hidden", "false");
-  $("#dClose").focus();
+  if (!wasOpen) lastFocus = src || document.activeElement;
+  const srcT = src && (src.querySelector("h4,b,h3") || src);
+  const show = instant => { d.classList.toggle("instant", !!instant); d.classList.add("on"); $("#scrim").classList.add("on"); d.setAttribute("aria-hidden", "false"); };
+  if (srcT && !wasOpen && document.startViewTransition && !reduced()) {
+    document.documentElement.dataset.dir = "none";
+    srcT.style.viewTransitionName = "uc-focus";
+    const vt = document.startViewTransition(() => { srcT.style.viewTransitionName = ""; $("#dTitle").style.viewTransitionName = "uc-focus"; show(true); });
+    vt.finished.finally(() => { const t = $("#dTitle"); if (t) t.style.viewTransitionName = ""; d.classList.remove("instant"); });
+  } else show(false);
+  $("#dClose").focus({ preventScroll: true });
   $("#dClose").onclick = closeDrawer;
   $("#dMove").onclick = () => { moveTo(r, isP ? "Q" : "P"); openDrawer(name); };
   const dc = $("#dDc");
@@ -479,7 +616,11 @@ function openDrawer(name) {
   $("#dJev").onclick = () => { const s = JSON.stringify(jevPayload(r), null, 2); (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => toast("Payload copied"), () => toast("Copy blocked by the browser")); };
   $("#dWho").onclick = () => { closeDrawer(); go("use-cases", { champ: r.w.split(",")[0].trim() }); };
 }
-function closeDrawer() { $("#drawer").classList.remove("on"); $("#scrim").classList.remove("on"); $("#drawer").setAttribute("aria-hidden", "true"); }
+function closeDrawer() {
+  const d = $("#drawer"); if (!d.classList.contains("on")) return;
+  d.classList.remove("on", "instant"); $("#scrim").classList.remove("on"); d.setAttribute("aria-hidden", "true");
+  if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
+}
 $("#scrim").addEventListener("click", () => { closeDrawer(); closePal(); });
 
 /* ---------- CHAMPIONS ---------- */
@@ -487,7 +628,7 @@ function champions(root) {
   root.innerHTML = pageHead("The", "champions", "One card per seat. Click a card to see their use cases.") + `<section class="grid people stagger">${CHAMPIONS.map((c, i) => {
     const mine = DATA.filter(r => r.w.includes(c.key));
     const [lab, cls] = READY[c.ready];
-    return `<button class="card hover person" style="--i:${i}" data-k="${esc(c.key)}" type="button">
+    return `<button class="card hover person" data-tilt="7" style="--i:${i}" data-k="${esc(c.key)}" type="button">
       <div class="av" style="background:${grad(c.name)}">${esc(initials(c.name))}</div>
       <h3>${esc(c.name)}</h3><div class="m">${esc(c.dept)} · ${esc(c.bu)}${c.date ? " · session " + new Date(c.date + "T00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : " · session date not recorded"}</div>
       <p class="hl">${esc(c.hl)}</p>
@@ -505,7 +646,7 @@ function calendar(root) {
   root.innerHTML = pageHead("Program", "calendar", "Discovery sessions ran September 11 to 24. Four confirmations are due September 30. Launch is October 1.",
     `<div class="seg" id="cm" role="group" aria-label="Month"><button type="button" data-m="8" aria-pressed="${calMonth.getMonth() === 8}">September</button><button type="button" data-m="9" aria-pressed="${calMonth.getMonth() === 9}">October</button></div>`) + `
   <section class="grid cal"><article class="card"><div class="cal-grid" id="cg"></div></article><article class="card" id="cs"></article></section>`;
-  function draw() {
+  function draw(slide, swap) {
     const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), start = first.getDay(), dim = new Date(y, m + 1, 0).getDate();
     let h = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => `<div class="dow">${d}</div>`).join("");
     for (let i = 0; i < start; i++) h += `<div></div>`;
@@ -514,14 +655,16 @@ function calendar(root) {
       h += `<button class="day${key === iso(today) ? " today" : ""}${key === calSel ? " sel" : ""}" data-d="${key}" type="button" aria-label="${key}${ev.length ? ", " + ev.length + " events" : ""}"><span class="dn">${d}</span>${ev.slice(0, 2).map(e => `<span class="dot ${e.k}">${esc(e.t.replace(/^Sessions?: /, ""))}</span>`).join("")}</button>`;
     }
     $("#cg", root).innerHTML = h;
-    $$(".day", root).forEach(b => b.addEventListener("click", () => { calSel = b.dataset.d; draw(); }));
+    $$(".day", root).forEach(b => b.addEventListener("click", () => { if (calSel === b.dataset.d) return; calSel = b.dataset.d; draw(0, true); }));
+    if (slide && !reduced()) $("#cg", root).animate([{ opacity: 0, transform: `translateX(${slide * 40}px)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: EASE });
     const ev = EVENTS.filter(e => e.d === calSel);
     const dd = new Date(calSel + "T00:00");
     $("#cs", root).innerHTML = `<h2>${dd.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</h2><p class="sub">${ev.length ? ev.length + " on the calendar" : "Nothing scheduled"}</p><div class="sched">${ev.map(e => `<div class="ev"><div class="d"><b>${dd.getDate()}</b><span>${dd.toLocaleString("en-US", { month: "short" })}</span></div><div><div class="tt">${esc(e.t)}</div><div class="ss">${esc(e.s || "")}</div></div></div>`).join("")}</div>
       <p class="note">Legend: blue sessions, amber deadline, green launch, indigo meeting.</p>`;
+    if (swap && !reduced()) $$(".ev,h2,.sub", $("#cs", root)).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 340, delay: i * 45, easing: EASE, fill: "backwards" }));
   }
   draw();
-  $("#cm", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; calMonth = new Date(2026, +b.dataset.m, 1); $$("#cm button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+  $("#cm", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const nm = +b.dataset.m; if (nm === calMonth.getMonth()) return; const dir = nm > calMonth.getMonth() ? 1 : -1; calMonth = new Date(2026, nm, 1); $$("#cm button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(dir); });
 }
 
 /* ---------- VALUE ---------- */
@@ -544,7 +687,7 @@ function governance(root) {
   const counts = RISK_ORDER.map(b => [b, DATA.filter(r => riskBucket(r.r) === b).length]);
   const total = DATA.length, C = 2 * Math.PI * 62;
   let off = 0;
-  const arcs = counts.map(([b, n]) => { const len = n / total * C, el = `<circle cx="85" cy="85" r="62" stroke="${RISK_COLOR[b]}" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" data-b="${b}"><title>${b}: ${n}</title></circle>`; off += len; return el; }).join("");
+  const arcs = counts.map(([b, n]) => { const len = n / total * C, el = `<circle cx="85" cy="85" r="62" stroke="${RISK_COLOR[b]}" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" data-b="${b}" data-len="${len}"><title>${b}: ${n}</title></circle>`; off += len; return el; }).join("");
   const list = (arr, key) => arr.map(([id, t]) => `<li class="${checks[id] ? "done" : ""}"><button class="check" role="checkbox" aria-checked="${!!checks[id]}" aria-label="Mark done" data-id="${id}" type="button"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></button><span>${esc(t)}</span></li>`).join("");
   root.innerHTML = pageHead("Governance", "& blockers", "Flags for Cybersecurity, and blockers that route to the AI team. Tick items off as they close. Ticks save in this browser.") + `
   <section class="grid twocol">
@@ -557,6 +700,7 @@ function governance(root) {
     <article class="card"><h2>Flags for Talena</h2><p class="sub" id="fp"></p><ul class="clean" id="fl">${list(FLAGS)}</ul></article>
     <article class="card"><h2>Blockers for the AI team</h2><p class="sub" id="bp"></p><ul class="clean" id="bl">${list(BLOCKERS)}</ul></article>
   </section>`;
+  if (!reduced()) $$("circle[data-len]", root).forEach((c, i) => { const len = +c.dataset.len; c.animate([{ strokeDasharray: `0 ${C}` }, { strokeDasharray: `${len} ${C - len}` }], { duration: 900, delay: 150 + i * 110, easing: EASE, fill: "backwards" }); });
   const prog = () => {
     const f = FLAGS.filter(([id]) => checks[id]).length, b = BLOCKERS.filter(([id]) => checks[id]).length;
     $("#fp", root).textContent = `${f} of ${FLAGS.length} closed`; $("#bp", root).textContent = `${b} of ${BLOCKERS.length} closed`;
@@ -566,7 +710,7 @@ function governance(root) {
     const c = e.target.closest(".check");
     if (c) { const id = c.dataset.id; checks[id] = !checks[id]; store.set("hub.checks", checks); c.setAttribute("aria-checked", !!checks[id]); c.closest("li").classList.toggle("done", !!checks[id]); prog(); return; }
     const s = e.target.closest("circle[data-b]"); if (s) { go("use-cases", { risk: s.dataset.b }); return; }
-    const o = e.target.closest("[data-open]"); if (o) openDrawer(o.dataset.open);
+    const o = e.target.closest("[data-open]"); if (o) openDrawer(o.dataset.open, o);
   });
 }
 
@@ -656,11 +800,14 @@ function intakePage(root) {
   const lab = { live: "Create incident", copy: "Copy ticket text" }[mode];
   const note = { live: `Creates a real incident in ServiceNow, assigned to ${SNOW_GROUP}.`, copy: "Step 1: copy this and file it in ServiceNow. The Claude connector cannot create incidents." }[mode];
   const sel = (name, opts, def) => `<select class="field" name="${name}" style="width:100%;margin-top:6px">${opts.map(([v, l]) => `<option value="${v}"${v === def ? " selected" : ""}>${l}</option>`).join("")}</select>`;
-  root.innerHTML = pageHead("Request an", "AI ticket", "Fields follow the ServiceNow incident form. Anything ServiceNow has no field for goes into the description.") + `
+  const STEPS = ["Incident", "Champion details", "Review & file", "Hand off to Claude"];
+  root.innerHTML = pageHead("Request an", "AI ticket", "Four short steps. Fields follow the ServiceNow incident form, and anything ServiceNow has no field for goes into the description.") + `
   <section class="grid main-grid" style="align-items:start">
-  <form id="inForm" class="card grid" style="gap:14px">
-    <h2>Incident</h2>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+  <div class="card wiz">
+    <ol class="stepper" id="stepper" aria-label="Intake steps">${STEPS.map((st, i) => `<li data-i="${i}"><button type="button" data-go="${i}"${i ? " disabled" : ""}><span class="num"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><em>${i + 1}</em></span><span class="sl">${st}</span></button></li>`).join("")}<li class="track" aria-hidden="true"><i id="trackFill"></i></li></ol>
+    <form id="inForm">
+    <fieldset class="step" data-step="0"><legend class="sr">Incident</legend>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
       <label>Caller (work email)<input class="field" name="caller" type="email" required maxlength="160" placeholder="name@ixscoatings.com" style="width:100%;margin-top:6px"></label>
       <label>Assignment group<input class="field" value="${SNOW_GROUP}" readonly aria-readonly="true" style="width:100%;margin-top:6px"></label>
       <label>Category${sel("category", SN_CATEGORY, "Business Applications")}</label>
@@ -670,8 +817,10 @@ function intakePage(root) {
     </div>
     <label>Short description<input class="field" name="short" required maxlength="140" placeholder="Use case or request in one line" style="width:100%;margin-top:6px"></label>
     <label>Description<textarea class="field" name="description" rows="4" maxlength="4000" style="width:100%;height:auto;padding:10px 14px;margin-top:6px" placeholder="What do you need from the AI IT team?"></textarea></label>
-    <h2 style="margin-top:6px">AI Champion details <span class="note" style="font-weight:400;margin:0">(no ServiceNow field, so these go into the description)</span></h2>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+    </fieldset>
+    <fieldset class="step" data-step="1" hidden><legend class="sr">Champion details</legend>
+    <p class="sub" style="margin:0">ServiceNow has no fields for these, so they go into the description.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
       <label>Champion(s)<input class="field" name="w" maxlength="200" style="width:100%;margin-top:6px"></label>
       <label>Department<input class="field" name="d" list="deptL" maxlength="100" style="width:100%;margin-top:6px"><datalist id="deptL">${depts.map(d => `<option value="${esc(d)}">`).join("")}</datalist></label>
       <label>Business unit${sel("bu", [["GFX", "GFX"], ["LINE-X", "LINE-X"], ["Ultimate Linings", "Ultimate Linings"]], "GFX")}</label>
@@ -679,22 +828,30 @@ function intakePage(root) {
       <label>Status${sel("s", [["Q", "Potential (idea)"], ["P", "Plausible (working)"]], "Q")}</label>
       <label>Data classification${sel("dc", DATACLASS.map(c => [c, c]), "Not recorded")}</label>
     </div>
-    <fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px 14px"><legend style="font-size:13px;color:var(--muted)">What it takes to build</legend>
+    <fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0"><legend style="font-size:13px;color:var(--muted)">What it takes to build</legend>
       <div style="display:flex;gap:14px;flex-wrap:wrap">${TYPES.map(t => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="t" value="${t}">${TYPE_LABEL[t]}</label>`).join("")}</div></fieldset>
     <label>Risk, as the champion sees it<input class="field" name="r" maxlength="100" placeholder="Low, Medium, High. HR, legal, safety, and compliance default to High" style="width:100%;margin-top:6px"></label>
     <label>Evidence or pain point<textarea class="field" name="v" rows="3" maxlength="1000" style="width:100%;height:auto;padding:10px 14px;margin-top:6px" placeholder="Hours today, what changed, or what hurts"></textarea></label>
     <label>Next step or gate<textarea class="field" name="x" rows="2" maxlength="1000" style="width:100%;height:auto;padding:10px 14px;margin-top:6px"></textarea></label>
-  </form>
-  <aside class="card" style="position:sticky;top:84px"><h2>Ticket preview</h2><p class="sub">What ServiceNow will receive</p>
-    <dl id="pv" class="pv"></dl>
-    <div id="cf" class="actions" style="margin-top:14px"><button class="btn" id="go" type="button">${lab}</button></div>
-    <p class="note" id="res">${note}</p>
-    <hr style="border:0;border-top:1px dashed var(--line);margin:16px 0">
-    <h2 style="font-size:15px">Step 2: after it is filed</h2>
-    <p class="sub" style="margin-bottom:10px">Paste the incident number, then hand the details to Claude. Claude shows a preview and waits for your yes before changing anything.</p>
-    <label>Incident number<input class="field" id="inc" placeholder="INC0012345" maxlength="14" autocomplete="off" style="width:100%;margin-top:6px"></label>
-    <div class="actions" style="margin-top:10px"><button class="btn ghost" id="cl" type="button">Copy for Claude</button></div>
-    <p class="note" id="clnote"></p></aside></section>`;
+    </fieldset>
+    <fieldset class="step" data-step="2" hidden><legend class="sr">Review and file</legend>
+      <h2>Review and file</h2>
+      <p class="sub" style="margin:0">Check the preview. ${mode === "live" ? "Then create the incident." : "Then copy the ticket and file it in ServiceNow."}</p>
+      <div id="cf" class="actions"><button class="btn" id="go" type="button">${lab}</button></div>
+      <p class="note" id="res" style="margin:0">${note}</p>
+    </fieldset>
+    <fieldset class="step" data-step="3" hidden><legend class="sr">Hand off to Claude</legend>
+      <h2>Hand off to Claude</h2>
+      <p class="sub" style="margin:0">Paste the incident number, then copy the request into a Claude session with the ServiceNow connector. Claude previews every change and waits for your yes.</p>
+      <label>Incident number<input class="field" id="inc" placeholder="INC0012345" maxlength="14" autocomplete="off" style="width:100%;margin-top:6px"></label>
+      <div class="actions"><button class="btn" id="cl" type="button">Copy for Claude</button></div>
+      <p class="note" id="clnote" style="margin:0"></p>
+    </fieldset>
+    </form>
+    <div class="wiz-nav"><button class="btn ghost" id="wBack" type="button" disabled>Back</button><span class="note" id="wCount" style="margin:0"></span><button class="btn" id="wNext" type="button">Next</button></div>
+  </div>
+  <aside class="card" style="position:sticky;top:84px"><h2>Ticket preview</h2><p class="sub">What ServiceNow will receive, live as you type</p>
+    <dl id="pv" class="pv"></dl></aside></section>`;
   const form = $("#inForm", root), pv = $("#pv", root), res = $("#res", root), cf = $("#cf", root);
   const view = () => {
     const t = ticketFrom(new FormData(form));
@@ -707,7 +864,44 @@ function intakePage(root) {
     if (e.target.name === "category") $("#subSel", root).innerHTML = subOptions(e.target.value);
     resetBtn(); view();
   });
+  form.addEventListener("submit", e => e.preventDefault());
   view();
+
+  /* wizard flow */
+  const steps = $$(".step", root);
+  let step = 0, reached = 0;
+  function paintStepper() {
+    $$("#stepper li[data-i]", root).forEach((li, i) => {
+      li.classList.toggle("done", i < step); li.classList.toggle("cur", i === step);
+      const b = li.querySelector("button"); b.disabled = i > reached;
+      if (i === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+    });
+    $("#trackFill", root).style.transform = `scaleX(${step / (STEPS.length - 1)})`;
+    $("#wBack", root).disabled = step === 0;
+    $("#wNext", root).hidden = step === STEPS.length - 1;
+    $("#wCount", root).textContent = `Step ${step + 1} of ${STEPS.length}`;
+  }
+  function goStep(n, force) {
+    if (n === step || n < 0 || n >= STEPS.length) return;
+    if (n > step && !force) for (const el of $$("input,select,textarea", steps[step])) if (!el.checkValidity()) { el.reportValidity(); return; }
+    const dir = n > step ? 1 : -1, to = steps[n];
+    steps[step].hidden = true; to.hidden = false;
+    if (!reduced()) $$(":scope > *", to).forEach((el, i) => el.animate([{ opacity: 0, transform: `translateX(${dir * 34}px)` }, { opacity: 1, transform: "none" }], { duration: 400, delay: i * 35, easing: EASE, fill: "backwards" }));
+    step = n; reached = Math.max(reached, n);
+    paintStepper();
+    const first = to.querySelector("input:not([readonly]),select,textarea,.btn"); if (first) first.focus({ preventScroll: true });
+  }
+  function ensureValid() {
+    const bad = $$("input,select,textarea", form).find(el => !el.checkValidity());
+    if (!bad) return true;
+    goStep(steps.indexOf(bad.closest(".step")), true);
+    setTimeout(() => bad.reportValidity(), 60);
+    return false;
+  }
+  $("#wNext", root).addEventListener("click", () => goStep(step + 1));
+  $("#wBack", root).addEventListener("click", () => goStep(step - 1));
+  $("#stepper", root).addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b && !b.disabled) goStep(+b.dataset.go, +b.dataset.go < step); });
+  paintStepper();
   async function send(t) {
     if (mode === "copy") {
       const txt = `Assignment group: ${t.assignment_group}\nCaller: ${t.caller}\nCategory: ${t.category}\nSubcategory: ${t.subcategory}\nImpact: ${t.impact}\nUrgency: ${t.urgency}\nShort description: ${t.short_description}\n\n${t.description}`;
@@ -723,7 +917,7 @@ function intakePage(root) {
     resetBtn();
   }
   function onGo() {
-    if (!form.reportValidity()) return;
+    if (!ensureValid()) return;
     const t = view();
     if (mode === "live") {
       cf.innerHTML = `<span style="font-size:13px;flex-basis:100%">Create this incident, assigned to ${SNOW_GROUP}?</span><button class="btn" id="yes" type="button">Yes, create it</button><button class="btn ghost" id="no" type="button">Cancel</button>`;
@@ -739,7 +933,7 @@ function intakePage(root) {
   $("#cl", root).addEventListener("click", () => {
     const num = $("#inc", root).value.trim().toUpperCase(), note = $("#clnote", root);
     if (!/^INC\d{7,10}$/.test(num)) { note.textContent = "Enter the incident number first, like INC0012345."; $("#inc", root).focus(); return; }
-    if (!form.reportValidity()) return;
+    if (!ensureValid()) return;
     const t = view();
     const lvl = v => (SN_LEVEL.find(c => c[0] === v) || [])[1] || v;
     let wn = "AI Champion intake (added from the AI Champion Hub)\n"
@@ -778,7 +972,7 @@ $("#palIn").addEventListener("input", drawPal);
 $("#palList").addEventListener("click", e => { const b = e.target.closest("button"); if (b) runPal(+b.dataset.i); });
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPal(); return; }
-  if (e.key === "Escape") { closePal(); closeDrawer(); return; }
+  if (e.key === "Escape") { if (tourAt >= 0) { tour(-1); return; } closePal(); closeDrawer(); return; }
   if ($("#pal").classList.contains("on")) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault(); palIdx = (palIdx + (e.key === "ArrowDown" ? 1 : -1) + palItems.length) % Math.max(1, palItems.length);
@@ -796,10 +990,12 @@ $("#themeBtn").addEventListener("click", () => {
   const dark = root.getAttribute("data-theme") === "dark" || (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
   const next = dark ? "light" : "dark";
   const apply = () => { root.setAttribute("data-theme", next); store.set("hub.theme", next); };
+  root.dataset.dir = "none";
   if (document.startViewTransition && !reduced()) document.startViewTransition(apply); else apply();
 });
 
 loadRemote().then(render);
 requestAnimationFrame(movePill);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncSegs());
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(movePill);
 })();
