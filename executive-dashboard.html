@@ -1,6 +1,72 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- OpenObserve RUM: resolve DNS + open the TLS connection early so neither is on the SDK's critical path. -->
+<link rel="preconnect" href="https://browsersdk.openobserve.ai" crossorigin />
+<link rel="dns-prefetch" href="https://browsersdk.openobserve.ai" />
+<link rel="preconnect" href="http://localhost:5080" crossorigin />
+<link rel="dns-prefetch" href="http://localhost:5080" />
+<!-- Async loaders: both bundles download in parallel without blocking rendering. -->
+<script>
+  (function (h, o, u, n, d) {
+    h = h[d] = h[d] || { q: [], onReady: function (c) { h.q.push(c); } };
+    d = o.createElement(u); d.async = 1; d.src = n;
+    n = o.getElementsByTagName(u)[0]; n.parentNode.insertBefore(d, n);
+  })(window, document, 'script', 'https://browsersdk.openobserve.ai/0.3.4/openobserve-rum.js', 'OO_RUM');
+  (function (h, o, u, n, d) {
+    h = h[d] = h[d] || { q: [], onReady: function (c) { h.q.push(c); } };
+    d = o.createElement(u); d.async = 1; d.src = n;
+    n = o.getElementsByTagName(u)[0]; n.parentNode.insertBefore(d, n);
+  })(window, document, 'script', 'https://browsersdk.openobserve.ai/0.3.4/openobserve-logs.js', 'OO_LOGS');
+</script>
+<script>
+  var ooRumOptions = {
+    clientToken: 'rumDYpBs6TgsqUwONo8',
+    applicationId: 'executive-dashboard',
+    site: 'localhost:5080',
+    organizationIdentifier: 'default',
+    service: 'executive-dashboard',
+    env: 'production',
+    version: '0.0.1',
+    insecureHTTP: true,
+    apiVersion: 'v1',
+  };
+
+  OO_RUM.onReady(function () {
+    OO_RUM.init({
+      applicationId: ooRumOptions.applicationId,
+      clientToken: ooRumOptions.clientToken,
+      site: ooRumOptions.site,
+      organizationIdentifier: ooRumOptions.organizationIdentifier,
+      service: ooRumOptions.service,
+      env: ooRumOptions.env,
+      version: ooRumOptions.version,
+      trackResources: true,
+      trackLongTasks: true,
+      trackUserInteractions: true,
+      apiVersion: ooRumOptions.apiVersion,
+      insecureHTTP: ooRumOptions.insecureHTTP,
+      defaultPrivacyLevel: 'allow',
+      sessionSampleRate: 100,
+      sessionReplaySampleRate: 50,
+    });
+    OO_RUM.startSessionReplayRecording();
+  });
+
+  OO_LOGS.onReady(function () {
+    OO_LOGS.init({
+      clientToken: ooRumOptions.clientToken,
+      site: ooRumOptions.site,
+      organizationIdentifier: ooRumOptions.organizationIdentifier,
+      service: ooRumOptions.service,
+      env: ooRumOptions.env,
+      version: ooRumOptions.version,
+      forwardErrorsToLogs: true,
+      insecureHTTP: ooRumOptions.insecureHTTP,
+      apiVersion: ooRumOptions.apiVersion,
+    });
+  });
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Executive Dashboard</title>
@@ -324,40 +390,8 @@ tbody tr:hover{background:var(--bg)}
 <script>
 /* ---------- verified data ---------- */
 // [dept, headcount, seats, active, unlicensedNoSeat, actions]
-var DEPTS=[
- ["IT",55,43,42,11,107037],
- ["Office",49,14,14,33,41386],
- ["(unassigned)",76,12,12,61,12738],
- ["Management",30,7,7,23,6720],
- ["OE/WH/Logistics",26,4,4,21,652],
- ["Engineering",12,3,3,9,333],
- ["Management Salary Split",11,3,3,8,914],
- ["Admin Management Salary Split",10,3,3,7,6026],
- ["Operations",10,3,3,6,1649],
- ["Executive",6,3,3,3,8761],
- ["HR",4,3,3,0,4427],
- ["Admin Salary Split",27,2,2,25,2655],
- ["Engineer-Robotics Salary Split",9,2,2,7,427],
- ["Management (2730-00)",2,2,2,0,1974],
- ["IT Department",2,2,2,0,40],
- ["National Accounts",2,2,2,0,2261],
- ["Information Technology",2,2,2,0,1238],
- ["Indirect-Floor",14,0,0,13,0],
- ["Maintenance Indirect Floor",14,0,0,12,0],
- ["Quality Indirect Floor",13,0,0,11,0],
- ["Product Development",11,0,0,10,0],
- ["Maintenance",7,0,0,7,0]
-];
-var SURFACES=[
- ["M365 Copilot app",422,91525,"#EE4924"],
- ["Copilot Chat (licensed)",128,71909,"#1A9E5C"],
- ["Outlook",120,39116,"#677A99"],
- ["Teams",127,26463,"#2C514A"],
- ["Word",90,3759,"#BCB2AD"],
- ["Edge",51,2227,"#BCB2AD"],
- ["PowerPoint",47,1019,"#BCB2AD"],
- ["Excel",80,595,"#BCB2AD"]
-];
+var DEPTS=[["IT",56,44,43,11,76066],["Office",48,14,14,32,26856],["(unassigned)",76,12,12,61,8351],["Management",30,7,7,23,4973],["Engineering",13,4,4,9,625],["OE/WH/Logistics",26,4,4,21,537],["HR",5,3,3,2,2580],["Executive",6,3,3,3,5793],["Operations",10,3,3,6,1069],["Admin Management Salary Split",10,3,3,7,4512],["Admin Salary Split",27,2,2,25,1749],["Information Technology",2,2,2,0,1102],["Engineer-Robotics Salary Split",9,2,2,7,307],["Management (2730-00)",2,2,2,0,1489],["IT Department",2,2,2,0,38],["National Accounts",2,2,2,0,2009],["Management Salary Split",10,2,2,8,359],["Production",61,1,1,50,1388],["Infirmary",3,1,1,2,805],["Finance, Franchise Admin",1,1,1,0,60],["Customs",1,1,1,0,596],["IT - Contractor",1,1,1,0,2],["Accounting",4,1,1,3,555],["Technical Services",4,1,1,3,405],["EH&S",1,1,1,0,3],["Marketing, National Accounts",1,1,1,0,330],["Indirect-Office",10,1,1,9,1585],["HR – HUMAN RESOURCES",4,1,1,3,33],["Marketing",3,1,1,2,1699],["Office (1320-00)",5,1,1,2,33],["Supply Chain",3,1,1,2,70],["Office 1 (1720-00)",1,1,1,0,46],["Epicor",1,1,1,0,263],["Intern",1,1,1,0,6],["Indirect Floor",74,1,1,66,15],["155 - Field Ops",1,1,1,0,847],["Technical Support",1,1,1,0,1004],["Sales",9,1,1,7,37],["HR Department",1,1,1,0,1276],["Total Rewards",4,1,1,3,405],["Indirect Office",13,1,1,12,494],["Quality",10,1,1,9,765],["3rd Party",1,0,0,1,0],["25220",1,0,0,1,0],["Order Processing",1,0,0,1,0],["GFX solutions",1,0,0,1,0],["Healthcare",1,0,0,1,0],["Engineering (27610-00)",1,0,0,0,0],["Field Ops",1,0,0,1,0],["Customer Service",6,0,0,6,0],["Product Development",11,0,0,10,0],["Human Resources",2,0,0,2,0],["Maintenance Indirect Floor",14,0,0,12,0],["8810: Clerical Office Employees",1,0,0,1,0],["Admin-Indirect Floor",4,0,0,4,0],["Account Manager",1,0,0,1,0],["External Contact",2,0,0,2,0],["Indirect-Floor",14,0,0,13,0],["Maintenance",7,0,0,7,0],["IT Consultant",3,0,0,3,0],["Quality -Indirect Floor",1,0,0,1,0],["Admin- Indirect floor",4,0,0,4,0],["191200-Indirect-Office",2,0,0,2,0],["Maintenance-Indirect Floor",5,0,0,5,0],["OPS",2,0,0,2,0],["Production (2210-02)",5,0,0,3,0],["Production (6130-06)",1,0,0,1,0],["Maintenance-Indirect",2,0,0,2,0],["003100 - Quality Salary Split",1,0,0,1,0],["Field Service Technician",2,0,0,2,0],["Process Engineering",1,0,0,1,0],["Production (2110-02)",2,0,0,1,0],["Production Floor",2,0,0,2,0],["OEM: Spray Booth Technician",1,0,0,0,0],["Health and Safety",1,0,0,1,0],["Materials Office (25220-00)",1,0,0,1,0],["Administration",3,0,0,3,0],["Managerial",1,0,0,1,0],["Operations Manager",1,0,0,1,0],["Latin America - Sales",1,0,0,1,0],["AMS",2,0,0,2,0],["Development Department",2,0,0,2,0],["Office P2(1720-00)",1,0,0,0,0],["OPS Operations",2,0,0,2,0],["Admin-Indirect Office",5,0,0,5,0],["Franchise Sales",3,0,0,3,0],["Finance",7,0,0,6,0],["Quality Salary Split",6,0,0,5,0],["187200 - Admin-Indirect Office",2,0,0,2,0],["Production (1310-01)",1,0,0,1,0],["Maintenance Salary Split",1,0,0,1,0],["Logistics",1,0,0,1,0],["001300",1,0,0,1,0],["Production Direct",1,0,0,1,0],["Management (28130-00)",1,0,0,0,0],["Admin",8,0,0,8,0],["HR Human Resources",1,0,0,1,0],["VPN External Resource",1,0,0,1,0],["Quality-Indirect Floor",6,0,0,6,0],["Management (1530-00)",1,0,0,1,0],["187200-Admin-Indirect Office",1,0,0,1,0],["Employee Relations",3,0,0,2,0],["House Repair Technician",2,0,0,2,0],["Tooling (1420-01)",1,0,0,0,0],["Engineer",1,0,0,1,0],["Admin Office",1,0,0,1,0],["External - IT",1,0,0,1,0],["VPFN",2,0,0,2,0],["Materials",3,0,0,3,0],["Yard",1,0,0,1,0],["Purchasing",2,0,0,2,0],["National Technical Services",1,0,0,1,0],["Patrimonial Security",1,0,0,1,0],["Maintenance department",1,0,0,1,0],["External User",1,0,0,1,0],["Quality Indirect Floor",13,0,0,11,0],["Production-Direct",1,0,0,1,0],["Office (1330-00)",1,0,0,1,0]];
+var SURFACES=[["M365 Copilot app",422,91525,"#EE4924"],["Copilot Chat (licensed)",128,71909,"#1A9E5C"],["Outlook",120,39116,"#677A99"],["Teams",127,26463,"#2C514A"],["Word",90,3759,"#BCB2AD"],["Edge",51,2227,"#BCB2AD"],["PowerPoint",47,1019,"#BCB2AD"],["Excel",80,595,"#BCB2AD"]];
 var WK_LABELS=["Mar 8","Mar 15","Mar 22","Mar 29","Apr 5","Apr 12","Apr 19","Apr 26","May 3","May 10","May 17","May 24","May 31","Jun 7","Jun 14","Jun 21","Jun 28","Jul 5","Jul 12","Jul 19","Jul 26","Aug 2","Aug 9","Aug 16","Aug 23","Aug 30","Sep 6"];
 var WK_ACTIVE=[84,83,83,77,75,75,85,92,91,84,90,89,92,91,96,98,93,94,93,93,88,94,95,89,91,97,97];
 var COHORTS=[["Sustained",93,"12+ of 27 weeks","#1A9E5C"],["Intermittent",25,"4-11 weeks","#EE4924"],["Trial only",17,"1-3 weeks","#677A99"]];

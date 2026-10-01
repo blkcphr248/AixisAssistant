@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IXS AI Information Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#0B5CAD; --primary-strong:#084a8c; --on-primary:#fff;
+  --accent:#0E7490; --accent-soft:#E0F2F7;
+  --bg:#F4F7FB; --surface:#fff; --surface-2:#EAF0F8;
+  --fg:#0F1F3A; --muted:#4A5B75; --border:#D5DEEB;
+  --ring:#0B5CAD; --shadow:0 1px 2px rgba(15,31,58,.06),0 8px 24px rgba(15,31,58,.06);
+  --grad:linear-gradient(120deg,#0B5CAD 0%,#1E7BD6 45%,#0E9AB8 100%);
+  --r:16px; --s1:4px; --s2:8px; --s3:16px; --s4:24px; --s5:40px; --s6:64px;
+  --head:'Lexend',system-ui,sans-serif; --body:'Source Sans 3',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --primary:#5AA9F2; --primary-strong:#8CC4F7; --on-primary:#06192E;
+    --accent:#4CC3DC; --accent-soft:#0F2E38;
+    --bg:#0B1424; --surface:#121E33; --surface-2:#182744;
+    --fg:#E8EEF8; --muted:#A4B3CB; --border:#25365A; --ring:#8CC4F7;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+    --grad:linear-gradient(120deg,#0A2A52 0%,#0F4C8F 50%,#0B6E86 100%);
+  }
+}
+:root[data-theme="dark"]{
+  --primary:#5AA9F2; --primary-strong:#8CC4F7; --on-primary:#06192E;
+  --accent:#4CC3DC; --accent-soft:#0F2E38;
+  --bg:#0B1424; --surface:#121E33; --surface-2:#182744;
+  --fg:#E8EEF8; --muted:#A4B3CB; --border:#25365A; --ring:#8CC4F7;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  --grad:linear-gradient(120deg,#0A2A52 0%,#0F4C8F 50%,#0B6E86 100%);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.6 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--head);line-height:1.2;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--primary);color:var(--on-primary);padding:8px 14px;border-radius:8px;z-index:99}
+.skip:focus{left:8px}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.topbar .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;font:600 1.05rem var(--head);text-decoration:none}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--grad);display:grid;place-items:center;color:#fff;font:700 .8rem var(--head);letter-spacing:.02em}
+nav{display:flex;gap:4px;margin-left:12px}
+nav a{padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:600;font-size:.95rem;color:var(--muted);min-height:44px;display:inline-flex;align-items:center;transition:background .2s,color .2s}
+nav a:hover,nav a[aria-current="page"]{background:var(--surface-2);color:var(--fg)}
+.spacer{flex:1}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:0 12px;min-height:44px;width:min(320px,100%)}
+.search input{all:unset;flex:1;font:inherit;color:var(--fg);min-width:0}
+.search input::placeholder{color:var(--muted)}
+.search:focus-within{outline:3px solid var(--ring);outline-offset:2px}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer;transition:background .2s}
+.icon-btn:hover{background:var(--surface-2)}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* hero */
+.hero{margin-top:24px;border-radius:24px;background:var(--grad);color:#fff;padding:56px 48px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);opacity:.25;background:#fff}
+.hero::before{width:380px;height:380px;right:-80px;top:-140px}
+.hero::after{width:240px;height:240px;right:180px;bottom:-140px;opacity:.14}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:6px 12px;border-radius:999px;font:600 .8rem var(--head);letter-spacing:.04em;text-transform:uppercase}
+.hero h1{font-size:clamp(2rem,4.5vw,3.25rem);margin:16px 0 12px;max-width:16ch;font-weight:700}
+.hero p{font-size:1.15rem;max-width:52ch;opacity:.95}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px;position:relative;z-index:1}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;font:600 1rem var(--head);text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .2s,background .2s,box-shadow .2s}
+.btn-light{background:#fff;color:#084a8c}
+.btn-light:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.btn-ghost{border-color:rgba(255,255,255,.6);color:#fff;background:transparent}
+.btn-ghost:hover{background:rgba(255,255,255,.14)}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-primary:hover{background:var(--primary-strong)}
+.btn-outline{border-color:var(--border);color:var(--fg);background:var(--surface)}
+.btn-outline:hover{background:var(--surface-2)}
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px;position:relative;z-index:1}
+.stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:12px 18px;min-width:130px}
+.stat b{display:block;font:700 1.5rem var(--head)}
+.stat span{font-size:.85rem;opacity:.9}
+
+/* sections */
+section{margin-top:56px}
+.sec-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.sec-head h2{font-size:1.6rem}
+.sec-head p{color:var(--muted);margin-top:4px}
+.link{font-weight:600;color:var(--primary);text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.link:hover{text-decoration:underline}
+
+/* feature cards */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
+.feature{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
+.feature:hover{transform:translateY(-3px)}
+.feature .art{height:150px;display:grid;place-items:center;color:#fff;position:relative}
+.feature.agents .art{background:linear-gradient(135deg,#0B5CAD,#0E9AB8)}
+.feature.news .art{background:linear-gradient(135deg,#123A6B,#0B5CAD)}
+.feature .art svg{width:64px;height:64px;stroke:#fff;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.feature .body{padding:24px;display:flex;flex-direction:column;gap:10px;flex:1}
+.feature h3{font-size:1.3rem}
+.feature p{color:var(--muted)}
+.feature .btn{align-self:flex-start;margin-top:auto}
+.tag{display:inline-block;font:600 .75rem var(--head);letter-spacing:.04em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:999px;width:fit-content}
+
+/* feedback strip */
+.feedback{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;box-shadow:var(--shadow)}
+.feedback h2{font-size:1.3rem}
+.feedback p{color:var(--muted);margin-top:4px}
+
+/* explore + schedule */
+.two-col{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px;box-shadow:var(--shadow)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:16px 0;scrollbar-width:thin}
+.tab{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font:600 .9rem var(--head);cursor:pointer;transition:all .2s}
+.tab:hover{color:var(--fg);background:var(--surface-2)}
+.tab[aria-selected="true"]{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.item{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--border);border-radius:12px;text-decoration:none;min-height:64px;transition:background .2s,border-color .2s,transform .2s;background:var(--surface)}
+.item:hover{background:var(--surface-2);border-color:var(--primary);transform:translateX(2px)}
+.item .ico{width:40px;height:40px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.item small{display:block;color:var(--muted);font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.item strong{font-weight:600;line-height:1.35}
+.item .chev{margin-left:auto;color:var(--muted)}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:16px;color:var(--muted);font-size:.9rem}
+.pager div{display:flex;gap:6px}
+.pager button{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--fg);cursor:pointer}
+.pager button:hover{background:var(--surface-2)}
+
+.event{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);min-height:64px}
+.date{width:56px;flex:none;text-align:center;border-radius:10px;overflow:hidden;border:1px solid var(--border)}
+.date i{display:block;font:600 .7rem var(--head);font-style:normal;letter-spacing:.06em;background:var(--primary);color:var(--on-primary);padding:3px 0}
+.date b{display:block;font:700 1.35rem var(--head);padding:4px 0;background:var(--surface-2)}
+.event small{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+.event strong{display:block;font-weight:600;line-height:1.35}
+.event .btn{margin-left:auto;min-height:40px;padding:0 14px;font-size:.85rem}
+
+/* teaser carousel */
+.carousel{position:relative}
+.track{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 16px;scrollbar-width:thin}
+.slide{flex:0 0 min(420px,86%);scroll-snap-align:start;border-radius:var(--r);overflow:hidden;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow)}
+.slide .thumb{aspect-ratio:16/10;background:linear-gradient(145deg,#0B3C74,#1E7BD6 60%,#0E9AB8);color:#fff;padding:22px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.slide .thumb h3{font-size:1.4rem}
+.slide .thumb span{font-size:.85rem;opacity:.9;margin-top:6px}
+.slide .thumb .badge{position:absolute;top:16px;left:16px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:4px 10px;border-radius:999px;font:600 .72rem var(--head);letter-spacing:.05em;text-transform:uppercase}
+.slide .meta{padding:14px 18px;display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem}
+.car-ctl{display:flex;gap:8px}
+
+/* recordings */
+.video-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:24px}
+.player{border-radius:var(--r);overflow:hidden;background:#0A1C36;color:#fff;position:relative;aspect-ratio:16/9;display:grid;place-items:center;box-shadow:var(--shadow);text-decoration:none}
+.player .play{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.95);color:#084a8c;display:grid;place-items:center;transition:transform .2s}
+.player:hover .play{transform:scale(1.08)}
+.player .cap{position:absolute;left:0;right:0;bottom:0;padding:18px 20px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.player .cap b{font:600 1.1rem var(--head);display:block}
+.player .cap span{font-size:.9rem;opacity:.9}
+.player::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 75% 30%,rgba(30,123,214,.6),transparent 55%)}
+.player .play,.player .cap{position:relative}
+.player .cap{position:absolute}
+.vlist{display:grid;gap:12px;align-content:start}
+.vrow{display:flex;gap:12px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);text-decoration:none;min-height:72px;transition:background .2s}
+.vrow:hover{background:var(--surface-2)}
+.vrow .vt{width:108px;aspect-ratio:16/9;border-radius:8px;background:linear-gradient(145deg,#0B3C74,#0E9AB8);display:grid;place-items:center;color:#fff;flex:none}
+.vrow strong{display:block;font-weight:600;line-height:1.3}
+.vrow small{color:var(--muted)}
+
+footer{margin:64px 0 32px;padding-top:24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:var(--muted);font-size:.9rem}
+
+/* entrance motion */
+.reveal{opacity:0;transform:translateY(14px);animation:rise .5s ease-out forwards}
+.reveal:nth-child(2){animation-delay:.08s}.reveal:nth-child(3){animation-delay:.16s}
+@keyframes rise{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .reveal{opacity:1;transform:none}
+}
+
+/* responsive */
+@media (max-width:960px){
+  nav{display:none}
+  .two-col,.video-grid{grid-template-columns:1fr}
+  .hero{padding:40px 24px}
+}
+@media (max-width:640px){
+  .grid-2{grid-template-columns:1fr}
+  .search{display:none}
+  .event{flex-wrap:wrap}
+  .event .btn{margin-left:70px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#"><span class="logo" aria-hidden="true">IXS</span>IXS NET</a>
+    <nav aria-label="Primary">
+      <a href="#" aria-current="page">AI Hub</a>
+      <a href="#agents">Agent Central</a>
+      <a href="#learn">Learn</a>
+      <a href="#recordings">Recordings</a>
+    </nav>
+    <div class="spacer"></div>
+    <label class="search">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" placeholder="Search prompts, sessions, agents" aria-label="Search the AI Hub">
+    </label>
+    <button class="icon-btn" id="theme" aria-label="Toggle light and dark theme">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <!-- HERO -->
+  <div class="hero reveal">
+    <span class="eyebrow">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+      AI at IXS Coatings
+    </span>
+    <h1>The IXS AI Information Hub</h1>
+    <p>Accelerate your productivity. Find agents, learn Copilot, and catch up on what the AI team is shipping.</p>
+    <div class="hero-cta">
+      <a class="btn btn-light" href="#agents">Explore agents
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-ghost" href="#learn">See the Lunch &amp; Learn schedule</a>
+    </div>
+    <div class="stats" aria-label="Hub highlights">
+      <div class="stat"><b>11</b><span>Session teasers</span></div>
+      <div class="stat"><b>3</b><span>Recorded sessions</span></div>
+      <div class="stat"><b>Weekly</b><span>Lunch &amp; Learn</span></div>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <section id="agents" aria-labelledby="feat-h">
+    <div class="sec-head"><div><h2 id="feat-h">Start here</h2><p>Two places most people go first.</p></div></div>
+    <div class="grid-2">
+      <article class="feature agents reveal">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><rect x="14" y="20" width="36" height="28" rx="8"/><path d="M32 20v-8M26 12h12M24 33h.01M40 33h.01M26 41h12"/></svg>
+        </div>
+        <div class="body">
+          <span class="tag">Innovate · Automate · Boost</span>
+          <h3>AI Agent Central</h3>
+          <p>A centralized hub showcasing every AI agent created by our team. Find agents, learn what they do, and start using them to automate tasks, solve problems, and boost productivity.</p>
+          <a class="btn btn-primary" href="#">Explore agents
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </article>
+      <article class="feature news reveal">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><path d="M12 14h32v36H16a4 4 0 0 1-4-4z"/><path d="M44 24h8v22a4 4 0 0 1-4 4M20 24h16M20 32h16M20 40h10"/></svg>
+        </div>
+        <div class="body">
+          <span class="tag">IXS Communications</span>
+          <h3>AI Newsletter</h3>
+          <p>IXS Coatings launched Copilot company-wide on November 1st, a major step in our commitment to innovation and growth. See how teams are putting it to work in their daily workflows.</p>
+          <a class="btn btn-primary" href="#">Read more
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- FEEDBACK -->
+  <section aria-labelledby="fb-h">
+    <div class="feedback">
+      <div>
+        <h2 id="fb-h">Help us improve</h2>
+        <p>Leave your suggestions and feedback using the survey. It takes about two minutes.</p>
+      </div>
+      <a class="btn btn-primary" href="#">Submit survey
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.8A8 8 0 1 1 21 12z"/></svg></a>
+    </div>
+  </section>
+
+  <!-- EXPLORE + SCHEDULE -->
+  <section id="learn" aria-labelledby="exp-h">
+    <div class="two-col">
+      <div class="panel">
+        <h2 id="exp-h" style="font-size:1.4rem">Explore</h2>
+        <div class="tabs" role="tablist" aria-label="Filter by app">
+          <button class="tab" role="tab" aria-selected="true">Copilot</button>
+          <button class="tab" role="tab" aria-selected="false">Excel</button>
+          <button class="tab" role="tab" aria-selected="false">Outlook</button>
+          <button class="tab" role="tab" aria-selected="false">PowerPoint</button>
+          <button class="tab" role="tab" aria-selected="false">Teams</button>
+          <button class="tab" role="tab" aria-selected="false">Word</button>
+        </div>
+        <ul class="list">
+          <li><a class="item" href="#"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg></span><span><small>Copilot</small><strong>How to Use Copilot Prompts Effectively</strong></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+          <li><a class="item" href="#"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg></span><span><small>Copilot</small><strong>Top 10 Things to Try First with Copilot</strong></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+          <li><a class="item" href="#"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg></span><span><small>Copilot</small><strong>Add Content to Copilot Chat Prompts</strong></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+          <li><a class="item" href="#"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg></span><span><small>Copilot</small><strong>Catch Up on Things Quickly Using Copilot Chat</strong></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+          <li><a class="item" href="#"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg></span><span><small>Copilot</small><strong>Get Started with Copilot Chat</strong></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+        </ul>
+        <div class="pager"><span>Page 1 of 2</span>
+          <div><button aria-label="Previous page">&lsaquo;</button><button aria-label="Next page">&rsaquo;</button></div></div>
+      </div>
+
+      <div class="panel">
+        <h2 style="font-size:1.4rem">Lunch &amp; Learn schedule</h2>
+        <p style="color:var(--muted);margin:4px 0 16px">Noon, live on Teams. Recordings follow.</p>
+        <ul class="list">
+          <li class="event"><span class="date"><i>JAN</i><b>30</b></span><span><small>Lunch &amp; Learn</small><strong>Copilot Prompting</strong></span></li>
+          <li class="event"><span class="date"><i>FEB</i><b>06</b></span><span><small>Lunch &amp; Learn</small><strong>Viva Learning and other ways to learn Copilot and AI</strong></span></li>
+          <li class="event"><span class="date"><i>FEB</i><b>13</b></span><span><small>Lunch &amp; Learn</small><strong>Copilot and Microsoft Word</strong></span></li>
+          <li class="event"><span class="date"><i>FEB</i><b>20</b></span><span><small>Lunch &amp; Learn</small><strong>Copilot and Microsoft PowerPoint</strong></span></li>
+          <li class="event"><span class="date"><i>FEB</i><b>27</b></span><span><small>Lunch &amp; Learn</small><strong>Copilot and Microsoft Outlook</strong></span></li>
+          <li class="event"><span class="date"><i>MAR</i><b>06</b></span><span><small>Lunch &amp; Learn</small><strong>Copilot and Microsoft Excel</strong></span></li>
+          <li class="event"><span class="date"><i>MAR</i><b>13</b></span><span><small>Lunch &amp; Learn</small><strong>Copilot and Microsoft Teams</strong></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEASERS -->
+  <section aria-labelledby="teaser-h">
+    <div class="sec-head">
+      <div><h2 id="teaser-h">Lunch &amp; Learn teasers</h2><p>Quick previews of what each session covers.</p></div>
+      <div class="car-ctl">
+        <button class="icon-btn" id="prev" aria-label="Previous teaser"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <button class="icon-btn" id="next" aria-label="Next teaser"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      </div>
+    </div>
+    <div class="carousel">
+      <div class="track" id="track" tabindex="0" aria-label="Teaser gallery, scrollable">
+        <article class="slide"><div class="thumb"><span class="badge">Apr 17 · 12 pm</span><h3>Save 30 Minutes with Copilot</h3><span>Email efficiency, meeting prep, task management, file search. Live demos, no theory.</span></div><div class="meta"><span>Lunch &amp; Learn</span><span>1 of 11</span></div></article>
+        <article class="slide"><div class="thumb"><span class="badge">Session</span><h3>Copilot Hidden Gems</h3><span>Prompt gallery, prompt coach, smart auto-accept.</span></div><div class="meta"><span>Lunch &amp; Learn</span><span>2 of 11</span></div></article>
+        <article class="slide"><div class="thumb"><span class="badge">Session</span><h3>AI at IXS: Notebooks and Tech Assist</h3><span>How teams here use Copilot every day.</span></div><div class="meta"><span>Lunch &amp; Learn</span><span>3 of 11</span></div></article>
+        <article class="slide"><div class="thumb"><span class="badge">Session</span><h3>Understanding Copilot</h3><span>AI foundations, architecture, and responsible use.</span></div><div class="meta"><span>Lunch &amp; Learn</span><span>4 of 11</span></div></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECORDINGS -->
+  <section id="recordings" aria-labelledby="rec-h">
+    <div class="sec-head">
+      <div><h2 id="rec-h">Watch recordings</h2><p>Missed a session? Catch up on demand.</p></div>
+      <a class="link" href="#">See all
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+    <div class="video-grid">
+      <a class="player" href="#" aria-label="Play: L&amp;L Copilot Hidden Gems">
+        <span class="play"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;width:28px;height:28px"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="cap"><b>L&amp;L: Copilot Hidden Gems</b><span>Learn. Share. Collaborate.</span></span>
+      </a>
+      <div class="vlist">
+        <a class="vrow" href="#"><span class="vt"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><strong>L&amp;L Copilot Hidden Gems</strong><small>Recording</small></span></a>
+        <a class="vrow" href="#"><span class="vt"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><strong>L&amp;L AI at IXS</strong><small>Notebooks and Tech Assist</small></span></a>
+        <a class="vrow" href="#"><span class="vt"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><strong>L&amp;L Understanding Copilot</strong><small>AI foundations and responsible use</small></span></a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>IXS NET · AI &amp; Innovations</span>
+    <span>Concept mockup. Content taken from the current page.</span>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement,btn=document.getElementById('theme');
+  try{var t=localStorage.getItem('ixs-theme');if(t)root.setAttribute('data-theme',t)}catch(e){}
+  btn.addEventListener('click',function(){
+    var dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme:dark)').matches);
+    var n=dark?'light':'dark';root.setAttribute('data-theme',n);
+    try{localStorage.setItem('ixs-theme',n)}catch(e){}
+  });
+  var track=document.getElementById('track');
+  function step(d){track.scrollBy({left:d*(track.firstElementChild.offsetWidth+20),behavior:'smooth'})}
+  document.getElementById('prev').onclick=function(){step(-1)};
+  document.getElementById('next').onclick=function(){step(1)};
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click',function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.setAttribute('aria-selected',x===t)});
+    });
+  });
+})();
+</script>
+</body>
+</html>

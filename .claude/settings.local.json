@@ -1,4 +1,21 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(npx gsd-core *)",
+      "Read(.planning/*)",
+      "Edit(.planning/*)",
+      "Read(STATE.md)",
+      "Edit(STATE.md)",
+      "Bash(powershell -File C:\\Users\\awashington\\.claude\\agents\\valuelens-purview-collector.ps1*)",
+      "Bash(powershell -File C:\\Users\\awashington\\.claude\\agents\\valuelens-entra-collector.ps1*)",
+      "Bash(python C:\\Users\\awashington\\.claude\\agents\\valuelens-agent365-collector.py*)",
+      "Bash(python C:\\Users\\awashington\\.claude\\agents\\valuelens-copilot-metrics-collector.py*)",
+      "Agent(valuelens-purview-collector)",
+      "Agent(valuelens-entra-collector)",
+      "Agent(valuelens-agent365-collector)",
+      "Agent(valuelens-copilot-metrics-collector)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -191,13 +208,15 @@
   "worktree": {
     "baseRef": "head"
   },
-  "permissions": {
-    "allow": [
-      "Bash(npx gsd-core *)",
-      "Read(.planning/*)",
-      "Edit(.planning/*)",
-      "Read(STATE.md)",
-      "Edit(STATE.md)"
-    ]
+  "extraKnownMarketplaces": {
+    "citadel-local": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/SethGammon/Citadel.git"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "citadel@citadel-local": true
   }
 }

@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Champion Use Cases</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#14181f; --muted:#5b6472; --line:#e2e6ec;
+  --skill:#2563eb; --connector:#0d9488; --app:#d97706; --ai:#7c3aed;
+  --plaus:#15803d; --pot:#b45309; --warn:#b91c1c;
+  --chip:#eef1f5; --shadow:0 1px 2px rgba(20,24,31,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1318; --panel:#171c23; --ink:#e8ecf2; --muted:#98a2b3; --line:#27303b;
+    --skill:#6ea0ff; --connector:#3fd0c0; --app:#f5a53b; --ai:#b79bff;
+    --plaus:#4ade80; --pot:#fbbf24; --warn:#f87171;
+    --chip:#202732; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1318; --panel:#171c23; --ink:#e8ecf2; --muted:#98a2b3; --line:#27303b;
+  --skill:#6ea0ff; --connector:#3fd0c0; --app:#f5a53b; --ai:#b79bff;
+  --plaus:#4ade80; --pot:#fbbf24; --warn:#f87171;
+  --chip:#202732; --shadow:none;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 56px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 20px;max-width:80ch}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.kpi .n{font-size:30px;font-weight:700;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:13px}
+.two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-bottom:14px}
+.defs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-bottom:14px}
+.def{border-left:4px solid var(--line);padding:6px 10px;font-size:13px;color:var(--muted)}
+.def b{color:var(--ink)}
+.def.skill{border-color:var(--skill)}.def.connector{border-color:var(--connector)}
+.def.app{border-color:var(--app)}.def.ai{border-color:var(--ai)}
+.def.plaus{border-color:var(--plaus)}.def.pot{border-color:var(--pot)}
+.bar-row{display:grid;grid-template-columns:130px 1fr 34px;gap:8px;align-items:center;margin:7px 0;font-size:13px;cursor:pointer}
+.bar-row:hover .lab{text-decoration:underline}
+.track{display:flex;height:16px;background:var(--chip);border-radius:6px;overflow:hidden}
+.seg-p{background:var(--plaus)}.seg-q{background:var(--pot)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.seg button,.chips button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--ink);padding:7px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select,input[type=search]{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)}
+input[type=search]{min-width:220px}
+.count{color:var(--muted);font-size:13px;margin-left:auto}
+.cards{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
+.card h3{font-size:15px;margin:0;line-height:1.3}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pill{font-size:11px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;border:1px solid}
+.pill.P{color:var(--plaus);border-color:var(--plaus)}
+.pill.Q{color:var(--pot);border-color:var(--pot);border-style:dashed}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;color:#fff}
+.tag.Skill{background:var(--skill)}.tag.Connector{background:var(--connector)}
+.tag.App{background:var(--app)}.tag.AI{background:var(--ai)}
+:root:not([data-theme="light"]) .tag{color:#0b0f14}
+.who{font-size:12.5px;color:var(--muted)}
+.val{font-size:13.5px}
+.nx{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:7px}
+.nx b{color:var(--ink)}
+.risk{font-size:12px}
+.risk.hi{color:var(--warn);font-weight:600}
+.cols{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:22px}
+ul.tight{margin:0;padding-left:18px;font-size:13.5px}
+ul.tight li{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px}
+.foot{color:var(--muted);font-size:12.5px;margin-top:22px}
+.theme{position:absolute;right:16px;top:16px;font-size:12px}
+.theme button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}
+@media (max-width:520px){.bar-row{grid-template-columns:100px 1fr 30px}.count{margin-left:0;width:100%}input[type=search]{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="theme"><button id="themeBtn" type="button">Theme</button></div>
+<div class="wrap">
+  <h1>AI Champion Use Cases</h1>
+  <p class="sub">Pulled from 16 Discovery Session records (Sep 14 to 25, 2026) in the AI Champions Program folder. Each use case is sorted by whether it works today or is still an opportunity, and by what it takes to build: a skill, a connector, an app, or a bigger AI play. The sort is my judgment from the session notes, not a champion's own rating.</p>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <div class="defs">
+    <div class="def plaus"><b>Plausible.</b> Working today, or doable now with Copilot or Claude as they stand. Evidence came out of the session.</div>
+    <div class="def pot"><b>Potential.</b> Real pain point, real upside. Needs a build, a data connection, a license, or more discovery first.</div>
+    <div class="def skill"><b>Skill.</b> Reusable prompt, Claude Project, or Copilot instructions. No code.</div>
+    <div class="def connector"><b>Connector.</b> Needs a live link to a system: Epicor, NetSuite, Snowflake, SharePoint, Outlook, Smartsheet, Search Console.</div>
+    <div class="def app"><b>App.</b> A built tool or automation: macro, Power Automate flow, site, dashboard, portal.</div>
+    <div class="def ai"><b>AI opportunity.</b> Agent or analytics play bigger than a prompt. Needs design and a validation plan.</div>
+  </div>
+
+  <div class="grid two">
+    <div class="panel">
+      <h2>By type <span style="font-weight:400;color:var(--muted);font-size:12px">(a use case can carry more than one)</span></h2>
+      <div class="legend"><span><i class="dot seg-p"></i>Plausible</span><span><i class="dot seg-q"></i>Potential</span></div>
+      <div id="typeBars"></div>
+    </div>
+    <div class="panel">
+      <h2>By department</h2>
+      <div class="legend"><span><i class="dot seg-p"></i>Plausible</span><span><i class="dot seg-q"></i>Potential</span></div>
+      <div id="deptBars"></div>
+    </div>
+  </div>
+
+  <div class="grid two">
+    <div class="panel">
+      <h2>Measured wins (self-reported, not audited)</h2>
+      <table id="wins"></table>
+    </div>
+    <div class="panel">
+      <h2>Biggest sized opportunities (not built yet)</h2>
+      <table id="sized"></table>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="seg" id="statusSeg" role="group" aria-label="Status">
+      <button type="button" data-v="all" aria-pressed="true">All</button>
+      <button type="button" data-v="P" aria-pressed="false">Plausible</button>
+      <button type="button" data-v="Q" aria-pressed="false">Potential</button>
+    </div>
+    <div class="chips" id="typeChips" role="group" aria-label="Type"></div>
+    <select id="deptSel" aria-label="Department"></select>
+    <input type="search" id="q" placeholder="Search use case, person, tool" aria-label="Search">
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="grid cards" id="cards"></div>
+
+  <div class="grid cols">
+    <div class="panel">
+      <h2>Where AI went wrong (copy these into training)</h2>
+      <ul class="tight">
+        <li><b>Darcy, load study.</b> Pattern held at the start and end of the data, broke in the middle. He spot-checked the ends, sent it, then resent a corrected version. Check the middle rows.</li>
+        <li><b>Nate, Ford kit docs.</b> Copilot added hub and dust cap steps that were out of scope. He caught them and regenerated.</li>
+        <li><b>Theo, year-zero analysis.</b> Claude dropped a lease-exit expense because it read the category as capital spend.</li>
+        <li><b>Silvestre, compliance.</b> Wrong import restrictions now and then; tracker progress logic did not tie together.</li>
+        <li><b>Jason, FedEx macro.</b> First VBA pass failed. 2 to 3 hours of debugging before he trusted it.</li>
+        <li><b>Brandon, job evals.</b> Over-weights job titles, misreads direct vs indirect reports.</li>
+        <li><b>Matt, strategy.</b> Misses business meaning: revenue vs profit, franchise vs corporate.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Governance flags for Cybersecurity (Talena)</h2>
+      <ul class="tight">
+        <li><b>HR job evaluation rated Medium by the champion.</b> Program policy treats HR as High by default. Confirm the tier.</li>
+        <li><b>Unapproved tools named.</b> Sean's session cites ChatGPT next to Claude. Ben cites Adobe AI for PDFs and says its approval is unclear. Approved list is Copilot and Claude Enterprise only.</li>
+        <li><b>Data classification missing</b> on most workflows. Most records say "not specified."</li>
+        <li><b>Safety-critical output.</b> Nate's Ford suspension package is High risk and relies on one reviewer.</li>
+        <li><b>Customs and compliance.</b> Silvestre sends Copilot-assisted import findings to Stellantis. Validation is his own review.</li>
+        <li><b>Agent permissions.</b> Sean flagged what access agents get as an open question.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Blockers that route to the AI team</h2>
+      <ul class="tight">
+        <li><b>Maintenance.</b> Dave has zero usage. Premium license gates a 10 to 14 hour/week target.</li>
+        <li><b>Supply Chain.</b> Jason holds only Copilot and asked about Claude. Wrong sign-off form was sent on the call.</li>
+        <li><b>Finance.</b> Theo needs a 1:1 on Claude Projects and a brainstorm on the Board deck.</li>
+        <li><b>Prompt standardization.</b> Ben, Sean, and Darren each describe inconsistent output across users and no shared library.</li>
+        <li><b>Usage reporting.</b> Matt is waiting on per-user adoption data. Also wants Lunch and Learn invites 2+ weeks out.</li>
+        <li><b>Prompting skill gap.</b> Brent is strong on text, unsure on big spreadsheets. Training, not tooling.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="foot">Source: AI_Champion_Discovery_Session records, AIProject site, AI Champions Program / AI Champion Discovery Sessions. Time savings are the champions' own estimates. Risk tiers are as stated in the session unless the record marks them as a PM assessment.</p>
+</div>
+
+<script>
+const DATA = [
+// ---------- PLAUSIBLE ----------
+{n:"Marketing content & script drafting",w:"Brent Ferguson",d:"Aftermarket",bu:"GFX",s:"P",t:["Skill"],tool:"Copilot",v:"About 70% less effort on one content process. Moved from creator to editor.",r:"Low-Med",x:"Turn his prompt pattern into a shared template. AI vehicle visuals still need scrutiny."},
+{n:"Mailbox search, summary & reply context",w:"Darcy Joudrey, Ben Dollar",d:"Cross-department",bu:"GFX",s:"P",t:["Skill","Connector"],tool:"Copilot in Outlook",v:"Found a four-year-old quote in seconds. Ben works an 8,000 to 9,000 email inbox this way.",r:"Medium",x:"Add to the approved prompt library. Check customer data handling."},
+{n:"Email drafting & tone cleanup",w:"Brent Ferguson, Jason Chen, Andrew Allison, Ben Dollar",d:"Cross-department",bu:"GFX",s:"P",t:["Skill"],tool:"Copilot",v:"Faster first drafts. Everyone reviews before sending.",r:"Medium",x:"Standard tone prompts. Keep a human on send."},
+{n:"Excel formulas, pivots & defect charts",w:"Lenar Markous",d:"Quality",bu:"GFX",s:"P",t:["Skill"],tool:"AI / Copilot in Excel",v:"Much faster pivot charts, formulas, and defect analysis.",r:"Not rated",x:"Capture the actual prompts. No hours baseline yet."},
+{n:"Customs, HS-code & import-restriction analysis",w:"Silvestre Lopez",d:"Mexico",bu:"GFX",s:"P",t:["Skill"],tool:"Copilot",v:"100 to 200 part numbers: 2 to 3 days of line-by-line review down to minutes for a first pass.",r:"Med-High",x:"Wrap the prompt with a validation checklist. Compliance review stays human."},
+{n:"Regulatory document review & customer summaries",w:"Silvestre Lopez",d:"Mexico",bu:"GFX",s:"P",t:["Skill"],tool:"Copilot",v:"30 to 60 page document: a full day down to about 5 minutes for the first pass.",r:"Med-High",x:"Output is too technical for customers. He rewrites by hand. Build a summary template."},
+{n:"Customer vendor-code tracker (Stellantis)",w:"Silvestre Lopez",d:"Mexico",bu:"GFX",s:"P",t:["App"],tool:"Copilot",v:"Tracker with owners, milestones, due dates, progress bar built fast.",r:"Low-Med",x:"Progress logic needed fixing. Reuse as a tracker template."},
+{n:"Job evaluation & compensation analysis",w:"Brandon Schachowskoy",d:"HR",bu:"GFX",s:"P",t:["Skill"],tool:"Claude",v:"Slightly faster, more consistent, less biased. 30 to 40 past evaluations plus Mercer method as reference.",r:"Medium (policy default for HR is High)",x:"Confirm risk tier with Governance. Set a KPI. Share his challenge prompts."},
+{n:"Engineering documentation from customer spec",w:"Nate Shopbell",d:"Engineering",bu:"GFX",s:"P",t:["Skill","AI"],tool:"Copilot Chat",v:"Control plan, tooling matrix, PFMEA: a week or more down to about 20 minutes.",r:"High (safety-critical)",x:"Have Nate demo his prompting and review method to other champions."},
+{n:"Business case & executive comms drafting",w:"Theo Kyprianides, Nate Shopbell, Ben Dollar",d:"Cross-department",bu:"GFX",s:"P",t:["Skill"],tool:"Claude / Copilot",v:"Business cases and exec emails drafted quickly, then edited.",r:"Medium-High",x:"Standard prompt and guardrails. Ben flags inconsistent output across users."},
+{n:"Financial workbook build & variance analysis",w:"Theo Kyprianides",d:"Finance",bu:"GFX",s:"P",t:["Skill"],tool:"Claude",v:"20 to 30 tab workbook: about 1.5 days down to 1 hour 45 min. Some tasks hours down to 7 min.",r:"High",x:"Missed a lease-exit expense once. Keep the 'explain your math' step."},
+{n:"AI-assisted automation builds (Power Automate, scripts, dashboards, CSV/Excel)",w:"Sean O'Connor",d:"Process Engineering",bu:"GFX",s:"P",t:["App"],tool:"Claude, ChatGPT referenced",v:"'Pretty good success' automating tedious workflows. Validated against history first.",r:"Medium",x:"Standardize outputs. One cycle-time study produced eight formats."},
+{n:"Material planning demand analysis",w:"Sean O'Connor",d:"Process Engineering",bu:"GFX",s:"P",t:["App"],tool:"LLM (not named)",v:"Planner's Monday email-and-attachment crunch automated. Checked against weeks of history.",r:"Medium",x:"Document as a Champion case study."},
+{n:"Simulation & 3D tooling (Docker, OpenFOAM, Blender via MCP, TypeScript)",w:"Sean O'Connor",d:"Process Engineering",bu:"GFX",s:"P",t:["Connector","App"],tool:"Claude",v:"Faster prototyping. Claude rewrote his TypeScript app better than the original.",r:"Med-High",x:"Log the Blender MCP setup as a reusable pattern."},
+{n:"FedEx freight invoice allocation tool",w:"Jason Chen",d:"Supply Chain",bu:"GFX",s:"P",t:["App"],tool:"Copilot (VBA)",v:"About 2 hours/week of AP line checks down to about 5 minutes. Freed one AP person.",r:"Medium",x:"Re-validate if FedEx changes its export or a new plant is added."},
+{n:"OKR alignment, risk profile & tactical playbook",w:"Matt Walther",d:"LINE-X",bu:"LINE-X",s:"P",t:["Skill"],tool:"AI (not named)",v:"Challenges assumptions, finds risks, adds stage gates.",r:"Not rated",x:"Context errors on business terms. Log a starter prompt."},
+{n:"Daily prioritization assistant",w:"Matt Walther",d:"LINE-X",bu:"LINE-X",s:"P",t:["Skill","Connector"],tool:"AI (not named)",v:"Ranked daily focus list from meetings and last week's work.",r:"Low",x:"Candidate for a scheduled task on the M365 connector."},
+{n:"Project intake & evaluation",w:"Matt Walther",d:"LINE-X",bu:"LINE-X",s:"P",t:["AI"],tool:"Internal AI with architecture knowledge",v:"Scores projects on value, feasibility, and risk against business goals.",r:"Not rated",x:"Only Matt's review is documented. Define reviewers."},
+{n:"Dashboard concepting for Tableau",w:"Thomas Drawbaugh",d:"IT",bu:"GFX",s:"P",t:["Skill","Connector"],tool:"Claude + Chrome extension",v:"Faster concepting. Sales requirements aligned before build.",r:"Low-Med",x:"Data accuracy stays with data engineering."},
+{n:"Executive summaries & presentation build/refine",w:"Sarah Goulet, Ben Dollar",d:"PMO",bu:"GFX",s:"P",t:["Skill"],tool:"Copilot to gather, Claude to refine",v:"Higher quality exec decks and faster prep.",r:"Not rated",x:"Claude lacks enterprise context alone. Document the Copilot-to-Claude handoff."},
+{n:"Reports, agendas & reusable knowledge repository",w:"Andrew Allison",d:"PMO",bu:"GFX",s:"P",t:["Skill"],tool:"Copilot",v:"Faster reports and agendas. Personalization settings cut assumptions and filler.",r:"High (exec-facing)",x:"Keeping the source pool current is the weak spot."},
+{n:"Meeting notes, prep & action items",w:"Andrew Allison, Thomas Drawbaugh",d:"PMO",bu:"GFX",s:"P",t:["Skill"],tool:"Copilot",v:"Less manual note-taking, better capture of technical discussion.",r:"Low-High",x:"Cannot pull transcripts when not the meeting organizer."},
+{n:"Market research & competitor benchmarking",w:"Brent Ferguson, Ben Dollar",d:"Cross-department",bu:"GFX",s:"P",t:["Skill"],tool:"Copilot",v:"One summary replaces reading many articles and sites.",r:"Medium",x:"Rule: chase anything that does not sound right."},
+{n:"Contract, RFQ & scanned PDF review",w:"Ben Dollar",d:"Business Dev",bu:"GFX",s:"P",t:["Skill"],tool:"Copilot, Adobe AI",v:"Confirms key dates and assumptions faster. He still reads the document.",r:"High",x:"Adobe AI approval is unclear. Get a ruling."},
+{n:"Regression & large-dataset analysis",w:"Ben Dollar",d:"Business Dev",bu:"GFX",s:"P",t:["Skill"],tool:"AI (not named)",v:"Regression and logistic models built much faster.",r:"High",x:"Capture the prompts and the check method."},
+{n:"Website migration & build (WordPress to Cloudflare static)",w:"Darren Hull",d:"Sales & Marketing",bu:"Ultimate Linings",s:"P",t:["App"],tool:"Claude",v:"Website work cut from 2 to 3 weeks to about 1 week.",r:"Medium",x:"Test forms, email, Salesforce, accessibility, and SEO before publish."},
+{n:"SEO article drafting & review",w:"Darren Hull",d:"Sales & Marketing",bu:"Ultimate Linings",s:"P",t:["Skill"],tool:"Claude",v:"Less outsourced writing. Better product accuracy.",r:"Medium",x:"Technical claims go to Chris Mellin. Lab results go to the lab."},
+{n:"Scheduled SEO/GEO audit",w:"Darren Hull",d:"Sales & Marketing",bu:"Ultimate Linings",s:"P",t:["Connector","Skill"],tool:"Claude scheduled task",v:"Replaces a manual Monday audit from Search Console and Analytics.",r:"Low-Med",x:"First output still under review. Track whether advice moves the numbers."},
+{n:"Professor Polly lead-gen chatbot",w:"Darren Hull",d:"Sales & Marketing",bu:"Ultimate Linings",s:"P",t:["App"],tool:"Website chatbot",v:"Live and generating leads. Candidate internal case study.",r:"Medium",x:"Document platform, escalation path, and response review."},
+// ---------- POTENTIAL ----------
+{n:"Aftermarket annual price maintenance",w:"Brent Ferguson",d:"Aftermarket",bu:"GFX",s:"Q",t:["AI","Connector"],tool:"Not selected",v:"About 1,000 finished-good configurations and thousands of parts repriced each year by hand.",r:"High",x:"Find where pricing data lives. Design the check before any AI run."},
+{n:"Aftermarket Epicor extract & KPI consolidation",w:"Brent Ferguson",d:"Aftermarket",bu:"GFX",s:"Q",t:["Connector","App"],tool:"Not selected",v:"Epicor extracts, KPIs from several places, spreadsheet rollups.",r:"Medium",x:"Epicor is not end-to-end for this team. Map the data path first."},
+{n:"Large-spreadsheet analysis (50 columns, 2,000+ rows)",w:"Brent Ferguson",d:"Aftermarket",bu:"GFX",s:"Q",t:["Skill"],tool:"Copilot / Claude",v:"Confidence gap, not a tool gap.",r:"Medium",x:"Prompting training on telling AI which columns and rows to use."},
+{n:"Epicor scrap report export & cost comparison",w:"Lenar Markous",d:"Quality",bu:"GFX",s:"Q",t:["Connector","App"],tool:"Copilot in Excel discussed",v:"Manual export, filter, and cost math that invites formula errors.",r:"Not rated",x:"Highest-value Quality target. Human check stays."},
+{n:"Repair verification enforcement",w:"Lenar Markous",d:"Quality",bu:"GFX",s:"Q",t:["App"],tool:"None yet",v:"Quality waits on repair techs who skip tablet confirmation.",r:"Not rated",x:"Looks like a workflow or system control problem. A reminder flow may beat AI. More discovery."},
+{n:"Commitment & action-item tracking",w:"Darcy Joudrey",d:"Engineering",bu:"GFX",s:"Q",t:["AI","Connector"],tool:"Copilot / M365",v:"Capture promises from email and meetings and remind him.",r:"Medium",x:"Test with Copilot agent features and the M365 connector."},
+{n:"Program timeline & APQP drafting",w:"Darcy Joudrey",d:"Engineering",bu:"GFX",s:"Q",t:["AI","Skill"],tool:"Not selected",v:"Every launch differs. Timelines and APQP are the dreaded work.",r:"Medium",x:"Start with template drafting. He wants AI on menial parts only."},
+{n:"Benefits reconciliation, audits & reporting",w:"Brandon Schachowskoy",d:"HR",bu:"GFX",s:"Q",t:["Connector","AI"],tool:"Not selected",v:"Large data sets compared across systems.",r:"High (HR)",x:"Name the systems. Classify the data."},
+{n:"Automated job-evaluation intake",w:"Brandon Schachowskoy",d:"HR",bu:"GFX",s:"Q",t:["App"],tool:"Claude",v:"AI evaluates, Compensation reviews before any decision.",r:"High (HR)",x:"Governance review first. Time to build is his blocker."},
+{n:"EOS report consolidation & spreadsheet population",w:"Dave Smith, Rodney VanDyke",d:"Maintenance",bu:"GFX",s:"Q",t:["Connector","App"],tool:"Copilot Premium",v:"10 to 14 hours/week reading US and Canada EOS reports and keying downtime.",r:"Medium",x:"Blocked on premium license. Reports arrive as Excel, Smartsheet, dashboards."},
+{n:"Downtime, gun-change & cross-plant trend analysis",w:"Dave Smith, Rodney VanDyke",d:"Maintenance",bu:"GFX",s:"Q",t:["AI"],tool:"Copilot Premium",v:"Trends by booth and plant to target vendor and plant follow-up.",r:"Medium",x:"Same license blocker. Report formats vary by plant."},
+{n:"Training record consolidation & tracking",w:"Dominic Martin, Sujeevan Pulenthiran",d:"Health & Safety",bu:"GFX",s:"Q",t:["Skill","App"],tool:"Copilot",v:"4.5 hours of training plus 2.5 hours of tracking each cycle.",r:"Medium",x:"Top-ranked H&S target. Watch hidden tabs and duplicate records."},
+{n:"Multi-tab spreadsheet audit",w:"Sujeevan Pulenthiran",d:"Health & Safety",bu:"GFX",s:"Q",t:["Skill"],tool:"Copilot in Excel",v:"Large multi-tab sheet filled by hand.",r:"Medium",x:"Findings must link to the exact tab and row."},
+{n:"Validation checklist & case consistency checker",w:"Dominic Martin, Sujeevan Pulenthiran",d:"Health & Safety",bu:"GFX",s:"Q",t:["AI","Skill"],tool:"Copilot agent",v:"Validation happens on nearly every case.",r:"High",x:"Cite sources for every finding. Case owner reviews."},
+{n:"Handbook & regulation verification",w:"Dominic Martin, Sujeevan Pulenthiran",d:"Health & Safety",bu:"GFX",s:"Q",t:["Connector","Skill"],tool:"Copilot Chat on SharePoint",v:"Compare cases to handbooks and law without manual searching.",r:"High",x:"Version control on handbooks. Cite the exact section."},
+{n:"Incident report drafting from investigation notes",w:"Dominic Martin, Sujeevan Pulenthiran",d:"Health & Safety",bu:"GFX",s:"Q",t:["Skill"],tool:"Copilot",v:"Turns witness statements and notes into a formal report.",r:"High",x:"AI must not assume cause. Manager signs."},
+{n:"Tribal knowledge capture",w:"Dominic Martin, Sujeevan Pulenthiran",d:"Health & Safety",bu:"GFX",s:"Q",t:["Skill"],tool:"Copilot Notebook",v:"Expert interviews become procedures, FAQs, and lessons learned.",r:"Medium",x:"Senior expert confirms every output."},
+{n:"Board of Directors deck automation",w:"Theo Kyprianides",d:"Finance",bu:"GFX",s:"Q",t:["App","Connector"],tool:"Claude",v:"50 to 75 pages, about 50 person-hours per month. Target about 5.",r:"High",x:"1:1 on Claude Projects. Start with 3 key workbooks plus last deck."},
+{n:"Shared purchasing inbox triage",w:"Jason Chen",d:"Supply Chain",bu:"GFX",s:"Q",t:["Connector","App"],tool:"Copilot Workflows",v:"Three buyers each open every request to see if it is theirs.",r:"Medium",x:"Jason to try Copilot Workflows before Oct 13."},
+{n:"Buyer workload prioritization",w:"Jason Chen",d:"Supply Chain",bu:"GFX",s:"Q",t:["AI"],tool:"Not selected",v:"No central way to rank and track buyer work.",r:"Medium",x:"Collect task lists from Liz, Judy, and manager."},
+{n:"Procurement approvals & RFQ routing",w:"Jason Chen",d:"Supply Chain",bu:"GFX",s:"Q",t:["App"],tool:"Power Automate candidate",v:"Supplier onboarding, PO and requisition approvals, RFQ routing between buyers.",r:"Medium",x:"RFQ flow is undocumented. Map it first."},
+{n:"MRP process automation (NetSuite + Excel)",w:"Darren Hull",d:"Sales & Marketing",bu:"Ultimate Linings",s:"Q",t:["Connector","App"],tool:"Not selected",v:"Heavy Excel work outside NetSuite across teams.",r:"High",x:"Human sign-off at each stage. Reconcile to NetSuite."},
+{n:"Historical lab report knowledge hub",w:"Darren Hull",d:"Sales & Marketing",bu:"Ultimate Linings",s:"Q",t:["Connector","AI"],tool:"Not selected",v:"Lab and test data buried in PDFs. Few people can find it.",r:"High",x:"Start internal only. Every answer cites the source PDF."},
+{n:"Business case workflow portal",w:"Darren Hull",d:"Sales & Marketing",bu:"Ultimate Linings",s:"Q",t:["App"],tool:"Not selected",v:"Multi-tab Excel tracks business cases. No owner or next-step visibility.",r:"Med-High",x:"Reminders and routing first. Keep AI off final pricing data."},
+{n:"Business case to pricing model",w:"Ben Dollar",d:"Business Dev",bu:"GFX",s:"Q",t:["AI"],tool:"Claude",v:"Extend the Finance business case approach into pricing and costing.",r:"High",x:"Needs standard prompts and guardrails first."},
+{n:"Shared prompt & skill library",w:"Sean O'Connor, Ben Dollar, Darren Hull",d:"Cross-department",bu:"GFX",s:"Q",t:["Skill"],tool:"Claude / Copilot",v:"Inconsistent output across users. No use-case library or idea intake.",r:"Low",x:"Program-level. Owned by the AI team."},
+{n:"Per-user AI adoption dashboard",w:"Matt Walther",d:"LINE-X",bu:"LINE-X",s:"Q",t:["App"],tool:"Usage reporting",v:"Wants to see who is using what and who is lagging.",r:"Low",x:"Per-user view in ValueLens is the likely answer."},
+{n:"Snowflake-connected dashboard drafting",w:"Thomas Drawbaugh",d:"IT",bu:"GFX",s:"Q",t:["Connector"],tool:"Claude",v:"Snowflake connectors discussed with the AI team.",r:"Low-Med",x:"Pilot read-only against a sales view."},
+{n:"SolidWorks & enterprise integrations / Industry 4.0",w:"Sean O'Connor",d:"Process Engineering",bu:"GFX",s:"Q",t:["Connector"],tool:"Not selected",v:"Mentioned as future direction.",r:"Not rated",x:"No scope yet. Ask Sean for one concrete target."}
+];
+
+const WINS = [
+  ["Silvestre Lopez, Mexico","Import-restriction review, 100 to 200 parts","2 to 3 days","minutes (first pass)"],
+  ["Nate Shopbell, Engineering","Ford kit engineering documentation","a week or more","about 20 min"],
+  ["Theo Kyprianides, Finance","20 to 30 tab budget workbook","about 1.5 days","1 h 45 min"],
+  ["Darren Hull, Ultimate Linings","Website work","2 to 3 weeks","about 1 week"],
+  ["Jason Chen, Supply Chain","FedEx invoice validation","about 2 h/week","about 5 min/week"],
+  ["Brent Ferguson, Aftermarket","One content creation process","baseline","about 70% less effort"]
+];
+const SIZED = [
+  ["Maintenance EOS reporting","10 to 14 h/week","Needs premium license"],
+  ["Board of Directors deck","about 50 to 5 person-hours/month","Needs Claude Projects 1:1"],
+  ["H&S training and tracking","7 h per cycle (4.5 + 2.5)","Training record consolidation"],
+  ["Aftermarket annual pricing","~1,000 configs, thousands of parts","Discovery first"]
+];
+
+const TYPE_KEY = {Skill:"Skill",Connector:"Connector",App:"App",AI:"AI opportunity"};
+const TYPES = ["Skill","Connector","App","AI"];
+const state = {s:"all",t:"all",d:"all",q:""};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function counts(key, vals){
+  return vals.map(v=>{
+    const rows = DATA.filter(r=> key==="t" ? r.t.includes(v) : r.d===v);
+    return {v, p:rows.filter(r=>r.s==="P").length, q:rows.filter(r=>r.s==="Q").length};
+  });
+}
+
+function renderKpis(){
+  const p = DATA.filter(r=>r.s==="P").length, q = DATA.length-p;
+  const people = new Set(DATA.flatMap(r=>r.w.split(/,\s*/)));
+  const depts = new Set(DATA.map(r=>r.d).filter(d=>d!=="Cross-department"));
+  const hi = DATA.filter(r=>/^High/.test(r.r)).length;
+  const k = [[DATA.length,"use cases"],[p,"plausible"],[q,"potential"],[people.size,"champions named"],[depts.size,"departments"],[hi,"rated High risk"]];
+  $("kpis").innerHTML = k.map(([n,l])=>`<div class="panel kpi"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+}
+
+function bars(el, rows, onClick){
+  const max = Math.max(...rows.map(r=>r.p+r.q),1);
+  el.innerHTML = rows.map(r=>`
+    <div class="bar-row" data-v="${esc(r.v)}" title="Filter to ${esc(r.label||r.v)}">
+      <span class="lab">${esc(r.label||r.v)}</span>
+      <div class="track"><span class="seg-p" style="width:${r.p/max*100}%"></span><span class="seg-q" style="width:${r.q/max*100}%"></span></div>
+      <span>${r.p+r.q}</span>
+    </div>`).join("");
+  el.querySelectorAll(".bar-row").forEach(b=>b.addEventListener("click",()=>onClick(b.dataset.v)));
+}
+
+function renderCharts(){
+  const tRows = counts("t",TYPES).map(r=>({...r,label:TYPE_KEY[r.v]}));
+  bars($("typeBars"), tRows, v=>{state.t=(state.t===v?"all":v);sync();});
+  const depts = [...new Set(DATA.map(r=>r.d))];
+  const dRows = counts("d",depts).sort((a,b)=>(b.p+b.q)-(a.p+a.q));
+  bars($("deptBars"), dRows, v=>{state.d=(state.d===v?"all":v);sync();});
+}
+
+function renderTables(){
+  $("wins").innerHTML = `<tr><th>Who</th><th>Task</th><th>Before</th><th>After</th></tr>` +
+    WINS.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+  $("sized").innerHTML = `<tr><th>Target</th><th>Size</th><th>Gate</th></tr>` +
+    SIZED.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+}
+
+function buildControls(){
+  $("typeChips").innerHTML = `<button type="button" data-v="all" aria-pressed="true">All types</button>` +
+    TYPES.map(t=>`<button type="button" data-v="${t}" aria-pressed="false">${TYPE_KEY[t]}</button>`).join("");
+  const depts = [...new Set(DATA.map(r=>r.d))].sort();
+  $("deptSel").innerHTML = `<option value="all">All departments</option>` + depts.map(d=>`<option>${esc(d)}</option>`).join("");
+  $("statusSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.s=b.dataset.v;sync();});
+  $("typeChips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.t=b.dataset.v;sync();});
+  $("deptSel").addEventListener("change",e=>{state.d=e.target.value;sync();});
+  $("q").addEventListener("input",e=>{state.q=e.target.value.trim().toLowerCase();sync();});
+}
+
+function sync(){
+  document.querySelectorAll("#statusSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===state.s));
+  document.querySelectorAll("#typeChips button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===state.t));
+  $("deptSel").value = state.d;
+  const rows = DATA.filter(r=>
+    (state.s==="all"||r.s===state.s) &&
+    (state.t==="all"||r.t.includes(state.t)) &&
+    (state.d==="all"||r.d===state.d) &&
+    (!state.q || (r.n+" "+r.w+" "+r.tool+" "+r.v+" "+r.d).toLowerCase().includes(state.q))
+  );
+  $("count").textContent = `${rows.length} of ${DATA.length}`;
+  $("cards").innerHTML = rows.length ? rows.map(card).join("") : `<div class="panel">No use cases match those filters.</div>`;
+}
+
+function card(r){
+  const hi = /^High/.test(r.r) ? " hi" : "";
+  return `<article class="card">
+    <div class="top"><h3>${esc(r.n)}</h3><span class="pill ${r.s}">${r.s==="P"?"Plausible":"Potential"}</span></div>
+    <div class="tags">${r.t.map(t=>`<span class="tag ${t}">${TYPE_KEY[t]}</span>`).join("")}</div>
+    <div class="who">${esc(r.w)} · ${esc(r.d)} · ${esc(r.bu)} · ${esc(r.tool)}</div>
+    <div class="val">${esc(r.v)}</div>
+    <div class="risk${hi}">Risk: ${esc(r.r)}</div>
+    <div class="nx"><b>${r.s==="P"?"Next:":"Gate:"}</b> ${esc(r.x)}</div>
+  </article>`;
+}
+
+// theme toggle
+(function(){
+  const root = document.documentElement;
+  try{const t=localStorage.getItem("theme"); if(t) root.setAttribute("data-theme",t);}catch(e){}
+  $("themeBtn").addEventListener("click",()=>{
+    const dark = root.getAttribute("data-theme")==="dark" || (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+    const next = dark ? "light" : "dark";
+    root.setAttribute("data-theme",next);
+    try{localStorage.setItem("theme",next);}catch(e){}
+  });
+})();
+
+renderKpis(); renderCharts(); renderTables(); buildControls(); sync();
+</script>
+</body>
+</html>
