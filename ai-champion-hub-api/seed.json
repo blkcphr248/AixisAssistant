@@ -1,0 +1,887 @@
+{
+ "usecases": [
+  {
+   "n": "Marketing content & script drafting",
+   "w": "Brent Ferguson",
+   "d": "Aftermarket",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot",
+   "v": "About 70% less effort on one content process. Moved from creator to editor.",
+   "r": "Low-Med",
+   "x": "Turn his prompt pattern into a shared template. AI vehicle visuals still need scrutiny."
+  },
+  {
+   "n": "Mailbox search, summary & reply context",
+   "w": "Darcy Joudrey, Ben Dollar",
+   "d": "Cross-department",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill",
+    "Connector"
+   ],
+   "tool": "Copilot in Outlook",
+   "v": "Found a four-year-old quote in seconds. Ben works an 8,000 to 9,000 email inbox this way.",
+   "r": "Medium",
+   "x": "Add to the approved prompt library. Check customer data handling."
+  },
+  {
+   "n": "Email drafting & tone cleanup",
+   "w": "Brent Ferguson, Jason Chen, Andrew Allison, Ben Dollar",
+   "d": "Cross-department",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot",
+   "v": "Faster first drafts. Everyone reviews before sending.",
+   "r": "Medium",
+   "x": "Standard tone prompts. Keep a human on send."
+  },
+  {
+   "n": "Excel formulas, pivots & defect charts",
+   "w": "Lenar Markous",
+   "d": "Quality",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "AI / Copilot in Excel",
+   "v": "Much faster pivot charts, formulas, and defect analysis.",
+   "r": "Not rated",
+   "x": "Capture the actual prompts. No hours baseline yet."
+  },
+  {
+   "n": "Customs, HS-code & import-restriction analysis",
+   "w": "Silvestre Lopez",
+   "d": "Mexico",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot",
+   "v": "100 to 200 part numbers: 2 to 3 days of line-by-line review down to minutes for a first pass.",
+   "r": "Med-High",
+   "x": "Wrap the prompt with a validation checklist. Compliance review stays human."
+  },
+  {
+   "n": "Regulatory document review & customer summaries",
+   "w": "Silvestre Lopez",
+   "d": "Mexico",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot",
+   "v": "30 to 60 page document: a full day down to about 5 minutes for the first pass.",
+   "r": "Med-High",
+   "x": "Output is too technical for customers. He rewrites by hand. Build a summary template."
+  },
+  {
+   "n": "Customer vendor-code tracker (Stellantis)",
+   "w": "Silvestre Lopez",
+   "d": "Mexico",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "App"
+   ],
+   "tool": "Copilot",
+   "v": "Tracker with owners, milestones, due dates, progress bar built fast.",
+   "r": "Low-Med",
+   "x": "Progress logic needed fixing. Reuse as a tracker template."
+  },
+  {
+   "n": "Job evaluation & compensation analysis",
+   "w": "Brandon Schachowskoy",
+   "d": "HR",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Claude",
+   "v": "Slightly faster, more consistent, less biased. 30 to 40 past evaluations plus Mercer method as reference.",
+   "r": "Medium (policy default for HR is High)",
+   "x": "Confirm risk tier with Governance. Set a KPI. Share his challenge prompts."
+  },
+  {
+   "n": "Engineering documentation from customer spec",
+   "w": "Nate Shopbell",
+   "d": "Engineering",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill",
+    "AI"
+   ],
+   "tool": "Copilot Chat",
+   "v": "Control plan, tooling matrix, PFMEA: a week or more down to about 20 minutes.",
+   "r": "High (safety-critical)",
+   "x": "Have Nate demo his prompting and review method to other champions."
+  },
+  {
+   "n": "Business case & executive comms drafting",
+   "w": "Theo Kyprianides, Nate Shopbell, Ben Dollar",
+   "d": "Cross-department",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Claude / Copilot",
+   "v": "Business cases and exec emails drafted quickly, then edited.",
+   "r": "Medium-High",
+   "x": "Standard prompt and guardrails. Ben flags inconsistent output across users."
+  },
+  {
+   "n": "Financial workbook build & variance analysis",
+   "w": "Theo Kyprianides",
+   "d": "Finance",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Claude",
+   "v": "20 to 30 tab workbook: about 1.5 days down to 1 hour 45 min. Some tasks hours down to 7 min.",
+   "r": "High",
+   "x": "Missed a lease-exit expense once. Keep the 'explain your math' step."
+  },
+  {
+   "n": "AI-assisted automation builds (Power Automate, scripts, dashboards, CSV/Excel)",
+   "w": "Sean O'Connor",
+   "d": "Process Engineering",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "App"
+   ],
+   "tool": "Claude, ChatGPT referenced",
+   "v": "'Pretty good success' automating tedious workflows. Validated against history first.",
+   "r": "Medium",
+   "x": "Standardize outputs. One cycle-time study produced eight formats."
+  },
+  {
+   "n": "Material planning demand analysis",
+   "w": "Sean O'Connor",
+   "d": "Process Engineering",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "App"
+   ],
+   "tool": "LLM (not named)",
+   "v": "Planner's Monday email-and-attachment crunch automated. Checked against weeks of history.",
+   "r": "Medium",
+   "x": "Document as a Champion case study."
+  },
+  {
+   "n": "Simulation & 3D tooling (Docker, OpenFOAM, Blender via MCP, TypeScript)",
+   "w": "Sean O'Connor",
+   "d": "Process Engineering",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Connector",
+    "App"
+   ],
+   "tool": "Claude",
+   "v": "Faster prototyping. Claude rewrote his TypeScript app better than the original.",
+   "r": "Med-High",
+   "x": "Log the Blender MCP setup as a reusable pattern."
+  },
+  {
+   "n": "FedEx freight invoice allocation tool",
+   "w": "Jason Chen",
+   "d": "Supply Chain",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "App"
+   ],
+   "tool": "Copilot (VBA)",
+   "v": "About 2 hours/week of AP line checks down to about 5 minutes. Freed one AP person.",
+   "r": "Medium",
+   "x": "Re-validate if FedEx changes its export or a new plant is added."
+  },
+  {
+   "n": "OKR alignment, risk profile & tactical playbook",
+   "w": "Matt Walther",
+   "d": "LINE-X",
+   "bu": "LINE-X",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "AI (not named)",
+   "v": "Challenges assumptions, finds risks, adds stage gates.",
+   "r": "Not rated",
+   "x": "Context errors on business terms. Log a starter prompt."
+  },
+  {
+   "n": "Daily prioritization assistant",
+   "w": "Matt Walther",
+   "d": "LINE-X",
+   "bu": "LINE-X",
+   "s": "P",
+   "t": [
+    "Skill",
+    "Connector"
+   ],
+   "tool": "AI (not named)",
+   "v": "Ranked daily focus list from meetings and last week's work.",
+   "r": "Low",
+   "x": "Candidate for a scheduled task on the M365 connector."
+  },
+  {
+   "n": "Project intake & evaluation",
+   "w": "Matt Walther",
+   "d": "LINE-X",
+   "bu": "LINE-X",
+   "s": "P",
+   "t": [
+    "AI"
+   ],
+   "tool": "Internal AI with architecture knowledge",
+   "v": "Scores projects on value, feasibility, and risk against business goals.",
+   "r": "Not rated",
+   "x": "Only Matt's review is documented. Define reviewers."
+  },
+  {
+   "n": "Dashboard concepting for Tableau",
+   "w": "Thomas Drawbaugh",
+   "d": "IT",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill",
+    "Connector"
+   ],
+   "tool": "Claude + Chrome extension",
+   "v": "Faster concepting. Sales requirements aligned before build.",
+   "r": "Low-Med",
+   "x": "Data accuracy stays with data engineering."
+  },
+  {
+   "n": "Executive summaries & presentation build/refine",
+   "w": "Sarah Goulet, Ben Dollar",
+   "d": "PMO",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot to gather, Claude to refine",
+   "v": "Higher quality exec decks and faster prep.",
+   "r": "Not rated",
+   "x": "Claude lacks enterprise context alone. Document the Copilot-to-Claude handoff."
+  },
+  {
+   "n": "Reports, agendas & reusable knowledge repository",
+   "w": "Andrew Allison",
+   "d": "PMO",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot",
+   "v": "Faster reports and agendas. Personalization settings cut assumptions and filler.",
+   "r": "High (exec-facing)",
+   "x": "Keeping the source pool current is the weak spot."
+  },
+  {
+   "n": "Meeting notes, prep & action items",
+   "w": "Andrew Allison, Thomas Drawbaugh",
+   "d": "PMO",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot",
+   "v": "Less manual note-taking, better capture of technical discussion.",
+   "r": "Low-High",
+   "x": "Cannot pull transcripts when not the meeting organizer."
+  },
+  {
+   "n": "Market research & competitor benchmarking",
+   "w": "Brent Ferguson, Ben Dollar",
+   "d": "Cross-department",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot",
+   "v": "One summary replaces reading many articles and sites.",
+   "r": "Medium",
+   "x": "Rule: chase anything that does not sound right."
+  },
+  {
+   "n": "Contract, RFQ & scanned PDF review",
+   "w": "Ben Dollar",
+   "d": "Business Dev",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot, Adobe AI",
+   "v": "Confirms key dates and assumptions faster. He still reads the document.",
+   "r": "High",
+   "x": "Adobe AI approval is unclear. Get a ruling."
+  },
+  {
+   "n": "Regression & large-dataset analysis",
+   "w": "Ben Dollar",
+   "d": "Business Dev",
+   "bu": "GFX",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "AI (not named)",
+   "v": "Regression and logistic models built much faster.",
+   "r": "High",
+   "x": "Capture the prompts and the check method."
+  },
+  {
+   "n": "Website migration & build (WordPress to Cloudflare static)",
+   "w": "Darren Hull",
+   "d": "Sales & Marketing",
+   "bu": "Ultimate Linings",
+   "s": "P",
+   "t": [
+    "App"
+   ],
+   "tool": "Claude",
+   "v": "Website work cut from 2 to 3 weeks to about 1 week.",
+   "r": "Medium",
+   "x": "Test forms, email, Salesforce, accessibility, and SEO before publish."
+  },
+  {
+   "n": "SEO article drafting & review",
+   "w": "Darren Hull",
+   "d": "Sales & Marketing",
+   "bu": "Ultimate Linings",
+   "s": "P",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Claude",
+   "v": "Less outsourced writing. Better product accuracy.",
+   "r": "Medium",
+   "x": "Technical claims go to Chris Mellin. Lab results go to the lab."
+  },
+  {
+   "n": "Scheduled SEO/GEO audit",
+   "w": "Darren Hull",
+   "d": "Sales & Marketing",
+   "bu": "Ultimate Linings",
+   "s": "P",
+   "t": [
+    "Connector",
+    "Skill"
+   ],
+   "tool": "Claude scheduled task",
+   "v": "Replaces a manual Monday audit from Search Console and Analytics.",
+   "r": "Low-Med",
+   "x": "First output still under review. Track whether advice moves the numbers."
+  },
+  {
+   "n": "Professor Polly lead-gen chatbot",
+   "w": "Darren Hull",
+   "d": "Sales & Marketing",
+   "bu": "Ultimate Linings",
+   "s": "P",
+   "t": [
+    "App"
+   ],
+   "tool": "Website chatbot",
+   "v": "Live and generating leads. Candidate internal case study.",
+   "r": "Medium",
+   "x": "Document platform, escalation path, and response review."
+  },
+  {
+   "n": "Aftermarket annual price maintenance",
+   "w": "Brent Ferguson",
+   "d": "Aftermarket",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "AI",
+    "Connector"
+   ],
+   "tool": "Not selected",
+   "v": "About 1,000 finished-good configurations and thousands of parts repriced each year by hand.",
+   "r": "High",
+   "x": "Find where pricing data lives. Design the check before any AI run."
+  },
+  {
+   "n": "Aftermarket Epicor extract & KPI consolidation",
+   "w": "Brent Ferguson",
+   "d": "Aftermarket",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Connector",
+    "App"
+   ],
+   "tool": "Not selected",
+   "v": "Epicor extracts, KPIs from several places, spreadsheet rollups.",
+   "r": "Medium",
+   "x": "Epicor is not end-to-end for this team. Map the data path first."
+  },
+  {
+   "n": "Large-spreadsheet analysis (50 columns, 2,000+ rows)",
+   "w": "Brent Ferguson",
+   "d": "Aftermarket",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot / Claude",
+   "v": "Confidence gap, not a tool gap.",
+   "r": "Medium",
+   "x": "Prompting training on telling AI which columns and rows to use."
+  },
+  {
+   "n": "Epicor scrap report export & cost comparison",
+   "w": "Lenar Markous",
+   "d": "Quality",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Connector",
+    "App"
+   ],
+   "tool": "Copilot in Excel discussed",
+   "v": "Manual export, filter, and cost math that invites formula errors.",
+   "r": "Not rated",
+   "x": "Highest-value Quality target. Human check stays."
+  },
+  {
+   "n": "Repair verification enforcement",
+   "w": "Lenar Markous",
+   "d": "Quality",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "App"
+   ],
+   "tool": "None yet",
+   "v": "Quality waits on repair techs who skip tablet confirmation.",
+   "r": "Not rated",
+   "x": "Looks like a workflow or system control problem. A reminder flow may beat AI. More discovery."
+  },
+  {
+   "n": "Commitment & action-item tracking",
+   "w": "Darcy Joudrey",
+   "d": "Engineering",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "AI",
+    "Connector"
+   ],
+   "tool": "Copilot / M365",
+   "v": "Capture promises from email and meetings and remind him.",
+   "r": "Medium",
+   "x": "Test with Copilot agent features and the M365 connector."
+  },
+  {
+   "n": "Program timeline & APQP drafting",
+   "w": "Darcy Joudrey",
+   "d": "Engineering",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "AI",
+    "Skill"
+   ],
+   "tool": "Not selected",
+   "v": "Every launch differs. Timelines and APQP are the dreaded work.",
+   "r": "Medium",
+   "x": "Start with template drafting. He wants AI on menial parts only."
+  },
+  {
+   "n": "Benefits reconciliation, audits & reporting",
+   "w": "Brandon Schachowskoy",
+   "d": "HR",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Connector",
+    "AI"
+   ],
+   "tool": "Not selected",
+   "v": "Large data sets compared across systems.",
+   "r": "High (HR)",
+   "x": "Name the systems. Classify the data."
+  },
+  {
+   "n": "Automated job-evaluation intake",
+   "w": "Brandon Schachowskoy",
+   "d": "HR",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "App"
+   ],
+   "tool": "Claude",
+   "v": "AI evaluates, Compensation reviews before any decision.",
+   "r": "High (HR)",
+   "x": "Governance review first. Time to build is his blocker."
+  },
+  {
+   "n": "EOS report consolidation & spreadsheet population",
+   "w": "Dave Smith, Rodney VanDyke",
+   "d": "Maintenance",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Connector",
+    "App"
+   ],
+   "tool": "Copilot Premium",
+   "v": "10 to 14 hours/week reading US and Canada EOS reports and keying downtime.",
+   "r": "Medium",
+   "x": "Blocked on premium license. Reports arrive as Excel, Smartsheet, dashboards."
+  },
+  {
+   "n": "Downtime, gun-change & cross-plant trend analysis",
+   "w": "Dave Smith, Rodney VanDyke",
+   "d": "Maintenance",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "AI"
+   ],
+   "tool": "Copilot Premium",
+   "v": "Trends by booth and plant to target vendor and plant follow-up.",
+   "r": "Medium",
+   "x": "Same license blocker. Report formats vary by plant."
+  },
+  {
+   "n": "Training record consolidation & tracking",
+   "w": "Dominic Martin, Sujeevan Pulenthiran",
+   "d": "Health & Safety",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Skill",
+    "App"
+   ],
+   "tool": "Copilot",
+   "v": "4.5 hours of training plus 2.5 hours of tracking each cycle.",
+   "r": "Medium",
+   "x": "Top-ranked H&S target. Watch hidden tabs and duplicate records."
+  },
+  {
+   "n": "Multi-tab spreadsheet audit",
+   "w": "Sujeevan Pulenthiran",
+   "d": "Health & Safety",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot in Excel",
+   "v": "Large multi-tab sheet filled by hand.",
+   "r": "Medium",
+   "x": "Findings must link to the exact tab and row."
+  },
+  {
+   "n": "Validation checklist & case consistency checker",
+   "w": "Dominic Martin, Sujeevan Pulenthiran",
+   "d": "Health & Safety",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "AI",
+    "Skill"
+   ],
+   "tool": "Copilot agent",
+   "v": "Validation happens on nearly every case.",
+   "r": "High",
+   "x": "Cite sources for every finding. Case owner reviews."
+  },
+  {
+   "n": "Handbook & regulation verification",
+   "w": "Dominic Martin, Sujeevan Pulenthiran",
+   "d": "Health & Safety",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Connector",
+    "Skill"
+   ],
+   "tool": "Copilot Chat on SharePoint",
+   "v": "Compare cases to handbooks and law without manual searching.",
+   "r": "High",
+   "x": "Version control on handbooks. Cite the exact section."
+  },
+  {
+   "n": "Incident report drafting from investigation notes",
+   "w": "Dominic Martin, Sujeevan Pulenthiran",
+   "d": "Health & Safety",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot",
+   "v": "Turns witness statements and notes into a formal report.",
+   "r": "High",
+   "x": "AI must not assume cause. Manager signs."
+  },
+  {
+   "n": "Tribal knowledge capture",
+   "w": "Dominic Martin, Sujeevan Pulenthiran",
+   "d": "Health & Safety",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Copilot Notebook",
+   "v": "Expert interviews become procedures, FAQs, and lessons learned.",
+   "r": "Medium",
+   "x": "Senior expert confirms every output."
+  },
+  {
+   "n": "Board of Directors deck automation",
+   "w": "Theo Kyprianides",
+   "d": "Finance",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "App",
+    "Connector"
+   ],
+   "tool": "Claude",
+   "v": "50 to 75 pages, about 50 person-hours per month. Target about 5.",
+   "r": "High",
+   "x": "1:1 on Claude Projects. Start with 3 key workbooks plus last deck."
+  },
+  {
+   "n": "Shared purchasing inbox triage",
+   "w": "Jason Chen",
+   "d": "Supply Chain",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Connector",
+    "App"
+   ],
+   "tool": "Copilot Workflows",
+   "v": "Three buyers each open every request to see if it is theirs.",
+   "r": "Medium",
+   "x": "Jason to try Copilot Workflows before Oct 13."
+  },
+  {
+   "n": "Buyer workload prioritization",
+   "w": "Jason Chen",
+   "d": "Supply Chain",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "AI"
+   ],
+   "tool": "Not selected",
+   "v": "No central way to rank and track buyer work.",
+   "r": "Medium",
+   "x": "Collect task lists from Liz, Judy, and manager."
+  },
+  {
+   "n": "Procurement approvals & RFQ routing",
+   "w": "Jason Chen",
+   "d": "Supply Chain",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "App"
+   ],
+   "tool": "Power Automate candidate",
+   "v": "Supplier onboarding, PO and requisition approvals, RFQ routing between buyers.",
+   "r": "Medium",
+   "x": "RFQ flow is undocumented. Map it first."
+  },
+  {
+   "n": "MRP process automation (NetSuite + Excel)",
+   "w": "Darren Hull",
+   "d": "Sales & Marketing",
+   "bu": "Ultimate Linings",
+   "s": "Q",
+   "t": [
+    "Connector",
+    "App"
+   ],
+   "tool": "Not selected",
+   "v": "Heavy Excel work outside NetSuite across teams.",
+   "r": "High",
+   "x": "Human sign-off at each stage. Reconcile to NetSuite."
+  },
+  {
+   "n": "Historical lab report knowledge hub",
+   "w": "Darren Hull",
+   "d": "Sales & Marketing",
+   "bu": "Ultimate Linings",
+   "s": "Q",
+   "t": [
+    "Connector",
+    "AI"
+   ],
+   "tool": "Not selected",
+   "v": "Lab and test data buried in PDFs. Few people can find it.",
+   "r": "High",
+   "x": "Start internal only. Every answer cites the source PDF."
+  },
+  {
+   "n": "Business case workflow portal",
+   "w": "Darren Hull",
+   "d": "Sales & Marketing",
+   "bu": "Ultimate Linings",
+   "s": "Q",
+   "t": [
+    "App"
+   ],
+   "tool": "Not selected",
+   "v": "Multi-tab Excel tracks business cases. No owner or next-step visibility.",
+   "r": "Med-High",
+   "x": "Reminders and routing first. Keep AI off final pricing data."
+  },
+  {
+   "n": "Business case to pricing model",
+   "w": "Ben Dollar",
+   "d": "Business Dev",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "AI"
+   ],
+   "tool": "Claude",
+   "v": "Extend the Finance business case approach into pricing and costing.",
+   "r": "High",
+   "x": "Needs standard prompts and guardrails first."
+  },
+  {
+   "n": "Shared prompt & skill library",
+   "w": "Sean O'Connor, Ben Dollar, Darren Hull",
+   "d": "Cross-department",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Skill"
+   ],
+   "tool": "Claude / Copilot",
+   "v": "Inconsistent output across users. No use-case library or idea intake.",
+   "r": "Low",
+   "x": "Program-level. Owned by the AI team."
+  },
+  {
+   "n": "Per-user AI adoption dashboard",
+   "w": "Matt Walther",
+   "d": "LINE-X",
+   "bu": "LINE-X",
+   "s": "Q",
+   "t": [
+    "App"
+   ],
+   "tool": "Usage reporting",
+   "v": "Wants to see who is using what and who is lagging.",
+   "r": "Low",
+   "x": "Per-user view in ValueLens is the likely answer."
+  },
+  {
+   "n": "Snowflake-connected dashboard drafting",
+   "w": "Thomas Drawbaugh",
+   "d": "IT",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Connector"
+   ],
+   "tool": "Claude",
+   "v": "Snowflake connectors discussed with the AI team.",
+   "r": "Low-Med",
+   "x": "Pilot read-only against a sales view."
+  },
+  {
+   "n": "SolidWorks & enterprise integrations / Industry 4.0",
+   "w": "Sean O'Connor",
+   "d": "Process Engineering",
+   "bu": "GFX",
+   "s": "Q",
+   "t": [
+    "Connector"
+   ],
+   "tool": "Not selected",
+   "v": "Mentioned as future direction.",
+   "r": "Not rated",
+   "x": "No scope yet. Ask Sean for one concrete target."
+  }
+ ],
+ "followups": [
+  {
+   "n": "Resend the correct manager sign-off form to Jason Chen",
+   "o": "Yaritza Ramirez",
+   "due": "2026-09-30",
+   "rel": "Jason Chen",
+   "st": "Open"
+  },
+  {
+   "n": "Return signed champion sign-off form",
+   "o": "Jason Chen",
+   "due": "2026-09-30",
+   "rel": "Jason Chen",
+   "st": "Open"
+  },
+  {
+   "n": "Try Copilot Workflows on the shared purchasing inbox",
+   "o": "Jason Chen",
+   "due": "2026-10-13",
+   "rel": "Shared purchasing inbox triage",
+   "st": "Open"
+  },
+  {
+   "n": "Collect repeatable-task ideas from Liz, Judy, and manager John",
+   "o": "Jason Chen",
+   "due": "",
+   "rel": "Jason Chen",
+   "st": "Open"
+  },
+  {
+   "n": "1:1 walkthrough of Claude Projects, artifacts, and instructions",
+   "o": "Kunal Verma",
+   "due": "",
+   "rel": "Theo Kyprianides",
+   "st": "Open"
+  },
+  {
+   "n": "Brainstorm session on Board of Directors deck automation",
+   "o": "Kunal Verma",
+   "due": "",
+   "rel": "Board of Directors deck automation",
+   "st": "Open"
+  },
+  {
+   "n": "Resolve premium license for Maintenance (session on hold until then)",
+   "o": "TBD",
+   "due": "",
+   "rel": "Dave Smith",
+   "st": "Open"
+  }
+ ]
+}

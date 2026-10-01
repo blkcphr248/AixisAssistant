@@ -1,0 +1,805 @@
+/* AI Champion Hub: single-page app, hash routed, no dependencies. Data lives in data.js. */
+(() => {
+"use strict";
+
+/* ---------- helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const TYPE_LABEL = { Skill: "Skill", Connector: "Connector", App: "App", AI: "AI opportunity" };
+const TYPES = ["Skill", "Connector", "App", "AI"];
+const RISK_ORDER = ["High", "Medium-High", "Medium", "Low", "Not rated"];
+const RISK_COLOR = { "High": "#d92d3a", "Medium-High": "#f07a2a", "Medium": "#eda91b", "Low": "#12a150", "Not rated": "#8d9ab3" };
+const riskBucket = r => /^High/.test(r) ? "High" : /Med-High|Medium-High|Low-High/.test(r) ? "Medium-High" : /^Medium/.test(r) ? "Medium" : /^Low/.test(r) ? "Low" : "Not rated";
+
+let overrides = store.get("hub.moves", {});
+let checks = store.get("hub.checks", {});
+const status = r => overrides[r.n] || r.s;
+const byName = n => DATA.find(r => r.n === n);
+
+/* ---------- data source: live SharePoint via the local proxy, else the bundled snapshot ---------- */
+const SRC = { live: false, writes: false, proxy: false, snow: null };
+const DATACLASS = ["Public", "Internal", "Confidential", "Restricted", "Not recorded"];
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { "Content-Type": "application/json", "X-Hub": "1" }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+  return j;
+}
+async function loadRemote() {
+  try { const h = await fetch("/api/health"); if (h.ok) { const hj = await h.json(); SRC.proxy = true; SRC.snow = hj.snow; } } catch (e) { SRC.proxy = false; }
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
+    const [u, f] = await Promise.all([fetch("/api/usecases", { signal: ctl.signal }), fetch("/api/followups", { signal: ctl.signal })]);
+    clearTimeout(t);
+    if (!u.ok) throw new Error("no list");
+    const uj = await u.json();
+    DATA.splice(0, DATA.length, ...uj.items);
+    SRC.writes = !!uj.writes;
+    if (f.ok) { const fj = await f.json(); FOLLOWUPS.splice(0, FOLLOWUPS.length, ...fj.items); }
+    SRC.live = true;
+  } catch (e) { SRC.live = false; SRC.writes = false; }
+  DATA.forEach(r => { r.dc = r.dc || "Not recorded"; });
+  paintSrc();
+}
+function paintSrc() {
+  const el = $("#src"); if (!el) return;
+  el.textContent = SRC.live ? (SRC.writes ? "Live · SharePoint · writes on" : "Live · SharePoint · read-only") : "Snapshot · not connected";
+  el.className = "src " + (SRC.live ? "live" : "snap");
+  el.title = SRC.live ? "Reading the Champion Use Cases and Champion Follow-ups lists on the AIProject site" : "Showing the bundled snapshot. Run the proxy and provision the lists to go live.";
+}
+const fuDone = f => (f.id ? f.st === "Done" : !!checks["fu:" + f.n]) || f.st === "Done";
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const overdue = f => !fuDone(f) && f.due && new Date(f.due + "T00:00") < today0();
+
+const CHAMPIONS = [
+  { name: "Brent Ferguson", key: "Brent Ferguson", dept: "Aftermarket", bu: "GFX", date: "2026-09-22", ready: "support", hl: "About 70% less effort on content creation. Unsure how to prompt on big spreadsheets." },
+  { name: "Darcy Joudrey", key: "Darcy Joudrey", dept: "Engineering", bu: "GFX", date: "2026-09-22", ready: "ready", hl: "Four-year-old quote found in seconds. Also the clearest failure story on engineering calculations." },
+  { name: "Lenar Markous", key: "Lenar Markous", dept: "Quality", bu: "GFX", date: "2026-09-22", ready: "ready", hl: "Excel and defect charts today. Epicor scrap report is the big next target." },
+  { name: "Brandon Schachowskoy", key: "Brandon Schachowskoy", dept: "HR", bu: "GFX", date: "2026-09-14", ready: "ready", hl: "Mature, repeatable job-evaluation workflow in Claude. Risk tier needs a Governance check." },
+  { name: "Sean O'Connor", key: "Sean O'Connor", dept: "Process Engineering", bu: "GFX", date: "2026-09-11", ready: "ready", hl: "Most advanced seat. Process-maps first, then automates and validates against history." },
+  { name: "Nate Shopbell", key: "Nate Shopbell", dept: "Engineering", bu: "GFX", date: null, ready: "ready", hl: "Week of engineering documentation down to about 20 minutes, with strong review habits." },
+  { name: "Matt Walther", key: "Matt Walther", dept: "LINE-X", bu: "LINE-X", date: "2026-09-14", ready: "ready", hl: "Uses AI to pressure-test OKRs and plan his day. Waiting on usage reporting." },
+  { name: "Dave Smith & Rodney VanDyke", key: "Dave Smith", dept: "Maintenance", bu: "GFX", date: "2026-09-21", ready: "blocked", hl: "Zero usage so far. A premium license gates a 10 to 14 hour/week target." },
+  { name: "Ben Dollar", key: "Ben Dollar", dept: "Business Development", bu: "GFX", date: "2026-09-21", ready: "ready", hl: "Broadest user. Compares Copilot against Claude and wants standard prompts." },
+  { name: "Thomas Drawbaugh", key: "Thomas Drawbaugh", dept: "IT", bu: "GFX", date: "2026-09-11", ready: "ready", hl: "Concepts Tableau dashboards in Claude before any build. One month in role." },
+  { name: "Andrew Allison", key: "Andrew Allison", dept: "PMO", bu: "GFX", date: "2026-09-15", ready: "ready", hl: "AI as a knowledge-management and productivity layer for reports and meetings." },
+  { name: "Sarah Goulet", key: "Sarah Goulet", dept: "PMO", bu: "GFX", date: "2026-09-15", ready: "ready", hl: "Copilot to gather, Claude to refine. Executive decks with better structure." },
+  { name: "Silvestre Lopez", key: "Silvestre Lopez", dept: "Mexico", bu: "GFX", date: null, ready: "ready", hl: "Import-restriction research cut from days to minutes. Trust is about 50/50, so he reviews twice." },
+  { name: "Theo Kyprianides", key: "Theo Kyprianides", dept: "Finance", bu: "GFX", date: "2026-09-24", ready: "support", hl: "1.5 days of budgeting down to 1 hour 45. Wants help on Claude Projects and the Board deck." },
+  { name: "Dominic Martin & Sujeevan Pulenthiran", key: "Dominic Martin", dept: "Health & Safety", bu: "GFX", date: "2026-09-15", ready: "support", hl: "Seven hours per training cycle in admin. They check everything because errors are not an option." },
+  { name: "Jason Chen", key: "Jason Chen", dept: "Supply Chain", bu: "GFX", date: "2026-09-23", ready: "ready", hl: "Built a FedEx invoice tool with Copilot-written VBA. Two hours a week down to five minutes." },
+  { name: "Darren Hull & Regina Salmon", key: "Darren Hull", dept: "Sales & Marketing", bu: "Ultimate Linings", date: "2026-09-14", ready: "ready", hl: "Site builds cut from 2 to 3 weeks to about 1. Eight more ideas in the pipe." }
+];
+const READY = { ready: ["Ready to launch", "s-ready"], support: ["Needs support", "s-support"], blocked: ["Blocked on license", "s-blocked"] };
+
+const EVENTS = [
+  { d: "2026-09-11", t: "Sessions: Sean O'Connor, Thomas Drawbaugh", k: "ss" },
+  { d: "2026-09-14", t: "Sessions: Brandon S., Matt Walther, Darren & Regina", k: "ss" },
+  { d: "2026-09-15", t: "Sessions: PMO, Health & Safety", k: "ss" },
+  { d: "2026-09-21", t: "Sessions: Dave Smith, Ben Dollar", k: "ss" },
+  { d: "2026-09-22", t: "Sessions: Brent, Darcy, Lenar", k: "ss" },
+  { d: "2026-09-23", t: "Session: Jason Chen", k: "ss" },
+  { d: "2026-09-24", t: "Session: Theo Kyprianides", k: "ss" },
+  { d: "2026-09-30", t: "Deadline: four confirmations per seat", k: "dl", s: "Manager sign-off, Teams channel, Oct 13 on calendar, workflow logged or experiment booked" },
+  { d: "2026-10-01", t: "Program launch", k: "ln", s: "Seats that missed a confirmation do not launch" },
+  { d: "2026-10-13", t: "All-Champions meeting", k: "mt", s: "10:00 to 10:45 AM ET" }
+];
+
+const FLAGS = [
+  ["f1", "HR job evaluation is rated Medium by the champion. Program policy treats HR as High by default. Confirm the tier with Governance."],
+  ["f2", "Sean's session cites ChatGPT next to Claude. Approved tools are Copilot and Claude Enterprise only. Confirm which was used."],
+  ["f3", "Ben cites Adobe AI for scanned PDFs and says approval is unclear. Get a ruling."],
+  ["f4", "Data classification is missing on most workflows. Add it to each log."],
+  ["f5", "Nate's Ford suspension package is High risk with one reviewer. Add a second."],
+  ["f6", "Silvestre sends Copilot-assisted import findings to Stellantis. Define a compliance check beyond his own review."],
+  ["f7", "Sean raised what access agents get as an open question. Needs a written position."]
+];
+const BLOCKERS = [
+  ["b1", "Maintenance: premium license for Dave Smith. Gates 10 to 14 hours/week."],
+  ["b2", "Supply Chain: Jason has Copilot only and asked about Claude. Resend the correct manager sign-off form."],
+  ["b3", "Finance: 1:1 for Theo on Claude Projects, then a Board deck brainstorm."],
+  ["b4", "Shared prompt and skill library. Ben, Sean, and Darren all report inconsistent output across users."],
+  ["b5", "Per-user usage reporting for Matt. Lunch and Learn invites need 2+ weeks notice."],
+  ["b6", "Prompting training on large spreadsheets for Brent."]
+];
+const LESSONS = [
+  ["Darcy, load study", "Pattern held at the start and end of the data and broke in the middle. He sampled the ends, sent it, then resent a fix. Check the middle rows."],
+  ["Nate, Ford kit docs", "Copilot added hub and dust cap steps that were out of scope. He caught them and regenerated."],
+  ["Theo, year-zero analysis", "Claude dropped a lease-exit expense because it read the category as capital spend."],
+  ["Silvestre, compliance", "Wrong import restrictions now and then. Tracker progress logic did not tie together."],
+  ["Jason, FedEx macro", "First VBA pass failed. 2 to 3 hours of debugging before he trusted it."],
+  ["Brandon, job evals", "Over-weights job titles. Misreads direct versus indirect reports."],
+  ["Matt, strategy", "Misses business meaning: revenue versus profit, franchise versus corporate."]
+];
+const BA = [
+  { who: "Silvestre Lopez", task: "Import-restriction review, 100 to 200 parts", before: "2 to 3 days", after: "minutes (first pass)", pct: 1.5 },
+  { who: "Nate Shopbell", task: "Ford kit engineering documentation", before: "a week or more", after: "about 20 min", pct: 1.5 },
+  { who: "Jason Chen", task: "FedEx invoice validation", before: "about 2 h/week", after: "about 5 min/week", pct: 4 },
+  { who: "Theo Kyprianides", task: "20 to 30 tab budget workbook", before: "about 1.5 days", after: "1 h 45 min", pct: 15 },
+  { who: "Darren Hull", task: "Website work", before: "2 to 3 weeks", after: "about 1 week", pct: 40 },
+  { who: "Brent Ferguson", task: "One content creation process", before: "baseline", after: "about 70% less effort", pct: 30 }
+];
+const OPPS = [
+  { n: 14, u: "h/week", l: "Maintenance EOS reporting", s: "Gate: premium license" },
+  { n: 50, u: "to 5 person-hours/month", l: "Board of Directors deck", s: "Gate: Claude Projects 1:1" },
+  { n: 7, u: "h per training cycle", l: "Health & Safety training and tracking", s: "4.5 training + 2.5 tracking" },
+  { n: 1000, u: "configs repriced yearly", l: "Aftermarket pricing", s: "Gate: discovery" }
+];
+
+/* ---------- router ---------- */
+const routes = { dashboard, "use-cases": useCases, champions, calendar, "follow-ups": followupsPage, intake: intakePage, value, governance };
+let current = "dashboard";
+function parseHash() {
+  const raw = location.hash.replace(/^#\/?/, "");
+  const [path, qs] = raw.split("?");
+  return { page: routes[path] ? path : "dashboard", params: Object.fromEntries(new URLSearchParams(qs || "")) };
+}
+function go(page, params) {
+  const qs = params && Object.keys(params).length ? "?" + new URLSearchParams(params) : "";
+  location.hash = "#/" + page + qs;
+}
+function render() {
+  const { page, params } = parseHash();
+  const paint = () => {
+    const app = $("#app");
+    app.innerHTML = "";
+    const v = document.createElement("div");
+    v.className = "view";
+    app.appendChild(v);
+    routes[page](v, params);
+    current = page;
+    $$("#nav a").forEach(a => { if (a.dataset.r === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    movePill();
+    document.title = "AI Champion Hub · " + ({ dashboard: "Dashboard", "use-cases": "Use Cases", champions: "Champions", calendar: "Calendar", "follow-ups": "Follow-ups", intake: "Intake", value: "Value", governance: "Governance" }[page]);
+    window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
+    countUps(v);
+  };
+  if (document.startViewTransition && !reduced() && current !== page) document.startViewTransition(paint);
+  else paint();
+}
+function movePill() {
+  const a = $('#nav a[aria-current="page"]'), p = $("#pillbg");
+  if (!a || !p) return;
+  p.style.width = a.offsetWidth + "px";
+  p.style.transform = `translateX(${a.offsetLeft}px)`;
+}
+window.addEventListener("hashchange", render);
+window.addEventListener("resize", movePill);
+
+/* ---------- shared bits ---------- */
+function countUps(root) {
+  $$("[data-count]", root).forEach(el => {
+    const n = +el.dataset.count, suffix = el.dataset.suffix || "";
+    if (reduced()) { el.textContent = n.toLocaleString() + suffix; return; }
+    const t0 = performance.now(), dur = 900;
+    const step = t => {
+      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(n * e).toLocaleString() + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600);
+}
+function tags(r) { return r.t.map(t => `<span class="tag ${t}">${TYPE_LABEL[t]}</span>`).join(""); }
+function riskEl(r) { return `<span class="risk${riskBucket(r.r) === "High" ? " hi" : ""}">${esc(r.r)}</span>`; }
+function pageHead(title, serif, sub, extra = "") {
+  return `<div class="ph"><div><h1>${esc(title)} <span class="serif">${esc(serif)}</span></h1><p>${esc(sub)}</p></div>${extra}</div>`;
+}
+function initials(n) { return n.replace(/&.*/, "").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join(""); }
+function grad(n) {
+  let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `linear-gradient(135deg,hsl(${(h % 60) + 205} 85% 55%),hsl(${(h % 60) + 175} 80% 55%))`;
+}
+document.addEventListener("pointermove", e => {
+  const c = e.target.closest && e.target.closest(".card.hover");
+  if (!c) return;
+  const r = c.getBoundingClientRect();
+  c.style.setProperty("--mx", e.clientX - r.left + "px");
+  c.style.setProperty("--my", e.clientY - r.top + "px");
+});
+
+/* ---------- DASHBOARD ---------- */
+function dashboard(root) {
+  const p = DATA.filter(r => status(r) === "P").length, q = DATA.length - p;
+  const hi = DATA.filter(r => riskBucket(r.r) === "High").length;
+  const people = CHAMPIONS.length;
+  const h = new Date().getHours();
+  const greet = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const upcoming = EVENTS.filter(e => new Date(e.d + "T00:00") >= today && e.k !== "ss").slice(0, 3);
+  const shown = upcoming.length ? upcoming : EVENTS.slice(-2);
+  const mix = k => TYPES.map(t => DATA.filter(r => r.t.includes(t)).length);
+  const mixBars = arr => { const m = Math.max(...arr); return arr.map((v, i) => `<i style="--k:${i};height:${Math.max(8, v / m * 100)}%"></i>`).join(""); };
+  const kp = [
+    ["Use cases logged", DATA.length, "16 sessions", mixBars(mix()), "Across skill, connector, app, AI"],
+    ["Plausible today", p, Math.round(p / DATA.length * 100) + "%", mixBars(TYPES.map(t => DATA.filter(r => r.t.includes(t) && status(r) === "P").length)), "Working or doable now"],
+    ["Potential", q, Math.round(q / DATA.length * 100) + "%", mixBars(TYPES.map(t => DATA.filter(r => r.t.includes(t) && status(r) === "Q").length)), "Needs build, link, or license"],
+    ["Rated High risk", hi, Math.round(hi / DATA.length * 100) + "%", mixBars(RISK_ORDER.map(b => DATA.filter(r => riskBucket(r.r) === b).length)), people + " champions across 15 depts"]
+  ];
+  root.innerHTML = `
+  <section class="hero">
+    <h1>${greet},<br><span class="serif">Anson Washington</span></h1>
+    <p>Track the AI Champion program, spot the use cases worth building, and see where each seat is stuck.</p>
+    <div class="chips-row">
+      <a class="glass" href="#/use-cases">Open the board</a>
+      <a class="glass" href="#/governance">Review flags</a>
+      <a class="glass" href="#/calendar">See the schedule</a>
+    </div>
+    <div class="stack" aria-label="Top measured wins">
+      <button class="folder f1" data-uc="Engineering documentation from customer spec" type="button"><span class="tab">Engineering</span><small>Nate Shopbell</small><b>Ford kit documentation</b><small>A week or more down to about 20 minutes</small></button>
+      <button class="folder f2" data-uc="Customs, HS-code & import-restriction analysis" type="button"><span class="tab">Mexico</span><small>Silvestre Lopez</small><b>Import restriction review</b><small>2 to 3 days down to minutes</small></button>
+      <button class="folder f3" data-uc="FedEx freight invoice allocation tool" type="button"><span class="tab">Supply Chain</span><small>Jason Chen</small><b>FedEx invoice check</b><small>2 hours a week down to 5 minutes</small></button>
+    </div>
+  </section>
+
+  <section class="grid g4 stagger" style="margin-top:16px">
+    ${kp.map((k, i) => `<article class="card hover kpi" style="--i:${i}">
+      <div class="lab">${k[0]}</div>
+      <div class="row"><div><span class="big" data-count="${k[1]}">0</span><span class="delta">${k[2]}</span><div class="foot">${k[4]}</div></div><div class="mini" aria-hidden="true">${k[3]}</div></div></article>`).join("")}
+  </section>
+
+  <section class="grid main-grid">
+    <article class="card">
+      <div class="chart-head">
+        <div><h2>Use case mix</h2><p class="sub">Hover a bar for the split. Click it to open those use cases.</p></div>
+        <div class="seg" id="mode" role="group" aria-label="Group by">
+          <button type="button" data-m="d" aria-pressed="true">Department</button>
+          <button type="button" data-m="t" aria-pressed="false">Type</button>
+          <button type="button" data-m="r" aria-pressed="false">Risk</button>
+        </div>
+      </div>
+      <div class="legend"><span><i style="background:var(--blue)"></i>Plausible</span><span><i style="background:var(--amber)"></i>Potential</span></div>
+      <div id="chart"></div>
+    </article>
+    <div class="grid" style="align-content:start">
+      <article class="card">
+        <h2>Program schedule</h2><p class="sub">Next dates that matter</p>
+        <div class="sched">
+          ${shown.map(e => { const d = new Date(e.d + "T00:00"); const isToday = d.getTime() === today.getTime();
+            return `<div class="ev${isToday ? " today" : ""}"><div class="d"><b>${d.getDate()}</b><span>${d.toLocaleString("en-US", { month: "short" })}</span></div><div><div class="tt">${esc(e.t)}${isToday ? " (today)" : ""}</div><div class="ss">${esc(e.s || "")}</div></div></div>`; }).join("")}
+        </div>
+      </article>
+      <article class="card">
+        <h2>Ask the data</h2><p class="sub">Keyword search across every use case. No AI model involved.</p>
+        <form class="ask" id="askForm"><input id="askIn" type="search" placeholder="Try Epicor, license, High risk" aria-label="Search use cases"><button class="btn" type="submit">Search</button></form>
+        <div class="sugg">${["Epicor", "license", "Claude", "Excel", "customer"].map(s => `<button type="button" class="chip" data-s="${s}">${s}</button>`).join("")}</div>
+        <div class="results" id="askOut" aria-live="polite"></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="grid twocol" style="margin-top:16px">
+    <article class="card">
+      <h2>Pipeline health</h2><p class="sub">How complete the evidence is</p>
+      <div class="prog">${(() => {
+        const rated = DATA.filter(r => riskBucket(r.r) !== "Not rated").length;
+        const rows = [
+          ["Working today", p, DATA.length],
+          ["Has a risk tier recorded", rated, DATA.length],
+          ["Has a measured before/after", BA.length, DATA.length],
+          ["Has data classification recorded", DATA.filter(r => r.dc !== "Not recorded").length, DATA.length]
+        ];
+        return rows.map(([l, a, b]) => `<div><div class="t"><b>${l}</b><span>${a} of ${b} · ${Math.round(a / b * 100)}%</span></div><div class="pbar"><i style="width:${a / b * 100}%"></i></div></div>`).join("");
+      })()}</div>
+      <p class="note">Classification starts at zero because no session record states it. Set it in a use case's drawer, or in the SharePoint list.</p>
+    </article>
+    <article class="card">
+      <h2>Biggest unbuilt opportunities</h2><p class="sub">Sized by the champions, not audited</p>
+      <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+        ${OPPS.map(o => `<div><div class="big-n"><span data-count="${o.n}">0</span></div><div style="font-size:12px;color:var(--muted)">${o.u}</div><div style="font-weight:600;font-size:13.5px;margin-top:4px">${o.l}</div><div style="font-size:12px;color:var(--muted)">${o.s}</div></div>`).join("")}
+      </div>
+    </article>
+  </section>`;
+
+  /* chart */
+  const groups = {
+    d: () => { const m = {}; DATA.forEach(r => (m[r.d] = m[r.d] || []).push(r)); return Object.entries(m).sort((a, b) => b[1].length - a[1].length); },
+    t: () => TYPES.map(t => [TYPE_LABEL[t], DATA.filter(r => r.t.includes(t))]),
+    r: () => RISK_ORDER.map(b => [b, DATA.filter(r => riskBucket(r.r) === b)])
+  };
+  const chart = $("#chart", root);
+  let mode = "d";
+  function drawChart() {
+    const g = groups[mode]().filter(([, rows]) => rows.length);
+    const max = Math.max(...g.map(([, rows]) => rows.length));
+    chart.innerHTML = `<div style="position:relative"><div class="bars">${g.map(([name, rows], i) => {
+      const pp = rows.filter(r => status(r) === "P").length, qq = rows.length - pp;
+      return `<button class="bar" type="button" data-i="${i}" aria-label="${esc(name)}: ${pp} plausible, ${qq} potential"><div class="stk" style="--k:${i};height:${rows.length / max * 100}%"><div class="q" style="flex:${qq}"></div><div class="p" style="flex:${pp}"></div></div></button>`;
+    }).join("")}</div><div class="labels">${g.map(([name]) => `<span title="${esc(name)}">${esc(name)}</span>`).join("")}</div><div class="tip" id="tip"></div></div>`;
+    const tip = $("#tip", chart), wrap = chart.firstElementChild;
+    $$(".bar", chart).forEach(b => {
+      const [name, rows] = g[+b.dataset.i];
+      const pp = rows.filter(r => status(r) === "P").length;
+      const show = () => {
+        const br = b.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+        tip.innerHTML = `<span class="t">${esc(name)}</span><b>${rows.length} use cases</b><span class="t">${pp} plausible · ${rows.length - pp} potential</span>`;
+        tip.style.left = Math.min(Math.max(0, br.left - wr.left + br.width / 2 - 85), wr.width - 180) + "px";
+        tip.style.top = "8px";
+        tip.classList.add("on");
+      };
+      b.addEventListener("pointerenter", show); b.addEventListener("focus", show);
+      b.addEventListener("pointerleave", () => tip.classList.remove("on")); b.addEventListener("blur", () => tip.classList.remove("on"));
+      b.addEventListener("click", () => go("use-cases", mode === "d" ? { d: name } : mode === "t" ? { t: TYPES.find(t => TYPE_LABEL[t] === name) } : { risk: name }));
+    });
+  }
+  drawChart();
+  $("#mode", root).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    mode = b.dataset.m;
+    $$("#mode button", root).forEach(x => x.setAttribute("aria-pressed", x === b));
+    drawChart();
+  });
+
+  /* folders */
+  $$(".folder", root).forEach(f => f.addEventListener("click", () => openDrawer(f.dataset.uc)));
+
+  /* search */
+  const out = $("#askOut", root);
+  function runSearch(term) {
+    const t = term.trim().toLowerCase();
+    if (!t) { out.innerHTML = ""; return; }
+    const words = t.split(/\s+/);
+    const hits = DATA.map(r => {
+      const hay = (r.n + " " + r.w + " " + r.d + " " + r.tool + " " + r.v + " " + r.x + " " + r.r + " " + r.t.map(x => TYPE_LABEL[x]).join(" ")).toLowerCase();
+      const score = words.reduce((s, w) => s + (hay.includes(w) ? (r.n.toLowerCase().includes(w) ? 3 : 1) : 0), 0);
+      return { r, score };
+    }).filter(x => x.score >= words.length).sort((a, b) => b.score - a.score).slice(0, 6);
+    out.innerHTML = hits.length ? hits.map(({ r }, i) => `<button class="res" style="animation-delay:${i * 40}ms" data-n="${esc(r.n)}" type="button"><b>${esc(r.n)}</b><br><small>${esc(r.d)} · ${status(r) === "P" ? "Plausible" : "Potential"} · ${esc(r.r)}</small></button>`).join("") : `<div class="note">No use cases match "${esc(term)}".</div>`;
+  }
+  $("#askForm", root).addEventListener("submit", e => { e.preventDefault(); runSearch($("#askIn", root).value); });
+  $$(".chip[data-s]", root).forEach(c => c.addEventListener("click", () => { $("#askIn", root).value = c.dataset.s; runSearch(c.dataset.s); }));
+  out.addEventListener("click", e => { const b = e.target.closest(".res"); if (b) openDrawer(b.dataset.n); });
+}
+
+/* ---------- USE CASES ---------- */
+const filt = { q: "", t: "all", d: "all", risk: "all", champ: "all", view: "board" };
+function useCases(root, params) {
+  Object.assign(filt, { q: "", t: "all", d: "all", risk: "all", champ: "all" }, params);
+  const depts = [...new Set(DATA.map(r => r.d))].sort();
+  root.innerHTML = pageHead("Use", "cases", "Drag a card between columns to promote or demote it. Your moves save in this browser.",
+    `<div class="seg" id="view" role="group" aria-label="View"><button type="button" data-v="board" aria-pressed="${filt.view === "board"}">Board</button><button type="button" data-v="list" aria-pressed="${filt.view === "list"}">List</button></div>`) + `
+  <div class="toolbar">
+    <input class="field" id="q" type="search" placeholder="Search use case, person, tool" aria-label="Search" value="${esc(filt.q)}">
+    <select class="field" id="fd" aria-label="Department"><option value="all">All departments</option>${depts.map(d => `<option${d === filt.d ? " selected" : ""}>${esc(d)}</option>`).join("")}</select>
+    <select class="field" id="fr" aria-label="Risk"><option value="all">All risk</option>${RISK_ORDER.map(b => `<option${b === filt.risk ? " selected" : ""}>${b}</option>`).join("")}</select>
+    <div class="seg" id="ft" role="group" aria-label="Type"><button type="button" data-t="all" aria-pressed="${filt.t === "all"}">All</button>${TYPES.map(t => `<button type="button" data-t="${t}" aria-pressed="${filt.t === t}">${TYPE_LABEL[t]}</button>`).join("")}</div>
+    ${filt.champ !== "all" ? `<button class="chip" id="clrC" type="button">Champion: ${esc(filt.champ)} ✕</button>` : ""}
+    <button class="btn ghost" id="reset" type="button" ${Object.keys(overrides).length ? "" : "hidden"}>Reset ${Object.keys(overrides).length} moves</button>
+    <span class="count" id="cnt"></span>
+  </div>
+  <div id="body"></div>`;
+  const body = $("#body", root);
+  const match = r => (filt.t === "all" || r.t.includes(filt.t)) && (filt.d === "all" || r.d === filt.d) && (filt.risk === "all" || riskBucket(r.r) === filt.risk) &&
+    (filt.champ === "all" || r.w.includes(filt.champ)) && (!filt.q || (r.n + " " + r.w + " " + r.tool + " " + r.v + " " + r.d).toLowerCase().includes(filt.q.toLowerCase()));
+  function draw() {
+    const rows = DATA.filter(match);
+    $("#cnt", root).textContent = `${rows.length} of ${DATA.length}`;
+    $("#reset", root).hidden = !Object.keys(overrides).length;
+    $("#reset", root).textContent = `Reset ${Object.keys(overrides).length} moves`;
+    if (filt.view === "list") {
+      body.innerHTML = `<div class="card" style="padding:8px 12px;overflow:auto"><table class="list-table"><thead><tr><th>Use case</th><th>Status</th><th>Type</th><th>Who</th><th>Risk</th></tr></thead><tbody>${rows.map(r => `<tr class="clk" tabindex="0" data-n="${esc(r.n)}"><td><b>${esc(r.n)}</b><div style="color:var(--muted);font-size:12.5px">${esc(r.v)}</div></td><td>${status(r) === "P" ? "Plausible" : "Potential"}</td><td><div class="tags" style="margin:0">${tags(r)}</div></td><td>${esc(r.w)}<div style="color:var(--muted);font-size:12.5px">${esc(r.d)}</div></td><td>${riskEl(r)}</td></tr>`).join("")}</tbody></table></div>`;
+      $$("tr.clk", body).forEach(tr => { tr.addEventListener("click", () => openDrawer(tr.dataset.n)); tr.addEventListener("keydown", e => { if (e.key === "Enter") openDrawer(tr.dataset.n); }); });
+      return;
+    }
+    const col = (s, label, color) => {
+      const items = rows.filter(r => status(r) === s);
+      return `<section class="col" data-s="${s}" aria-label="${label}"><h3><i style="background:${color}"></i>${label}<span class="n">${items.length}</span></h3><div class="stack-list">${items.map((r, i) => `
+        <article class="uc" draggable="true" tabindex="0" data-n="${esc(r.n)}" style="--i:${i}"><h4>${esc(r.n)}</h4><div class="meta">${esc(r.w)} · ${esc(r.d)}</div><p class="val">${esc(r.v)}</p><div class="tags">${tags(r)}${riskEl(r)}</div></article>`).join("") || `<p class="note">Nothing here for these filters.</p>`}</div></section>`;
+    };
+    body.innerHTML = `<div class="board">${col("P", "Plausible", "var(--blue)")}${col("Q", "Potential", "var(--amber)")}</div>`;
+    $$(".uc", body).forEach(c => {
+      c.addEventListener("click", () => openDrawer(c.dataset.n));
+      c.addEventListener("keydown", e => { if (e.key === "Enter") openDrawer(c.dataset.n); });
+      c.addEventListener("dragstart", e => { c.classList.add("drag"); e.dataTransfer.setData("text/plain", c.dataset.n); e.dataTransfer.effectAllowed = "move"; });
+      c.addEventListener("dragend", () => c.classList.remove("drag"));
+    });
+    $$(".col", body).forEach(col => {
+      col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("over"); });
+      col.addEventListener("dragleave", () => col.classList.remove("over"));
+      col.addEventListener("drop", e => {
+        e.preventDefault(); col.classList.remove("over");
+        const r = byName(e.dataTransfer.getData("text/plain")); if (!r) return;
+        moveTo(r, col.dataset.s);
+      });
+    });
+  }
+  draw();
+  window.__redraw = draw;
+  $("#q", root).addEventListener("input", e => { filt.q = e.target.value; draw(); });
+  $("#fd", root).addEventListener("change", e => { filt.d = e.target.value; draw(); });
+  $("#fr", root).addEventListener("change", e => { filt.risk = e.target.value; draw(); });
+  $("#ft", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filt.t = b.dataset.t; $$("#ft button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+  $("#view", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filt.view = b.dataset.v; $$("#view button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+  $("#reset", root).addEventListener("click", () => { overrides = {}; store.set("hub.moves", overrides); draw(); toast("Moves reset"); });
+  const clr = $("#clrC", root); if (clr) clr.addEventListener("click", () => go("use-cases"));
+}
+function moveTo(r, s) {
+  if (status(r) === s) return;
+  if (SRC.live && SRC.writes && r.id) {
+    api("PATCH", "/api/usecases/" + r.id, { Status: s === "P" ? "Plausible" : "Potential" })
+      .then(() => { r.s = s; window.__redraw && window.__redraw(); toast("Saved to SharePoint"); })
+      .catch(e => toast("Save failed: " + e.message));
+    return;
+  }
+  if (s === r.s) delete overrides[r.n]; else overrides[r.n] = s;
+  store.set("hub.moves", overrides);
+  const apply = () => window.__redraw && window.__redraw();
+  if (document.startViewTransition && !reduced()) document.startViewTransition(apply); else apply();
+  toast(`Moved to ${s === "P" ? "Plausible" : "Potential"}`);
+}
+
+/* ---------- DRAWER ---------- */
+function jevPayload(r) {
+  return {
+    state: { use_case: r.n, what_it_does: r.v, champions: r.w, department: r.d, tool: r.tool, stated_risk: r.r, next_step: r.x },
+    model: "jev-latest",
+    questions: {
+      status: { type: "choice", instructions: "Is this use case working today, or only an opportunity?", criteria: { plausible: "Works today or is doable now with Copilot or Claude as they stand", potential: "Needs a build, a data connection, a license, or more discovery first" } },
+      needs_skill: { type: "noul", instructions: "Does this need a reusable prompt, Claude Project, or Copilot instruction set?" },
+      needs_connector: { type: "noul", instructions: "Does this need a live link to a business system such as Epicor, NetSuite, Snowflake, SharePoint, or Outlook?" },
+      needs_app: { type: "noul", instructions: "Does this need a built tool, macro, automation flow, site, or dashboard?" },
+      risk: { type: "choice", instructions: "How risky is a wrong output here?", criteria: { low: "Internal, easily corrected", medium: "Internal decisions or customer-adjacent", high: "Safety, legal, HR, compliance, pricing, or customer commitments" } }
+    }
+  };
+}
+function openDrawer(name) {
+  const r = byName(name); if (!r) return;
+  const d = $("#drawer"), isP = status(r) === "P";
+  d.innerHTML = `<button class="close" id="dClose" type="button" aria-label="Close">✕</button>
+    <span class="status ${isP ? "s-ready" : "s-support"}"><i></i>${isP ? "Plausible" : "Potential"}</span>
+    <h2>${esc(r.n)}</h2><div class="tags" style="margin:0">${tags(r)}</div>
+    <dl><dt>Who</dt><dd>${esc(r.w)}</dd><dt>Department</dt><dd>${esc(r.d)} · ${esc(r.bu)}</dd><dt>Tool</dt><dd>${esc(r.tool)}</dd><dt>Evidence</dt><dd>${esc(r.v)}</dd><dt>Risk</dt><dd>${esc(r.r)}</dd>
+    <dt>Data class</dt><dd>${SRC.live && SRC.writes && r.id ? `<select class="field" id="dDc" aria-label="Data classification">${DATACLASS.map(c => `<option${c === r.dc ? " selected" : ""}>${c}</option>`).join("")}</select>` : esc(r.dc) + (r.dc === "Not recorded" ? ` <span class="note" style="margin:0">(set in SharePoint)</span>` : "")}</dd>
+    <dt>${isP ? "Next" : "Gate"}</dt><dd>${esc(r.x)}</dd></dl>
+    <div class="actions">
+      <button class="btn" id="dMove" type="button">${isP ? "Demote to Potential" : "Promote to Plausible"}</button>
+      <button class="btn ghost" id="dJev" type="button">Copy Jev payload</button>
+      <button class="btn ghost" id="dWho" type="button">More from ${esc(r.w.split(",")[0])}</button>
+    </div>
+    <p class="note">The Jev payload is the typed question set for TypeSafe's API. Running it needs an API key held server-side, which IXS does not have.</p>`;
+  d.classList.add("on"); $("#scrim").classList.add("on"); d.setAttribute("aria-hidden", "false");
+  $("#dClose").focus();
+  $("#dClose").onclick = closeDrawer;
+  $("#dMove").onclick = () => { moveTo(r, isP ? "Q" : "P"); openDrawer(name); };
+  const dc = $("#dDc");
+  if (dc) dc.onchange = async () => {
+    try { await api("PATCH", "/api/usecases/" + r.id, { DataClass: dc.value }); r.dc = dc.value; toast("Data class saved to SharePoint"); } catch (e) { dc.value = r.dc; toast("Save failed: " + e.message); }
+  };
+  $("#dJev").onclick = () => { const s = JSON.stringify(jevPayload(r), null, 2); (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => toast("Payload copied"), () => toast("Copy blocked by the browser")); };
+  $("#dWho").onclick = () => { closeDrawer(); go("use-cases", { champ: r.w.split(",")[0].trim() }); };
+}
+function closeDrawer() { $("#drawer").classList.remove("on"); $("#scrim").classList.remove("on"); $("#drawer").setAttribute("aria-hidden", "true"); }
+$("#scrim").addEventListener("click", () => { closeDrawer(); closePal(); });
+
+/* ---------- CHAMPIONS ---------- */
+function champions(root) {
+  root.innerHTML = pageHead("The", "champions", "One card per seat. Click a card to see their use cases.") + `<section class="grid people stagger">${CHAMPIONS.map((c, i) => {
+    const mine = DATA.filter(r => r.w.includes(c.key));
+    const [lab, cls] = READY[c.ready];
+    return `<button class="card hover person" style="--i:${i}" data-k="${esc(c.key)}" type="button">
+      <div class="av" style="background:${grad(c.name)}">${esc(initials(c.name))}</div>
+      <h3>${esc(c.name)}</h3><div class="m">${esc(c.dept)} · ${esc(c.bu)}${c.date ? " · session " + new Date(c.date + "T00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : " · session date not recorded"}</div>
+      <p class="hl">${esc(c.hl)}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="status ${cls}"><i></i>${lab}</span><span class="m"><b style="color:var(--ink)">${mine.length}</b> use cases</span></div></button>`;
+  }).join("")}</section><p class="note">Readiness is my read of each record. Silvestre's and Nate's records have no session date.</p>`;
+  $$(".person", root).forEach(b => b.addEventListener("click", () => go("use-cases", { champ: b.dataset.k })));
+}
+
+/* ---------- CALENDAR ---------- */
+let calMonth = new Date(2026, 8, 1), calSel = null;
+function calendar(root) {
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (!calSel) calSel = EVENTS.some(e => e.d === iso(today)) ? iso(today) : "2026-09-30";
+  root.innerHTML = pageHead("Program", "calendar", "Discovery sessions ran September 11 to 24. Four confirmations are due September 30. Launch is October 1.",
+    `<div class="seg" id="cm" role="group" aria-label="Month"><button type="button" data-m="8" aria-pressed="${calMonth.getMonth() === 8}">September</button><button type="button" data-m="9" aria-pressed="${calMonth.getMonth() === 9}">October</button></div>`) + `
+  <section class="grid cal"><article class="card"><div class="cal-grid" id="cg"></div></article><article class="card" id="cs"></article></section>`;
+  function draw() {
+    const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), start = first.getDay(), dim = new Date(y, m + 1, 0).getDate();
+    let h = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => `<div class="dow">${d}</div>`).join("");
+    for (let i = 0; i < start; i++) h += `<div></div>`;
+    for (let d = 1; d <= dim; d++) {
+      const key = iso(new Date(y, m, d)), ev = EVENTS.filter(e => e.d === key);
+      h += `<button class="day${key === iso(today) ? " today" : ""}${key === calSel ? " sel" : ""}" data-d="${key}" type="button" aria-label="${key}${ev.length ? ", " + ev.length + " events" : ""}"><span class="dn">${d}</span>${ev.slice(0, 2).map(e => `<span class="dot ${e.k}">${esc(e.t.replace(/^Sessions?: /, ""))}</span>`).join("")}</button>`;
+    }
+    $("#cg", root).innerHTML = h;
+    $$(".day", root).forEach(b => b.addEventListener("click", () => { calSel = b.dataset.d; draw(); }));
+    const ev = EVENTS.filter(e => e.d === calSel);
+    const dd = new Date(calSel + "T00:00");
+    $("#cs", root).innerHTML = `<h2>${dd.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</h2><p class="sub">${ev.length ? ev.length + " on the calendar" : "Nothing scheduled"}</p><div class="sched">${ev.map(e => `<div class="ev"><div class="d"><b>${dd.getDate()}</b><span>${dd.toLocaleString("en-US", { month: "short" })}</span></div><div><div class="tt">${esc(e.t)}</div><div class="ss">${esc(e.s || "")}</div></div></div>`).join("")}</div>
+      <p class="note">Legend: blue sessions, amber deadline, green launch, indigo meeting.</p>`;
+  }
+  draw();
+  $("#cm", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; calMonth = new Date(2026, +b.dataset.m, 1); $$("#cm button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+}
+
+/* ---------- VALUE ---------- */
+function value(root) {
+  root.innerHTML = pageHead("Where the", "value is", "Before and after, in each champion's own words. Bars are scaled to their estimates, not measured.") + `
+  <section class="grid twocol">
+    <article class="card"><h2>Measured wins</h2><p class="sub">Self-reported time savings</p><div class="ba">${BA.map((b, i) => `<div><div class="who"><b>${esc(b.who)}</b><span>${esc(b.task)}</span></div>
+      <div class="tr b"><i style="width:100%;animation-delay:${i * 90}ms"></i></div><small>Before: ${esc(b.before)}</small>
+      <div class="tr a"><i style="width:${b.pct}%;animation-delay:${i * 90 + 250}ms"></i></div><small>After: ${esc(b.after)}</small></div>`).join("")}</div></article>
+    <div class="grid" style="align-content:start">
+      <article class="card"><h2>Biggest unbuilt opportunities</h2><p class="sub">The numbers worth chasing next</p>
+        <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">${OPPS.map(o => `<div><div class="big-n"><span data-count="${o.n}">0</span></div><div style="font-size:12px;color:var(--muted)">${o.u}</div><div style="font-weight:600;margin-top:4px">${o.l}</div><div style="font-size:12px;color:var(--muted)">${o.s}</div></div>`).join("")}</div></article>
+      <article class="card"><h2>Where AI went wrong</h2><p class="sub">Copy these into training</p><ul class="clean">${LESSONS.map(([a, b]) => `<li><div><b>${esc(a)}.</b> ${esc(b)}</div></li>`).join("")}</ul></article>
+    </div>
+  </section>`;
+}
+
+/* ---------- GOVERNANCE ---------- */
+function governance(root) {
+  const counts = RISK_ORDER.map(b => [b, DATA.filter(r => riskBucket(r.r) === b).length]);
+  const total = DATA.length, C = 2 * Math.PI * 62;
+  let off = 0;
+  const arcs = counts.map(([b, n]) => { const len = n / total * C, el = `<circle cx="85" cy="85" r="62" stroke="${RISK_COLOR[b]}" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" data-b="${b}"><title>${b}: ${n}</title></circle>`; off += len; return el; }).join("");
+  const list = (arr, key) => arr.map(([id, t]) => `<li class="${checks[id] ? "done" : ""}"><button class="check" role="checkbox" aria-checked="${!!checks[id]}" aria-label="Mark done" data-id="${id}" type="button"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></button><span>${esc(t)}</span></li>`).join("");
+  root.innerHTML = pageHead("Governance", "& blockers", "Flags for Cybersecurity, and blockers that route to the AI team. Tick items off as they close. Ticks save in this browser.") + `
+  <section class="grid twocol">
+    <article class="card"><h2>Risk mix</h2><p class="sub">Click a slice to open those use cases</p>
+      <div class="donut-wrap"><svg viewBox="0 0 170 170" role="img" aria-label="Risk distribution">${arcs}</svg>
+      <div class="dl-leg">${counts.map(([b, n]) => `<div><i style="background:${RISK_COLOR[b]}"></i>${b}: <b>${n}</b></div>`).join("")}</div></div>
+      <p class="note">Risk is the champion's stated tier, bucketed. HR and safety items are High by program policy.</p></article>
+    <article class="card"><h2>High risk and unclassified</h2><p class="sub">${DATA.filter(r => riskBucket(r.r) === "High" && r.dc === "Not recorded").length} use cases need a data classification first</p>
+      <ul class="clean">${DATA.filter(r => riskBucket(r.r) === "High" && r.dc === "Not recorded").map(r => `<li><div><button class="chip" data-open="${esc(r.n)}" type="button">${esc(r.n)}</button> <span class="note" style="margin:0">${esc(r.d)}</span></div></li>`).join("") || "<li>Everything rated High has a classification.</li>"}</ul></article>
+    <article class="card"><h2>Flags for Talena</h2><p class="sub" id="fp"></p><ul class="clean" id="fl">${list(FLAGS)}</ul></article>
+    <article class="card"><h2>Blockers for the AI team</h2><p class="sub" id="bp"></p><ul class="clean" id="bl">${list(BLOCKERS)}</ul></article>
+  </section>`;
+  const prog = () => {
+    const f = FLAGS.filter(([id]) => checks[id]).length, b = BLOCKERS.filter(([id]) => checks[id]).length;
+    $("#fp", root).textContent = `${f} of ${FLAGS.length} closed`; $("#bp", root).textContent = `${b} of ${BLOCKERS.length} closed`;
+  };
+  prog();
+  root.addEventListener("click", e => {
+    const c = e.target.closest(".check");
+    if (c) { const id = c.dataset.id; checks[id] = !checks[id]; store.set("hub.checks", checks); c.setAttribute("aria-checked", !!checks[id]); c.closest("li").classList.toggle("done", !!checks[id]); prog(); return; }
+    const s = e.target.closest("circle[data-b]"); if (s) { go("use-cases", { risk: s.dataset.b }); return; }
+    const o = e.target.closest("[data-open]"); if (o) openDrawer(o.dataset.open);
+  });
+}
+
+/* ---------- FOLLOW-UPS ---------- */
+let fuFilter = "open";
+function followupsPage(root) {
+  const canWrite = SRC.live && SRC.writes;
+  root.innerHTML = pageHead("Follow-up", "tracker", "Every action the session records assign to someone. Due dates appear only where a record states one.",
+    `<div class="seg" id="fuF" role="group" aria-label="Filter">${[["open", "Open"], ["overdue", "Overdue"], ["done", "Done"], ["all", "All"]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${fuFilter === v}">${l}</button>`).join("")}</div>`) + `
+  <section class="grid main-grid">
+    <article class="card"><div id="fuList"></div></article>
+    <article class="card"><h2>Add a follow-up</h2><p class="sub">${canWrite ? "Saves to the Champion Follow-ups list." : "Writes are off, so this form is disabled."}</p>
+      <form id="fuForm" class="grid" style="gap:10px"${canWrite ? "" : " inert"}>
+        <input class="field" name="n" placeholder="What needs to happen" aria-label="Action" required maxlength="200">
+        <input class="field" name="o" placeholder="Owner" aria-label="Owner" maxlength="100">
+        <input class="field" name="due" type="date" aria-label="Due date">
+        <input class="field" name="rel" placeholder="Related champion or use case" aria-label="Related" maxlength="200">
+        <button class="btn" type="submit"${canWrite ? "" : " disabled"}>Add follow-up</button>
+      </form></article>
+  </section>`;
+  const list = $("#fuList", root);
+  function draw() {
+    const rows = FOLLOWUPS.filter(f => fuFilter === "all" || (fuFilter === "done" ? fuDone(f) : fuFilter === "overdue" ? overdue(f) : !fuDone(f)))
+      .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
+    list.innerHTML = rows.length ? `<table class="list-table"><thead><tr><th></th><th>Action</th><th>Owner</th><th>Due</th></tr></thead><tbody>${rows.map(f => {
+      const d = f.due ? new Date(f.due + "T00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "No date";
+      return `<tr><td><button class="check" role="checkbox" aria-checked="${fuDone(f)}" aria-label="Mark done" data-k="${esc(f.id || f.n)}" type="button"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></button></td>
+        <td class="${fuDone(f) ? "done" : ""}"><b>${esc(f.n)}</b><div style="color:var(--muted);font-size:12.5px">${esc(f.rel)}</div></td><td>${esc(f.o)}</td>
+        <td style="white-space:nowrap${overdue(f) ? ";color:var(--bad);font-weight:700" : ""}">${d}${overdue(f) ? " · overdue" : ""}</td></tr>`;
+    }).join("")}</tbody></table>` : `<p class="note">Nothing here.</p>`;
+  }
+  draw();
+  $("#fuF", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; fuFilter = b.dataset.v; $$("#fuF button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+  list.addEventListener("click", async e => {
+    const c = e.target.closest(".check"); if (!c) return;
+    const f = FOLLOWUPS.find(x => String(x.id || x.n) === c.dataset.k); if (!f) return;
+    if (f.id && canWrite) {
+      const next = fuDone(f) ? "Open" : "Done";
+      try { await api("PATCH", "/api/followups/" + f.id, { Status: next }); f.st = next; toast("Saved to SharePoint"); } catch (er) { toast("Save failed: " + er.message); }
+    } else { checks["fu:" + f.n] = !checks["fu:" + f.n]; store.set("hub.checks", checks); }
+    draw();
+  });
+  $("#fuForm", root).addEventListener("submit", async e => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.target));
+    try { const r = await api("POST", "/api/followups", fd); FOLLOWUPS.push({ id: r.id, n: fd.n, o: fd.o, due: fd.due, rel: fd.rel, st: "Open" }); e.target.reset(); toast("Added to SharePoint"); draw(); } catch (er) { toast("Save failed: " + er.message); }
+  });
+}
+
+/* ---------- INTAKE: builds a ServiceNow incident for SNOW-ASG-AI_IT ---------- */
+const SNOW_GROUP = "SNOW-ASG-AI_IT";
+// Active incident categories on the IXS instance, as returned by the ServiceNow connector on 2026-10-01.
+const SN_SUB = {
+  "Account & Access": ["Account Lockout", "Application Access", "MFA / Authentication"],
+  "Business Applications": ["Access / Permissions", "Dashboard / Report", "Data Issue", "Error / Functionality", "Integration / Interface", "Other", "Output / Forms", "Performance / Availability"],
+  "End-User Software": ["Exchange / Mailbox", "Office Desktop Apps", "OneDrive", "Other Software", "Outlook", "SharePoint", "Teams", "Web Browser", "Windows OS"],
+  "General": ["Other"],
+  "Hardware": ["Desktop/Laptop", "Docking Station", "Meeting Room Technology", "Mobile Device", "Monitor", "Other", "Peripheral", "Scanner", "UPS"],
+  "Infrastructure": ["Backup & Recovery", "Cloud Services", "Database", "Server", "Storage / File Share", "Virtualization"],
+  "Network": ["DNS / DHCP / IP", "LAN/WAN", "Network Hardware (Switch/Router)", "Other", "VPN", "Wi-Fi"],
+  "Printer": ["Label Printer", "Network Printer / MFP", "Print Queue / Driver"],
+  "Security": ["Antivirus / Endpoint Protection", "Malware", "Phishing / Suspicious Email", "Unauthorized Access / Data Loss"],
+  "Telephony": ["Desk Phone", "Softphone", "Voicemail"]
+};
+const SN_CATEGORY = Object.keys(SN_SUB).map(c => [c, c]);
+const subDefault = c => (SN_SUB[c] || []).includes("Other") ? "Other" : (SN_SUB[c] || [""])[0];
+const subOptions = c => (SN_SUB[c] || []).map(s => `<option value="${esc(s)}"${s === subDefault(c) ? " selected" : ""}>${esc(s)}</option>`).join("");
+const SN_LEVEL = [["1", "1 - High"], ["2", "2 - Medium"], ["3", "3 - Low"]];
+function ticketFrom(fd) {
+  const g = k => String(fd.get(k) || "").trim();
+  const lines = [
+    ["Champion(s)", g("w")], ["Department", g("d")], ["Business unit", g("bu")], ["Approved tool", g("tool")],
+    ["Status", g("s") === "P" ? "Plausible (working today)" : "Potential (idea)"], ["Build type", fd.getAll("t").map(t => TYPE_LABEL[t]).join(", ")],
+    ["Data classification", g("dc")], ["Risk (champion's view)", g("r")], ["Evidence or pain point", g("v")], ["Next step or gate", g("x")]
+  ].filter(([, v]) => v && v !== "Not recorded");
+  const head = g("description");
+  const description = (head ? head + "\n\n" : "") + "--- AI Champion intake details ---\n" + lines.map(([k, v]) => k + ": " + v).join("\n") + "\n\nSubmitted via AI Champion Hub";
+  const short = g("short");
+  return {
+    caller: g("caller"), short_description: short ? (/^AI Champion/i.test(short) ? short : "AI Champion intake: " + short) : "",
+    category: g("category"), subcategory: g("subcategory"), impact: g("impact"), urgency: g("urgency"), assignment_group: SNOW_GROUP, description
+  };
+}
+function intakePage(root) {
+  const depts = [...new Set(DATA.map(r => r.d))].sort();
+  const mode = SRC.snow && SRC.snow.create ? "live" : "copy";
+  const lab = { live: "Create incident", copy: "Copy ticket text" }[mode];
+  const note = { live: `Creates a real incident in ServiceNow, assigned to ${SNOW_GROUP}.`, copy: "Step 1: copy this and file it in ServiceNow. The Claude connector cannot create incidents." }[mode];
+  const sel = (name, opts, def) => `<select class="field" name="${name}" style="width:100%;margin-top:6px">${opts.map(([v, l]) => `<option value="${v}"${v === def ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+  root.innerHTML = pageHead("Request an", "AI ticket", "Fields follow the ServiceNow incident form. Anything ServiceNow has no field for goes into the description.") + `
+  <section class="grid main-grid" style="align-items:start">
+  <form id="inForm" class="card grid" style="gap:14px">
+    <h2>Incident</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+      <label>Caller (work email)<input class="field" name="caller" type="email" required maxlength="160" placeholder="name@ixscoatings.com" style="width:100%;margin-top:6px"></label>
+      <label>Assignment group<input class="field" value="${SNOW_GROUP}" readonly aria-readonly="true" style="width:100%;margin-top:6px"></label>
+      <label>Category${sel("category", SN_CATEGORY, "Business Applications")}</label>
+      <label>Subcategory<select class="field" name="subcategory" id="subSel" style="width:100%;margin-top:6px">${subOptions("Business Applications")}</select></label>
+      <label>Impact${sel("impact", SN_LEVEL, "3")}</label>
+      <label>Urgency${sel("urgency", SN_LEVEL, "3")}</label>
+    </div>
+    <label>Short description<input class="field" name="short" required maxlength="140" placeholder="Use case or request in one line" style="width:100%;margin-top:6px"></label>
+    <label>Description<textarea class="field" name="description" rows="4" maxlength="4000" style="width:100%;height:auto;padding:10px 14px;margin-top:6px" placeholder="What do you need from the AI IT team?"></textarea></label>
+    <h2 style="margin-top:6px">AI Champion details <span class="note" style="font-weight:400;margin:0">(no ServiceNow field, so these go into the description)</span></h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+      <label>Champion(s)<input class="field" name="w" maxlength="200" style="width:100%;margin-top:6px"></label>
+      <label>Department<input class="field" name="d" list="deptL" maxlength="100" style="width:100%;margin-top:6px"><datalist id="deptL">${depts.map(d => `<option value="${esc(d)}">`).join("")}</datalist></label>
+      <label>Business unit${sel("bu", [["GFX", "GFX"], ["LINE-X", "LINE-X"], ["Ultimate Linings", "Ultimate Linings"]], "GFX")}</label>
+      <label>Approved tool<input class="field" name="tool" maxlength="200" placeholder="Copilot or Claude Enterprise" style="width:100%;margin-top:6px"></label>
+      <label>Status${sel("s", [["Q", "Potential (idea)"], ["P", "Plausible (working)"]], "Q")}</label>
+      <label>Data classification${sel("dc", DATACLASS.map(c => [c, c]), "Not recorded")}</label>
+    </div>
+    <fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px 14px"><legend style="font-size:13px;color:var(--muted)">What it takes to build</legend>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">${TYPES.map(t => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="t" value="${t}">${TYPE_LABEL[t]}</label>`).join("")}</div></fieldset>
+    <label>Risk, as the champion sees it<input class="field" name="r" maxlength="100" placeholder="Low, Medium, High. HR, legal, safety, and compliance default to High" style="width:100%;margin-top:6px"></label>
+    <label>Evidence or pain point<textarea class="field" name="v" rows="3" maxlength="1000" style="width:100%;height:auto;padding:10px 14px;margin-top:6px" placeholder="Hours today, what changed, or what hurts"></textarea></label>
+    <label>Next step or gate<textarea class="field" name="x" rows="2" maxlength="1000" style="width:100%;height:auto;padding:10px 14px;margin-top:6px"></textarea></label>
+  </form>
+  <aside class="card" style="position:sticky;top:84px"><h2>Ticket preview</h2><p class="sub">What ServiceNow will receive</p>
+    <dl id="pv" class="pv"></dl>
+    <div id="cf" class="actions" style="margin-top:14px"><button class="btn" id="go" type="button">${lab}</button></div>
+    <p class="note" id="res">${note}</p>
+    <hr style="border:0;border-top:1px dashed var(--line);margin:16px 0">
+    <h2 style="font-size:15px">Step 2: after it is filed</h2>
+    <p class="sub" style="margin-bottom:10px">Paste the incident number, then hand the details to Claude. Claude shows a preview and waits for your yes before changing anything.</p>
+    <label>Incident number<input class="field" id="inc" placeholder="INC0012345" maxlength="14" autocomplete="off" style="width:100%;margin-top:6px"></label>
+    <div class="actions" style="margin-top:10px"><button class="btn ghost" id="cl" type="button">Copy for Claude</button></div>
+    <p class="note" id="clnote"></p></aside></section>`;
+  const form = $("#inForm", root), pv = $("#pv", root), res = $("#res", root), cf = $("#cf", root);
+  const view = () => {
+    const t = ticketFrom(new FormData(form));
+    const rows = [["Caller", t.caller], ["Assignment group", t.assignment_group], ["Category", t.category], ["Subcategory", t.subcategory], ["Impact", (SN_LEVEL.find(c => c[0] === t.impact) || [])[1]], ["Urgency", (SN_LEVEL.find(c => c[0] === t.urgency) || [])[1]], ["Short description", t.short_description]];
+    pv.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || "Not set")}</dd>`).join("") + `<dt>Description</dt><dd><pre>${esc(t.description)}</pre></dd>`;
+    return t;
+  };
+  function resetBtn() { cf.innerHTML = `<button class="btn" id="go" type="button">${lab}</button>`; $("#go", root).addEventListener("click", onGo); }
+  form.addEventListener("input", e => {
+    if (e.target.name === "category") $("#subSel", root).innerHTML = subOptions(e.target.value);
+    resetBtn(); view();
+  });
+  view();
+  async function send(t) {
+    if (mode === "copy") {
+      const txt = `Assignment group: ${t.assignment_group}\nCaller: ${t.caller}\nCategory: ${t.category}\nSubcategory: ${t.subcategory}\nImpact: ${t.impact}\nUrgency: ${t.urgency}\nShort description: ${t.short_description}\n\n${t.description}`;
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { res.textContent = "Ticket text copied. Nothing was created."; toast("Copied"); }, () => { res.textContent = "Copy was blocked by the browser."; });
+      return;
+    }
+    try {
+      const r = await api("POST", "/api/ticket", t);
+      res.innerHTML = r.dry_run ? `Dry run: nothing was created (${esc(r.reason)}). The preview above is exactly what would be sent.` : `Created <b>${esc(r.number || "incident")}</b> in ServiceNow, assigned to ${SNOW_GROUP}.`;
+      toast(r.dry_run ? "Dry run only" : "Incident created");
+      if (!r.dry_run) form.reset();
+    } catch (e) { res.textContent = "ServiceNow request failed: " + e.message; }
+    resetBtn();
+  }
+  function onGo() {
+    if (!form.reportValidity()) return;
+    const t = view();
+    if (mode === "live") {
+      cf.innerHTML = `<span style="font-size:13px;flex-basis:100%">Create this incident, assigned to ${SNOW_GROUP}?</span><button class="btn" id="yes" type="button">Yes, create it</button><button class="btn ghost" id="no" type="button">Cancel</button>`;
+      $("#yes", root).addEventListener("click", () => send(t));
+      $("#no", root).addEventListener("click", resetBtn);
+      return;
+    }
+    send(t);
+  }
+  $("#go", root).addEventListener("click", onGo);
+
+  /* Step 2: request for Claude's ServiceNow connector (updates an existing incident; it cannot create one or edit the description) */
+  $("#cl", root).addEventListener("click", () => {
+    const num = $("#inc", root).value.trim().toUpperCase(), note = $("#clnote", root);
+    if (!/^INC\d{7,10}$/.test(num)) { note.textContent = "Enter the incident number first, like INC0012345."; $("#inc", root).focus(); return; }
+    if (!form.reportValidity()) return;
+    const t = view();
+    const lvl = v => (SN_LEVEL.find(c => c[0] === v) || [])[1] || v;
+    let wn = "AI Champion intake (added from the AI Champion Hub)\n"
+      + "Caller: " + t.caller + "\nRequested impact: " + lvl(t.impact) + "\nRequested urgency: " + lvl(t.urgency) + "\nShort description: " + t.short_description + "\n\n" + t.description;
+    let cut = "";
+    if (wn.length > 4000) { wn = wn.slice(0, 3980) + "\n[trimmed to 4000]"; cut = " The work note was trimmed to the 4000-character limit."; }
+    const txt = "Update ServiceNow incident " + num + " with the ServiceNow connector.\n"
+      + "1. Call ixs_incident_update with preview=true first and show me every planned change. Wait for my yes before writing.\n"
+      + "2. Set assignment_group to " + SNOW_GROUP + ".\n"
+      + "3. Set category to \"" + t.category + "\" and subcategory to \"" + t.subcategory + "\". If either is rejected, show me the valid values.\n"
+      + "4. Add this as an internal work note (work_notes). Do NOT post a customer-visible comment, and do not change state or priority.\n\n"
+      + "Work note text:\n<<<\n" + wn + "\n>>>";
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
+      () => { note.textContent = "Copied. Paste it into a Claude session with the ServiceNow connector." + cut; toast("Copied for Claude"); },
+      () => { note.textContent = "Copy was blocked by the browser."; });
+  });
+}
+
+/* ---------- command palette ---------- */
+const PAGES = [["dashboard", "Dashboard"], ["use-cases", "Use Cases"], ["champions", "Champions"], ["calendar", "Calendar"], ["follow-ups", "Follow-ups"], ["intake", "Intake"], ["value", "Value"], ["governance", "Governance"]];
+let palIdx = 0, palItems = [];
+function openPal() { $("#pal").classList.add("on"); $("#scrim").classList.add("on"); const i = $("#palIn"); i.value = ""; drawPal(); i.focus(); }
+function closePal() { $("#pal").classList.remove("on"); if (!$("#drawer").classList.contains("on")) $("#scrim").classList.remove("on"); }
+function drawPal() {
+  const q = $("#palIn").value.trim().toLowerCase();
+  palItems = [
+    ...PAGES.filter(([, l]) => !q || l.toLowerCase().includes(q)).map(([p, l]) => ({ l: "Go to " + l, s: "Page", f: () => go(p) })),
+    ...DATA.filter(r => q && (r.n + " " + r.w + " " + r.d).toLowerCase().includes(q)).slice(0, 8).map(r => ({ l: r.n, s: r.d, f: () => openDrawer(r.n) }))
+  ];
+  palIdx = 0;
+  $("#palList").innerHTML = palItems.map((it, i) => `<li><button type="button" data-i="${i}" class="${i === 0 ? "act" : ""}"><span>${esc(it.l)}</span><small>${esc(it.s)}</small></button></li>`).join("") || `<li><small style="padding:12px;display:block">No matches</small></li>`;
+}
+function runPal(i) { const it = palItems[i]; if (!it) return; closePal(); it.f(); }
+$("#palBtn").addEventListener("click", openPal);
+$("#palIn").addEventListener("input", drawPal);
+$("#palList").addEventListener("click", e => { const b = e.target.closest("button"); if (b) runPal(+b.dataset.i); });
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPal(); return; }
+  if (e.key === "Escape") { closePal(); closeDrawer(); return; }
+  if ($("#pal").classList.contains("on")) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); palIdx = (palIdx + (e.key === "ArrowDown" ? 1 : -1) + palItems.length) % Math.max(1, palItems.length);
+      $$("#palList button").forEach((b, i) => b.classList.toggle("act", i === palIdx));
+    }
+    if (e.key === "Enter") { e.preventDefault(); runPal(palIdx); }
+  }
+});
+
+/* ---------- theme ---------- */
+const root = document.documentElement;
+const savedTheme = store.get("hub.theme", null);
+if (savedTheme) root.setAttribute("data-theme", savedTheme);
+$("#themeBtn").addEventListener("click", () => {
+  const dark = root.getAttribute("data-theme") === "dark" || (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+  const next = dark ? "light" : "dark";
+  const apply = () => { root.setAttribute("data-theme", next); store.set("hub.theme", next); };
+  if (document.startViewTransition && !reduced()) document.startViewTransition(apply); else apply();
+});
+
+loadRemote().then(render);
+requestAnimationFrame(movePill);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(movePill);
+})();
