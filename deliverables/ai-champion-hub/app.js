@@ -327,6 +327,31 @@ function placeTour(el) {
 }
 window.addEventListener("resize", () => { if (tourAt >= 0) { const st = TOUR.filter(([sel]) => { const el = $(sel); return el && el.offsetParent !== null; }); st[tourAt] && placeTour($(st[tourAt][0])); } });
 
+/* ---------- meetings: discovery sessions grouped by date, plus the All-Champions meeting ---------- */
+const PEOPLE = CHAMPIONS.flatMap(c => c.name.split(/\s*&\s*/).map(n => ({ n, key: c.key, date: c.date })));
+function MEETINGS() {
+  const t0 = today0(), byDate = {};
+  PEOPLE.forEach(p => (byDate[p.date || "undated"] = byDate[p.date || "undated"] || []).push(p));
+  const past = Object.keys(byDate).filter(d => d !== "undated").sort().reverse()
+    .map(d => ({ d, t: byDate[d].length > 1 ? "Discovery sessions" : "Discovery session", time: byDate[d].length > 1 ? "20 to 30 minutes each, one per seat" : "20 to 30 minutes", ppl: byDate[d] }));
+  if (byDate.undated) past.push({ d: null, t: "Discovery sessions", time: "Date not recorded in the session file", ppl: byDate.undated });
+  const up = EVENTS.filter(e => e.k === "mt" && new Date(e.d + "T00:00") >= t0).map(e => ({ d: e.d, t: e.t, time: e.s, ppl: PEOPLE }));
+  return { up, past };
+}
+function avatars(ppl, max) {
+  const shown = ppl.slice(0, max);
+  return `<div class="avs">${shown.map((p, i) => `<button type="button" class="av-s" style="background:${grad(p.n)};--i:${i}" data-champ="${esc(p.key)}" title="${esc(p.n)}" aria-label="${esc(p.n)}: open their use cases">${esc(initials(p.n))}</button>`).join("")}${ppl.length > max ? `<span class="av-more" title="${ppl.length - max} more">+${ppl.length - max}</span>` : ""}</div>`;
+}
+function meetingRow(m, i, today) {
+  const d = m.d ? new Date(m.d + "T00:00") : null, isToday = d && d.getTime() === today.getTime();
+  return `<div class="mt${isToday ? " today" : ""}" style="--i:${i}">
+    <div class="d">${d ? `<b>${d.getDate()}</b><span>${d.toLocaleString("en-US", { month: "short" })}</span>` : `<b>?</b><span>date</span>`}</div>
+    <button class="mt-head" type="button" aria-expanded="false"><span class="tt">${esc(m.t)}</span><span class="ss">${esc(m.time || "")} · ${m.ppl.length} ${m.ppl.length === 1 ? "champion" : "champions"}</span></button>
+    ${avatars(m.ppl, 4)}
+    <div class="mt-body"><div><div class="mt-names">${m.ppl.map(p => `<button type="button" class="chip" data-champ="${esc(p.key)}"><span class="av-xs" style="background:${grad(p.n)}">${esc(initials(p.n))}</span>${esc(p.n)}</button>`).join("")}</div></div></div>
+  </div>`;
+}
+
 /* ---------- DASHBOARD ---------- */
 function dashboard(root) {
   const p = DATA.filter(r => status(r) === "P").length, q = DATA.length - p;
@@ -381,11 +406,11 @@ function dashboard(root) {
     </article>
     <div class="grid" style="align-content:start">
       <article class="card">
-        <h2>Program schedule</h2><p class="sub">Next dates that matter</p>
-        <div class="sched">
-          ${shown.map(e => { const d = new Date(e.d + "T00:00"); const isToday = d.getTime() === today.getTime();
-            return `<div class="ev${isToday ? " today" : ""}"><div class="d"><b>${d.getDate()}</b><span>${d.toLocaleString("en-US", { month: "short" })}</span></div><div><div class="tt">${esc(e.t)}${isToday ? " (today)" : ""}</div><div class="ss">${esc(e.s || "")}</div></div></div>`; }).join("")}
-        </div>
+        <div class="chart-head"><div><h2>Meeting schedule</h2><p class="sub">Who was in the room, and who's next</p></div>
+          <div class="seg" id="mtTab" role="group" aria-label="Meetings"><button type="button" data-v="up" aria-pressed="true">Upcoming</button><button type="button" data-v="past" aria-pressed="false">Past sessions</button></div></div>
+        <div class="mts" id="mtList"></div>
+        <div class="keyd">${shown.filter(e => e.k !== "mt").map(e => { const d = new Date(e.d + "T00:00"); const isToday = d.getTime() === today.getTime();
+          return `<span class="kd ${e.k}${isToday ? " today" : ""}">${d.toLocaleString("en-US", { month: "short", day: "numeric" })} · ${esc(e.t)}${isToday ? " (today)" : ""}</span>`; }).join("")}</div>
       </article>
       <article class="card assist">
         <h2><span class="spark-ico" aria-hidden="true"></span>Search assistant</h2><p class="sub">Keyword search across every use case. No AI model involved.</p>
@@ -463,6 +488,23 @@ function dashboard(root) {
     mode = b.dataset.m;
     $$("#mode button", root).forEach(x => x.setAttribute("aria-pressed", x === b));
     swapChart();
+  });
+
+  /* meeting schedule */
+  const mtList = $("#mtList", root);
+  let mtView = MEETINGS().up.length ? "up" : "past";
+  if (mtView === "past") $$("#mtTab button", root).forEach(b => b.setAttribute("aria-pressed", b.dataset.v === "past"));
+  const drawMeetings = () => {
+    const list = MEETINGS()[mtView];
+    mtList.innerHTML = list.length ? list.map((m, i) => meetingRow(m, i, today)).join("") : `<p class="note">No meetings on the calendar after today.</p>`;
+  };
+  drawMeetings();
+  $("#mtTab", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.v === mtView) return; mtView = b.dataset.v; $$("#mtTab button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); drawMeetings(); });
+  mtList.addEventListener("click", e => {
+    const a = e.target.closest("[data-champ]"); if (a) { go("use-cases", { champ: a.dataset.champ }); return; }
+    const t = e.target.closest(".mt-head"); if (!t) return;
+    const row = t.closest(".mt"), open = !row.classList.contains("open");
+    row.classList.toggle("open", open); t.setAttribute("aria-expanded", open);
   });
 
   /* folders and tour */
@@ -659,11 +701,12 @@ function calendar(root) {
     if (slide && !reduced()) $("#cg", root).animate([{ opacity: 0, transform: `translateX(${slide * 40}px)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: EASE });
     const ev = EVENTS.filter(e => e.d === calSel);
     const dd = new Date(calSel + "T00:00");
-    $("#cs", root).innerHTML = `<h2>${dd.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</h2><p class="sub">${ev.length ? ev.length + " on the calendar" : "Nothing scheduled"}</p><div class="sched">${ev.map(e => `<div class="ev"><div class="d"><b>${dd.getDate()}</b><span>${dd.toLocaleString("en-US", { month: "short" })}</span></div><div><div class="tt">${esc(e.t)}</div><div class="ss">${esc(e.s || "")}</div></div></div>`).join("")}</div>
-      <p class="note">Legend: blue sessions, amber deadline, green launch, indigo meeting.</p>`;
+    $("#cs", root).innerHTML = `<h2>${dd.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</h2><p class="sub">${ev.length ? ev.length + " on the calendar" : "Nothing scheduled"}</p><div class="sched">${ev.map(e => `<div class="ev"><div class="d"><b>${dd.getDate()}</b><span>${dd.toLocaleString("en-US", { month: "short" })}</span></div><div><div class="tt">${esc(e.t)}</div><div class="ss">${esc(e.s || "")}</div>${e.k === "ss" ? avatars(PEOPLE.filter(p => p.date === e.d), 6) : e.k === "mt" ? avatars(PEOPLE, 6) : ""}</div></div>`).join("")}</div>
+      <p class="note">Legend: blue sessions, amber deadline, green launch, indigo meeting. Click a face to see that champion's use cases.</p>`;
     if (swap && !reduced()) $$(".ev,h2,.sub", $("#cs", root)).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 340, delay: i * 45, easing: EASE, fill: "backwards" }));
   }
   draw();
+  $("#cs", root).addEventListener("click", e => { const a = e.target.closest("[data-champ]"); if (a) go("use-cases", { champ: a.dataset.champ }); });
   $("#cm", root).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const nm = +b.dataset.m; if (nm === calMonth.getMonth()) return; const dir = nm > calMonth.getMonth() ? 1 : -1; calMonth = new Date(2026, nm, 1); $$("#cm button", root).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(dir); });
 }
 
