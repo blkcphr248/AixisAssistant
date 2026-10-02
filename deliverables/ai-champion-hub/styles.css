@@ -52,12 +52,6 @@ a{color:inherit}
 .avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(135deg,var(--blue),var(--aqua))}
 
 main{margin-top:18px}
-.view{animation:viewIn .55s var(--ease) both}
-@keyframes viewIn{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
-::view-transition-old(root){animation:vtOut .22s ease both}
-::view-transition-new(root){animation:vtIn .4s var(--ease) both}
-@keyframes vtOut{to{opacity:0;transform:translateY(-6px)}}
-@keyframes vtIn{from{opacity:0;transform:translateY(12px)}}
 
 /* ---------- hero ---------- */
 .hero{position:relative;overflow:hidden;border-radius:var(--r-xl);padding:40px 40px 36px;color:#fff;min-height:270px;
@@ -282,9 +276,10 @@ li.done span{opacity:.5;text-decoration:line-through}
   .bars{height:200px}
 }
 @media (prefers-reduced-motion:reduce){
-  *,*:before,*:after{animation-duration:.001ms!important;animation-delay:0ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  :root:not([data-motion="on"]) *,:root:not([data-motion="on"]) *:before,:root:not([data-motion="on"]) *:after{animation-duration:.001ms!important;animation-delay:0ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
   .stagger>*{opacity:1}
 }
+:root[data-motion="off"] *,:root[data-motion="off"] *:before,:root[data-motion="off"] *:after{animation-duration:.001ms!important;animation-delay:0ms!important;transition-duration:.001ms!important}
 
 /* data source badge, forms */
 .src{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#cfe0ff;white-space:nowrap}
@@ -306,22 +301,12 @@ td.done b{text-decoration:line-through;opacity:.55}
 /* ================= motion layer (v2) ================= */
 /* direction-aware page transitions; the top bar keeps its own layer so it never slides */
 .topbar{view-transition-name:topbar}
-::view-transition-old(root){animation:vtOutF .26s cubic-bezier(.4,0,1,1) both}
-::view-transition-new(root){animation:vtInF .52s var(--ease) both}
-:root[data-dir="back"]::view-transition-old(root){animation-name:vtOutB}
-:root[data-dir="back"]::view-transition-new(root){animation-name:vtInB}
-:root[data-dir="none"]::view-transition-old(root){animation:vtFadeOut .25s ease both}
-:root[data-dir="none"]::view-transition-new(root){animation:vtFadeIn .35s ease both}
-@keyframes vtOutF{to{opacity:0;transform:translateX(-36px)}}
-@keyframes vtInF{from{opacity:0;transform:translateX(56px)}}
-@keyframes vtOutB{to{opacity:0;transform:translateX(36px)}}
-@keyframes vtInB{from{opacity:0;transform:translateX(-56px)}}
+::view-transition-old(root){animation:vtFadeOut .22s ease both}
+::view-transition-new(root){animation:vtFadeIn .3s ease both}
 @keyframes vtFadeOut{to{opacity:0}}
 @keyframes vtFadeIn{from{opacity:0}}
 ::view-transition-group(uc-focus){animation-duration:.55s;animation-timing-function:var(--ease);z-index:90}
 ::view-transition-old(uc-focus),::view-transition-new(uc-focus){animation-duration:.55s;height:100%;object-fit:none;object-position:left center}
-:root[data-dir="back"] .view{animation-name:viewInB}
-@keyframes viewInB{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
 .drawer.instant{transition:none}
 
 /* ripple + magnetic buttons */
@@ -423,7 +408,7 @@ button.glass{font:inherit;cursor:pointer}
 .wiz-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px dashed var(--line);padding-top:14px}
 @media (max-width:640px){.stepper .sl{display:none}}
 
-@media (prefers-reduced-motion: reduce){.spark .sp,.hero:after,.spark-ico,.glass.pulse{animation:none!important}.spark .sp{opacity:0}}
+@media (prefers-reduced-motion: reduce){:root:not([data-motion="on"]) :is(.spark .sp,.hero:after,.spark-ico,.glass.pulse){animation:none!important}:root:not([data-motion="on"]) .spark .sp{opacity:0}}
 
 /* meeting schedule with champion avatars (Taski "Meeting Schedule") */
 .mts{display:grid;gap:10px}
@@ -485,8 +470,6 @@ button.glass{font:inherit;cursor:pointer}
 @media (max-width:1240px){.nav{display:none}.menu-btn{display:inline-flex}}
 @media (max-width:640px){.topbar{border-radius:999px;flex-wrap:nowrap}.ibtn kbd{display:none}.brand{font-size:16px}.avatar{display:none}}
 
-/* page transitions: the view's own entry animation steps aside while a view transition runs */
-.vt .view{animation:none}
 
 /* footer carries the data-source badge */
 .site-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:40px;color:var(--muted);font-size:12.5px;text-align:center}
@@ -554,11 +537,7 @@ button.glass{font:inherit;cursor:pointer}
 .view,.stagger>*,.uc,.mt,.pill-row,.res{animation:none;opacity:1}
 .mini i{animation:none}
 
-/* page change: a short crossfade, then the page builds itself in reading order */
-::view-transition-old(root){animation:vtFadeOut .2s ease both}
-::view-transition-new(root){animation:vtFadeIn .26s ease both}
-:root[data-dir="back"]::view-transition-old(root),:root[data-dir="none"]::view-transition-old(root){animation:vtFadeOut .2s ease both}
-:root[data-dir="back"]::view-transition-new(root),:root[data-dir="none"]::view-transition-new(root){animation:vtFadeIn .26s ease both}
+/* page change: the old page steps out, then the new one builds in reading order (exitView + choreograph in app.js) */
 
 /* card expands into the detail panel */
 ::view-transition-group(uc-card){animation-duration:.6s;animation-timing-function:var(--ease);z-index:88}
@@ -602,3 +581,8 @@ button.glass{font:inherit;cursor:pointer}
 .lg-row:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--blue);transform:scaleY(0);transition:transform .3s var(--ease)}
 .lg-row.act,.lg-row:hover{background:var(--chip);border-color:var(--line)}
 .lg-row.act:before{transform:scaleY(1)}
+
+/* ================= v5: motion setting in the footer ================= */
+.mbtn{cursor:pointer;font:inherit;font-size:12px;font-weight:600;transition:border-color .2s,color .2s}
+.mbtn:hover{border-color:var(--blue);color:var(--ink)}
+.mbtn[aria-pressed="true"]:before{background:#3ddc84}

@@ -6,11 +6,14 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
+// Motion: "on" or "off" set here in the hub wins; otherwise follow the OS setting
+const osReduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = () => { const m = store.get("hub.motion", ""); return m === "off" ? true : m === "on" ? false : osReduced(); };
+document.documentElement.dataset.motion = store.get("hub.motion", "") || "system";
 const TYPE_LABEL = { Skill: "Skill", Connector: "Connector", App: "App", AI: "AI opportunity" };
 const TYPES = ["Skill", "Connector", "App", "AI"];
 const RISK_ORDER = ["High", "Medium-High", "Medium", "Low", "Not rated"];
@@ -154,13 +157,21 @@ function go(page, params) {
   location.hash = "#/" + page + qs;
 }
 const ORDER = ["dashboard", "use-cases", "champions", "calendar", "follow-ups", "intake", "value", "governance"];
+let navTok = 0;
 function render() {
   const { page, params } = parseHash();
   if (tourAt >= 0) tour(-1);
   clearInterval(deckTimer);
   closeMenu();
-  document.documentElement.dataset.dir = ORDER.indexOf(page) >= ORDER.indexOf(current) ? "fwd" : "back";
+  const dir = ORDER.indexOf(page) >= ORDER.indexOf(current) ? 1 : -1, changed = current !== page;
+  document.documentElement.dataset.dir = dir > 0 ? "fwd" : "back";
+  // the frame responds right away: nav pill and title move before the page does
+  $$("#nav a, #menu a").forEach(a => { if (a.dataset.r === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  movePill();
+  document.title = "AI Champion Hub · " + ({ dashboard: "Dashboard", "use-cases": "Use Cases", champions: "Champions", calendar: "Calendar", "follow-ups": "Follow-ups", intake: "Intake", value: "Value", governance: "Governance" }[page]);
+  const tok = ++navTok;
   const paint = () => {
+    if (tok !== navTok) return; // a newer navigation took over while the old page was leaving
     const app = $("#app");
     app.innerHTML = "";
     const v = document.createElement("div");
@@ -168,20 +179,14 @@ function render() {
     app.appendChild(v);
     routes[page](v, params);
     current = page;
-    $$("#nav a, #menu a").forEach(a => { if (a.dataset.r === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-    movePill();
-    document.title = "AI Champion Hub · " + ({ dashboard: "Dashboard", "use-cases": "Use Cases", champions: "Champions", calendar: "Calendar", "follow-ups": "Follow-ups", intake: "Intake", value: "Value", governance: "Governance" }[page]);
     window.scrollTo({ top: 0, behavior: "auto" });
-    countUps(v);
     syncSegs(v);
-    const d = document.documentElement.dataset.dir;
-    choreograph(v, d === "back" ? -1 : d === "fwd" ? 1 : 0);
+    if (reduced()) countUps(v);
+    else { choreograph(v, changed ? dir : 0); setTimeout(() => countUps(v), 260); }
+    motionNote();
   };
-  if (document.startViewTransition && !reduced() && current !== page) {
-    const rootEl = document.documentElement;
-    rootEl.classList.add("vt");
-    document.startViewTransition(paint).finished.finally(() => rootEl.classList.remove("vt"));
-  } else paint();
+  const old = $("#app .view");
+  if (old && changed && !reduced()) exitView(old, dir).then(paint); else paint();
 }
 function movePill() {
   const a = $('#nav a[aria-current="page"]'), p = $("#pillbg");
@@ -194,7 +199,8 @@ window.addEventListener("resize", movePill);
 
 /* ---------- shared bits ---------- */
 function countUps(root) {
-  $$("[data-count]", root).forEach(el => {
+  $$("[data-count]:not([data-counted])", root).forEach(el => {
+    el.dataset.counted = "1";
     const n = +el.dataset.count, suffix = el.dataset.suffix || "";
     if (reduced()) { el.textContent = n.toLocaleString() + suffix; return; }
     const t0 = performance.now(), dur = 900;
@@ -204,6 +210,7 @@ function countUps(root) {
       if (p < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
+    setTimeout(() => { el.textContent = n.toLocaleString() + suffix; }, dur + 80); // lands on the final value even in a throttled background tab
   });
 }
 function toast(msg, action) {
@@ -277,13 +284,48 @@ function choreograph(root, dir) {
     .filter(x => x.r.top < vh && x.r.height > 0)
     .sort((a, b) => (Math.round(a.r.top / 40) - Math.round(b.r.top / 40)) || (a.r.left - b.r.left));
   blocks.forEach(({ el }, i) => {
-    const base = 40 + i * 70;
+    const base = 30 + i * 60;
     el.animate([{ opacity: 0, transform: `translate(${dir * 16}px, 18px) scale(.985)` }, { opacity: 1, transform: "none" }],
-      { duration: 560, delay: base, easing: EASE, fill: "backwards" });
+      { duration: 520, delay: base, easing: EASE, fill: "backwards" });
     $$(ROWS, el).filter(r => r.getBoundingClientRect().top < vh).slice(0, 16).forEach((row, j) =>
       row.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
-        { duration: 420, delay: base + 180 + j * 38, easing: EASE, fill: "backwards" }));
+        { duration: 400, delay: base + 160 + j * 34, easing: EASE, fill: "backwards" }));
+    // sparklines and rings draw once their card has landed; numbers count up then too
+    $$(".spark .sl, .ring .rf", el).forEach(x => { x.style.animationDelay = (base + 240) + "ms"; });
+    setTimeout(() => countUps(el), base + 160);
   });
+}
+// The old page leaves the frame first: blocks fade up and out in reading order, quickly
+function exitView(view, dir) {
+  const vh = innerHeight + 160;
+  view.style.pointerEvents = "none";
+  const blocks = $$(BLOCKS, view).filter(el => !el.parentElement.closest(BLOCKS) || el.matches(".col"))
+    .map(el => ({ el, r: el.getBoundingClientRect() }))
+    .filter(x => x.r.top < vh && x.r.bottom > 0 && x.r.height > 0)
+    .sort((a, b) => (Math.round(a.r.top / 40) - Math.round(b.r.top / 40)) || (a.r.left - b.r.left));
+  const done = blocks.map(({ el }, i) => el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate(${-dir * 14}px, -10px) scale(.99)` }],
+    { duration: 180, delay: Math.min(i, 5) * 22, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).finished.catch(() => {}));
+  return Promise.race([Promise.all(done), new Promise(r => setTimeout(r, 360))]);
+}
+// Motion setting: footer button cycles system, on, off; a one-time note when the OS has animations off
+function setMotion(m) {
+  store.set("hub.motion", m);
+  document.documentElement.dataset.motion = m || "system";
+  paintMotion();
+  const v = $("#app .view");
+  if (v && !reduced()) { $$("[data-counted]", v).forEach(e => delete e.dataset.counted); choreograph(v, 0); setTimeout(() => countUps(v), 260); }
+}
+function paintMotion() {
+  const b = $("#motionBtn"); if (!b) return;
+  const m = store.get("hub.motion", "");
+  b.textContent = "Animations: " + (m === "on" ? "on" : m === "off" ? "off" : osReduced() ? "off (Windows setting)" : "on (Windows setting)");
+  b.setAttribute("aria-pressed", String(!reduced()));
+}
+function motionNote() {
+  if (motionNote.done) return; motionNote.done = true;
+  if (store.get("hub.motion", "") || !osReduced() || store.get("hub.motionNote", 0)) return;
+  store.set("hub.motionNote", 1);
+  setTimeout(() => toast("Animations are off because Windows has animation effects turned off.", { label: "Turn on here", fn: () => setMotion("on") }), 900);
 }
 // Count a number from its old value to a new one (used by linked highlights)
 function tick(el, to, suffix = "") {
@@ -724,7 +766,7 @@ function openDrawer(name, src) {
       show(true);
     });
     vt.ready.then(build, build); // build either way, even when the browser skips the transition
-    vt.finished.finally(() => { d.style.viewTransitionName = ""; const t = $("#dTitle"); if (t) t.style.viewTransitionName = ""; d.classList.remove("instant"); });
+    vt.finished.finally(() => { d.style.viewTransitionName = ""; const t = $("#dTitle"); if (t) t.style.viewTransitionName = ""; d.classList.remove("instant"); }).catch(() => {}); // a skipped transition is not an error
   } else { show(false); if (!wasOpen) build(); }
   $("#dClose").focus({ preventScroll: true });
   $("#dClose").onclick = closeDrawer;
@@ -1095,7 +1137,8 @@ function drawPal() {
   const q = $("#palIn").value.trim().toLowerCase();
   palItems = [
     ...PAGES.filter(([, l]) => !q || l.toLowerCase().includes(q)).map(([p, l]) => ({ l: "Go to " + l, s: "Page", f: () => go(p) })),
-    ...DATA.filter(r => q && (r.n + " " + r.w + " " + r.d).toLowerCase().includes(q)).slice(0, 8).map(r => ({ l: r.n, s: r.d, f: () => openDrawer(r.n) }))
+    ...DATA.filter(r => q && (r.n + " " + r.w + " " + r.d).toLowerCase().includes(q)).slice(0, 8).map(r => ({ l: r.n, s: r.d, f: () => openDrawer(r.n) })),
+    ...(!q || /anim|motion|effect/.test(q) ? [{ l: "Cycle animations: system, on, off", s: "Setting", f: () => $("#motionBtn").click() }] : [])
   ];
   palIdx = 0;
   $("#palList").innerHTML = palItems.map((it, i) => `<li><button type="button" data-i="${i}" class="${i === 0 ? "act" : ""}"><span>${esc(it.l)}</span><small>${esc(it.s)}</small></button></li>`).join("") || `<li><small style="padding:12px;display:block">No matches</small></li>`;
@@ -1141,9 +1184,11 @@ $("#themeBtn").addEventListener("click", () => {
   const next = dark ? "light" : "dark";
   const apply = () => { root.setAttribute("data-theme", next); store.set("hub.theme", next); };
   root.dataset.dir = "none";
-  if (document.startViewTransition && !reduced()) document.startViewTransition(apply); else apply();
+  if (document.startViewTransition && !reduced()) { const vt = document.startViewTransition(apply); vt.ready.catch(() => {}); vt.finished.catch(() => {}); } else apply();
 });
 
+$("#motionBtn").addEventListener("click", () => { const m = store.get("hub.motion", ""); setMotion(m === "" ? "on" : m === "on" ? "off" : ""); });
+paintMotion();
 if (!reduced()) {
   const tb = $(".topbar");
   tb.animate([{ opacity: 0, transform: "translateY(-14px) scale(.99)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: EASE, fill: "backwards" });
