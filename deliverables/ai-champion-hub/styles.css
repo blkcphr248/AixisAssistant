@@ -616,3 +616,19 @@ button.glass{font:inherit;cursor:pointer}
 /* blocks below the fold wait out of sight until they scroll in (only set when animations are on) */
 .rv{opacity:0}
 :root[data-motion="off"] .rv{opacity:1}
+
+/* ================= v8: drawer and modal motion ================= */
+/* the page sinks back behind an open drawer or palette */
+.shell{transition:transform .6s var(--ease),filter .6s var(--ease)}
+html.modal .shell{transform:scale(.965);filter:saturate(.7) brightness(.9)}
+.scrim{backdrop-filter:blur(0px);transition:opacity .35s ease,backdrop-filter .5s ease}
+.scrim.on{backdrop-filter:blur(6px)}
+/* drawer glides in on a long ease and accelerates out */
+.drawer{transition:transform .42s cubic-bezier(.55,0,.8,.2),box-shadow .5s}
+.drawer.on:not(.instant){transition:transform .62s var(--ease),box-shadow .5s}
+.drawer.on{box-shadow:-40px 0 90px -30px rgba(0,0,0,.6)}
+/* palette: the active result carries a sliding accent */
+.pal li button{position:relative;transition:background .18s ease,padding-left .25s var(--ease)}
+.pal li button:before{content:"";position:absolute;left:4px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--blue);transform:scaleY(0);transition:transform .25s var(--ease)}
+.pal li button.act{padding-left:18px}
+.pal li button.act:before{transform:scaleY(1)}

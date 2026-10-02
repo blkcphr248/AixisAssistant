@@ -219,6 +219,7 @@ function toast(msg, action) {
   t.style.setProperty("--dur", dur + "ms");
   t.classList.toggle("act", !!action);
   t.classList.remove("on"); void t.offsetWidth; t.classList.add("on");
+  if (!reduced()) t.animate([{ opacity: 0, transform: "translate(-50%,48px) scale(.86)" }, { opacity: 1, transform: "translate(-50%,-6px) scale(1.03)", offset: .62 }, { opacity: 1, transform: "translate(-50%,0) scale(1)" }], { duration: 620, easing: "cubic-bezier(.22,.8,.24,1)" });
   if (action) $(".tbtn", t).onclick = () => { t.classList.remove("on"); action.fn(); };
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), dur);
 }
@@ -235,6 +236,14 @@ function grad(n) {
 /* ---------- motion & effects (WAAPI + View Transitions, no libraries; all skipped under reduced motion) ---------- */
 const fine = () => matchMedia("(pointer: fine)").matches;
 const EASE = "cubic-bezier(.22,.8,.24,1)";
+const SPRING = "cubic-bezier(.34,1.56,.64,1)";
+// The page sinks back while a drawer or palette is open, scaled around what's on screen
+function recede() {
+  const on = $("#drawer").classList.contains("on") || $("#pal").classList.contains("on");
+  const sh = $(".shell");
+  if (on && !reduced()) sh.style.transformOrigin = `50% ${scrollY + innerHeight / 2}px`;
+  document.documentElement.classList.toggle("modal", on && !reduced());
+}
 // 3D tilt. The element's box is measured once, flat, when the pointer arrives; measuring it while rotated
 // fed the rotation back into itself and made cards wobble. Updates are batched to one per frame.
 let tiltEl = null, tiltBox = null, tiltPt = null, tiltRaf = 0;
@@ -459,12 +468,14 @@ function tour(i) {
     document.body.appendChild(ov);
     $("#tourB").onclick = () => tour(tourAt - 1); $("#tourX").onclick = () => tour(tourAt + 1); $("#tourC").onclick = () => tour(-1);
     void ov.offsetWidth; ov.classList.add("on");
+    if (!reduced()) $(".tour-card", ov).animate([{ opacity: 0, transform: "translateY(24px) scale(.92)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration: 560, delay: 300, easing: SPRING, fill: "backwards" });
   }
   tourAt = i;
   const [sel, title, text] = steps[i], el = $(sel);
   el.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" });
   $("#tourN").textContent = `${i + 1} of ${steps.length}`; $("#tourT").textContent = title; $("#tourP").textContent = text;
   $("#tourB").disabled = i === 0; $("#tourX").textContent = i === steps.length - 1 ? "Done" : "Next";
+  if (!reduced()) $$(".tour-card > small, .tour-card > h3, .tour-card > p", ov).forEach((el, k) => el.animate([{ opacity: 0, transform: "translateY(10px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration: 440, delay: 380 + k * 60, easing: EASE, fill: "backwards" }));
   setTimeout(() => placeTour(el), reduced() ? 0 : 380);
   $("#tourX").focus({ preventScroll: true });
 }
@@ -820,8 +831,25 @@ function openDrawer(name, src) {
   const srcT = src && src !== src.querySelector("h4,b,h3") && (src.querySelector("h4,b,h3") || null);
   $$(".uc.sel, .dcard.sel").forEach(x => x.classList.remove("sel"));
   if (src && src.classList && src.classList.contains("uc")) src.classList.add("sel");
-  const build = () => { if (reduced()) return; $$(":scope > *:not(.close)", d).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateX(18px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 140 + i * 55, easing: EASE, fill: "backwards" })); $$("dl > *", d).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 260 + i * 28, easing: EASE, fill: "backwards" })); };
-  const show = instant => { d.classList.toggle("instant", !!instant); d.classList.add("on"); $("#scrim").classList.add("on"); d.setAttribute("aria-hidden", "false"); };
+  // drawer build: header slides in sharp from blur, field pairs fan in, buttons spring up, close button spins in
+  const build = () => {
+    if (reduced()) return;
+    const A = (el, k, o) => el.animate(k, Object.assign({ easing: EASE, fill: "backwards" }, o));
+    $$(":scope > .status, :scope > h2", d).forEach((el, i) => A(el, [{ opacity: 0, transform: "translateX(48px)", filter: "blur(8px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration: 620, delay: 110 + i * 80 }));
+    $$(".tags .tag", d).forEach((el, i) => A(el, [{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: 280 + i * 60, easing: SPRING }));
+    $$("dl > *", d).forEach((el, i) => A(el, [{ opacity: 0, transform: `translateX(${i % 2 ? 34 : -18}px)` }, { opacity: 1, transform: "none" }], { duration: 520, delay: 340 + (i >> 1) * 60 }));
+    $$(".actions .btn", d).forEach((el, i) => A(el, [{ opacity: 0, transform: "translateY(18px) scale(.88)" }, { opacity: 1, transform: "none" }], { duration: 560, delay: 700 + i * 80, easing: SPRING }));
+    $$(":scope > .note", d).forEach(el => A(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 920 }));
+    A($(".close", d), [{ opacity: 0, transform: "rotate(-120deg) scale(.5)" }, { opacity: 1, transform: "none" }], { duration: 560, delay: 220, easing: SPRING });
+  };
+  // promote/demote re-renders in place: the status flips over and the fields refresh
+  const swapIn = () => {
+    if (reduced()) return;
+    $$(":scope > .status", d).forEach(el => el.animate([{ opacity: 0, transform: "perspective(400px) rotateX(90deg)" }, { opacity: 1, transform: "none" }], { duration: 560, easing: SPRING }));
+    $$("dl > dd", d).forEach((el, i) => el.animate([{ opacity: .2, filter: "blur(3px)" }, { opacity: 1, filter: "blur(0px)" }], { duration: 420, delay: i * 30, easing: EASE, fill: "backwards" }));
+    $$(".actions .btn", d).forEach((el, i) => el.animate([{ transform: "scale(.92)" }, { transform: "none" }], { duration: 480, delay: 80 + i * 50, easing: SPRING }));
+  };
+  const show = instant => { d.classList.toggle("instant", !!instant); d.classList.add("on"); $("#scrim").classList.add("on"); d.setAttribute("aria-hidden", "false"); recede(); };
   if (src && !wasOpen && document.startViewTransition && !reduced()) {
     document.documentElement.dataset.dir = "none";
     src.style.viewTransitionName = "uc-card";
@@ -833,7 +861,7 @@ function openDrawer(name, src) {
     });
     vt.ready.then(build, build); // build either way, even when the browser skips the transition
     vt.finished.finally(() => { d.style.viewTransitionName = ""; const t = $("#dTitle"); if (t) t.style.viewTransitionName = ""; d.classList.remove("instant"); }).catch(() => {}); // a skipped transition is not an error
-  } else { show(false); if (!wasOpen) build(); }
+  } else { show(false); if (!wasOpen) build(); else swapIn(); }
   $("#dClose").focus({ preventScroll: true });
   $("#dClose").onclick = closeDrawer;
   $("#dMove").onclick = () => { moveTo(r, isP ? "Q" : "P"); openDrawer(name); };
@@ -846,7 +874,10 @@ function openDrawer(name, src) {
 }
 function closeDrawer() {
   const d = $("#drawer"); if (!d.classList.contains("on")) return;
+  // contents clear out to the right while the panel accelerates away
+  if (!reduced()) $$(":scope > *", d).forEach((el, i) => el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(30px)", filter: "blur(4px)" }], { duration: 200, delay: Math.min(i, 6) * 14, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
   d.classList.remove("on", "instant"); $("#scrim").classList.remove("on"); d.setAttribute("aria-hidden", "true");
+  recede();
   $$(".uc.sel").forEach(x => x.classList.remove("sel"));
   if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
 }
@@ -1197,9 +1228,19 @@ function intakePage(root) {
 /* ---------- command palette ---------- */
 const PAGES = [["dashboard", "Dashboard"], ["use-cases", "Use Cases"], ["champions", "Champions"], ["calendar", "Calendar"], ["follow-ups", "Follow-ups"], ["intake", "Intake"], ["value", "Value"], ["governance", "Governance"]];
 let palIdx = 0, palItems = [];
-function openPal() { $("#pal").classList.add("on"); $("#scrim").classList.add("on"); const i = $("#palIn"); i.value = ""; drawPal(); i.focus(); }
-function closePal() { $("#pal").classList.remove("on"); if (!$("#drawer").classList.contains("on")) $("#scrim").classList.remove("on"); }
-function drawPal() {
+function openPal() {
+  const p = $("#pal"), was = p.classList.contains("on");
+  p.classList.add("on"); $("#scrim").classList.add("on"); recede();
+  const i = $("#palIn"); i.value = ""; drawPal(was ? 0 : 1); i.focus();
+  if (!was && !reduced()) p.animate([{ opacity: 0, transform: "translate(-50%,-34px) scale(.88)", filter: "blur(10px)" }, { opacity: 1, transform: "translate(-50%,0) scale(1)", filter: "blur(0px)" }], { duration: 560, easing: SPRING });
+}
+function closePal() {
+  const p = $("#pal"); if (!p.classList.contains("on")) return;
+  if (!reduced()) p.animate([{ opacity: 1, transform: "translate(-50%,0) scale(1)", filter: "blur(0px)" }, { opacity: 0, transform: "translate(-50%,-14px) scale(.94)", filter: "blur(6px)" }], { duration: 200, easing: "cubic-bezier(.4,0,1,1)" });
+  p.classList.remove("on"); if (!$("#drawer").classList.contains("on")) $("#scrim").classList.remove("on");
+  recede();
+}
+function drawPal(opening) {
   const q = $("#palIn").value.trim().toLowerCase();
   palItems = [
     ...PAGES.filter(([, l]) => !q || l.toLowerCase().includes(q)).map(([p, l]) => ({ l: "Go to " + l, s: "Page", f: () => go(p) })),
@@ -1208,10 +1249,12 @@ function drawPal() {
   ];
   palIdx = 0;
   $("#palList").innerHTML = palItems.map((it, i) => `<li><button type="button" data-i="${i}" class="${i === 0 ? "act" : ""}"><span>${esc(it.l)}</span><small>${esc(it.s)}</small></button></li>`).join("") || `<li><small style="padding:12px;display:block">No matches</small></li>`;
+  if (!reduced()) $$("#palList li").slice(0, 10).forEach((li, i) => li.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+    { duration: opening ? 420 : 260, delay: (opening ? 140 : 0) + i * (opening ? 38 : 18), easing: EASE, fill: "backwards" }));
 }
 function runPal(i) { const it = palItems[i]; if (!it) return; closePal(); it.f(); }
 $("#palBtn").addEventListener("click", openPal);
-$("#palIn").addEventListener("input", drawPal);
+$("#palIn").addEventListener("input", () => drawPal(0));
 $("#palList").addEventListener("click", e => { const b = e.target.closest("button"); if (b) runPal(+b.dataset.i); });
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPal(); return; }
@@ -1231,6 +1274,7 @@ function openMenu() {
   m.hidden = false; b.setAttribute("aria-expanded", "true"); b.classList.add("open");
   void m.offsetWidth; // commit the hidden state so the open transition runs
   m.classList.add("on");
+  if (!reduced()) $$("a", m).forEach((a, i) => a.animate([{ opacity: 0, transform: "translateX(18px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 40 + i * 30, easing: EASE, fill: "backwards" }));
   const cur = $('#menu a[aria-current="page"]') || $("#menu a"); cur && cur.focus({ preventScroll: true });
 }
 function closeMenu() {
