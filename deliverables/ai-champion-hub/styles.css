@@ -611,3 +611,8 @@ button.glass{font:inherit;cursor:pointer}
 /* the closed page menu must not sit invisibly over the hero and swallow the pointer */
 .menu[hidden]{display:none!important}
 .menu:not(.on){pointer-events:none}
+
+/* ================= v7: scroll reveal ================= */
+/* blocks below the fold wait out of sight until they scroll in (only set when animations are on) */
+.rv{opacity:0}
+:root[data-motion="off"] .rv{opacity:1}

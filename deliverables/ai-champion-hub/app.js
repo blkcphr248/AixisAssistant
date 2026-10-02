@@ -304,39 +304,74 @@ function flip(container, sel, mutate) {
     } else el.animate([{ opacity: 0, transform: "translateY(12px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: Math.min(i, 12) * 22, easing: EASE, fill: "backwards" });
   });
 }
-// Choreographed build: top-level blocks rise in reading order, then the rows inside each block follow.
+// Choreographed build: top-level blocks arrive in reading order, then the rows inside each block follow.
+// Each kind of element has its own entrance so pages read differently: champion cards swing in,
+// board cards drop like flipped tiles, calendar days ripple out diagonally, list rows slide from the left.
 const BLOCKS = ".hero, .ph, .toolbar, .card, .col";
 const ROWS = ".uc, .mt, .pill-row, .ev, .res, .list-table tbody tr, ul.clean li, .ba > div, .day, .person .hl, .kpi .row, .dl-leg > button, .mt-names .chip, .stepper li, .step:not([hidden]) > *, .wiz-nav, .pv > *";
-function choreograph(root, dir) {
-  if (reduced() || !root) return;
-  const vh = innerHeight + 160;
-  const blocks = $$(BLOCKS, root).filter(el => !el.parentElement.closest(BLOCKS) || el.matches(".col"))
-    .map(el => ({ el, r: el.getBoundingClientRect() }))
-    .filter(x => x.r.top < vh && x.r.height > 0)
-    .sort((a, b) => (Math.round(a.r.top / 40) - Math.round(b.r.top / 40)) || (a.r.left - b.r.left));
-  blocks.forEach(({ el }, i) => {
-    const base = 30 + i * 60;
-    el.animate([{ opacity: 0, transform: `translate(${dir * 16}px, 18px) scale(.985)` }, { opacity: 1, transform: "none" }],
-      { duration: 520, delay: base, easing: EASE, fill: "backwards" });
-    $$(ROWS, el).filter(r => r.getBoundingClientRect().top < vh).slice(0, 16).forEach((row, j) =>
-      row.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
-        { duration: 400, delay: base + 160 + j * 34, easing: EASE, fill: "backwards" }));
-    // sparklines and rings draw once their card has landed; numbers count up then too
-    $$(".spark .sl, .ring .rf", el).forEach(x => { x.style.animationDelay = (base + 240) + "ms"; });
-    setTimeout(() => countUps(el), base + 160);
-  });
+const END = { opacity: 1, transform: "none", filter: "blur(0px)" };
+function blockFx(el, dir) {
+  if (el.matches(".person")) return [{ opacity: 0, transform: "perspective(900px) rotateY(-34deg) translate3d(48px,26px,-80px)", filter: "blur(6px)" }, END];
+  if (el.matches(".col")) return [{ opacity: 0, transform: "translateY(70px) scale(.93)", filter: "blur(6px)" }, END];
+  if (el.matches(".ph")) return [{ opacity: 0, transform: "translateX(-40px)", filter: "blur(6px)" }, END];
+  if (el.matches(".hero")) return [{ opacity: 0, transform: "translateY(30px) scale(.965)", filter: "blur(8px)" }, END];
+  return [{ opacity: 0, transform: `translate(${dir * 30}px, 46px) scale(.94)`, filter: "blur(8px)" }, END];
 }
-// The old page leaves the frame first: blocks fade up and out in reading order, quickly
+function rowFx(el) {
+  if (el.matches(".uc")) return { k: [{ opacity: 0, transform: "perspective(800px) rotateX(-58deg) translateY(-10px)", transformOrigin: "50% 0" }, { opacity: 1, transform: "none", transformOrigin: "50% 0" }], d: 620 };
+  if (el.matches(".day")) return { k: [{ opacity: 0, transform: "scale(.45) rotate(-8deg)" }, { opacity: 1, transform: "none" }], d: 520 };
+  if (el.matches(".stepper li, .dl-leg > button, .mt-names .chip")) return { k: [{ opacity: 0, transform: "scale(.6) translateY(12px)" }, { opacity: 1, transform: "none" }], d: 500 };
+  if (el.matches("tr, li, .ev, .res, .mt, .ba > div, .pill-row")) return { k: [{ opacity: 0, transform: "translateX(-36px)", filter: "blur(3px)" }, END], d: 560 };
+  return { k: [{ opacity: 0, transform: "translateY(20px)", filter: "blur(3px)" }, END], d: 520 };
+}
+const topBlocks = root => $$(BLOCKS, root).filter(el => !el.parentElement.closest(BLOCKS) || el.matches(".col"));
+const readingOrder = (a, b) => (Math.round(a.r.top / 40) - Math.round(b.r.top / 40)) || (a.r.left - b.r.left);
+function buildBlock(el, base, dir) {
+  el.animate(blockFx(el, dir), { duration: 760, delay: base, easing: EASE, fill: "backwards" });
+  const box = el.getBoundingClientRect();
+  const rows = $$(ROWS, el), cut = innerHeight + 160;
+  // rows further down a long card (board columns, tables) build as they scroll in
+  if (revealIO) rows.filter(r => r.getBoundingClientRect().top >= cut).forEach(r => { r.classList.add("rv"); revealIO.observe(r); });
+  rows.filter(r => r.getBoundingClientRect().top < cut).slice(0, 42).forEach((row, j) => {
+    const f = rowFx(row);
+    let delay = base + 200 + Math.min(j, 24) * 48;
+    if (row.matches(".day")) { const rr = row.getBoundingClientRect(); delay = base + 200 + (Math.round((rr.top - box.top) / rr.height) + Math.round((rr.left - box.left) / rr.width)) * 42; }
+    row.animate(f.k, { duration: f.d, delay, easing: EASE, fill: "backwards" });
+  });
+  // charts, bars, sparklines and rings draw once their card has landed; numbers count up then too
+  $$(".spark .sl, .ring .rf", el).forEach(x => { x.style.animationDelay = (base + 320) + "ms"; });
+  $$(".bar .stk", el).forEach((x, i) => { x.style.animationDelay = (base + 300 + i * 55) + "ms"; });
+  $$(".ba .tr i", el).forEach((x, i) => { x.style.animationDelay = (base + 360 + i * 110) + "ms"; });
+  setTimeout(() => countUps(el), base + 220);
+}
+let revealIO = null;
+function choreograph(root, dir) {
+  if (revealIO) { revealIO.disconnect(); revealIO = null; }
+  if (reduced() || !root) return;
+  const vh = innerHeight + 80;
+  if ("IntersectionObserver" in window) revealIO = new IntersectionObserver(ents => {
+    let n = 0, m = 0;
+    ents.filter(e => e.isIntersecting).forEach(e => {
+      const t = e.target; revealIO.unobserve(t); t.classList.remove("rv");
+      if (reduced()) return;
+      if (t.matches(BLOCKS)) buildBlock(t, n++ * 90, 0);
+      else { const f = rowFx(t); t.animate(f.k, { duration: f.d, delay: m++ * 55, easing: EASE, fill: "backwards" }); }
+    });
+  }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
+  const all = topBlocks(root).map(el => ({ el, r: el.getBoundingClientRect() })).filter(x => x.r.height > 0).sort(readingOrder);
+  all.filter(x => x.r.top < vh).forEach(({ el }, i) => buildBlock(el, 40 + Math.min(i, 10) * 90, dir));
+  // below the fold: hold each block back and build it as it scrolls into view
+  if (revealIO) all.filter(x => x.r.top >= vh).forEach(({ el }) => { el.classList.add("rv"); revealIO.observe(el); });
+}
+// The old page leaves the frame first: blocks lift, blur and fade in reading order, quickly
 function exitView(view, dir) {
   const vh = innerHeight + 160;
   view.style.pointerEvents = "none";
-  const blocks = $$(BLOCKS, view).filter(el => !el.parentElement.closest(BLOCKS) || el.matches(".col"))
-    .map(el => ({ el, r: el.getBoundingClientRect() }))
-    .filter(x => x.r.top < vh && x.r.bottom > 0 && x.r.height > 0)
-    .sort((a, b) => (Math.round(a.r.top / 40) - Math.round(b.r.top / 40)) || (a.r.left - b.r.left));
-  const done = blocks.map(({ el }, i) => el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate(${-dir * 14}px, -10px) scale(.99)` }],
-    { duration: 180, delay: Math.min(i, 5) * 22, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).finished.catch(() => {}));
-  return Promise.race([Promise.all(done), new Promise(r => setTimeout(r, 360))]);
+  const blocks = topBlocks(view).map(el => ({ el, r: el.getBoundingClientRect() }))
+    .filter(x => x.r.top < vh && x.r.bottom > 0 && x.r.height > 0).sort(readingOrder);
+  const done = blocks.map(({ el }, i) => el.animate([{ opacity: 1, transform: "none", filter: "blur(0px)" }, { opacity: 0, transform: `translate(${-dir * 26}px, -18px) scale(.97)`, filter: "blur(5px)" }],
+    { duration: 230, delay: Math.min(i, 6) * 26, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).finished.catch(() => {}));
+  return Promise.race([Promise.all(done), new Promise(r => setTimeout(r, 420))]);
 }
 // Motion setting: footer button cycles system, on, off; a one-time note when the OS has animations off
 function setMotion(m) {
