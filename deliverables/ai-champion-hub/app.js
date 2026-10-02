@@ -235,21 +235,52 @@ function grad(n) {
 /* ---------- motion & effects (WAAPI + View Transitions, no libraries; all skipped under reduced motion) ---------- */
 const fine = () => matchMedia("(pointer: fine)").matches;
 const EASE = "cubic-bezier(.22,.8,.24,1)";
-let tiltEl = null;
+// 3D tilt. The element's box is measured once, flat, when the pointer arrives; measuring it while rotated
+// fed the rotation back into itself and made cards wobble. Updates are batched to one per frame.
+let tiltEl = null, tiltBox = null, tiltPt = null, tiltRaf = 0;
+function tiltReset() {
+  if (!tiltEl) return;
+  const el = tiltEl; tiltEl = tiltBox = null;
+  el.classList.remove("tilting");
+  ["--rx", "--ry", "--gx", "--gy"].forEach(p => el.style.removeProperty(p));
+}
+function tiltFrame() {
+  tiltRaf = 0;
+  if (!tiltEl || !tiltPt) return;
+  const k = +tiltEl.dataset.tilt || 6;
+  const x = Math.min(1, Math.max(0, (tiltPt[0] - tiltBox.left) / tiltBox.width));
+  const y = Math.min(1, Math.max(0, (tiltPt[1] - tiltBox.top) / tiltBox.height));
+  tiltEl.style.setProperty("--ry", ((x - .5) * k).toFixed(2) + "deg");
+  tiltEl.style.setProperty("--rx", ((.5 - y) * k).toFixed(2) + "deg");
+  tiltEl.style.setProperty("--gx", (x * 100).toFixed(1) + "%");
+  tiltEl.style.setProperty("--gy", (y * 100).toFixed(1) + "%");
+}
 document.addEventListener("pointermove", e => {
   if (!e.target.closest) return;
   const c = e.target.closest(".card.hover");
   if (c) { const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px"); }
-  if (reduced() || !fine()) return;
+  if (reduced() || !fine()) { tiltReset(); return; }
   const m = e.target.closest(".btn:not(:disabled)");
   $$(".btn.mag").forEach(x => { if (x !== m) { x.classList.remove("mag"); x.style.translate = ""; } });
   if (m) { const r = m.getBoundingClientRect(); m.classList.add("mag"); m.style.translate = `${(((e.clientX - r.left) / r.width) - .5) * 6}px ${(((e.clientY - r.top) / r.height) - .5) * 6}px`; }
   const t = e.target.closest("[data-tilt]");
-  if (tiltEl && tiltEl !== t) { tiltEl.style.removeProperty("--rx"); tiltEl.style.removeProperty("--ry"); }
-  tiltEl = t;
-  if (t) { const r = t.getBoundingClientRect(), k = +t.dataset.tilt || 6; t.style.setProperty("--ry", ((((e.clientX - r.left) / r.width) - .5) * k).toFixed(2) + "deg"); t.style.setProperty("--rx", ((.5 - (e.clientY - r.top) / r.height) * k).toFixed(2) + "deg"); }
+  if (t !== tiltEl) {
+    tiltReset();
+    if (!t) return;
+    tiltEl = t;
+    const saved = t.style.transform; t.style.transform = "none"; // flat measurement, not the hover-lifted or rotated box
+    tiltBox = t.getBoundingClientRect();
+    t.style.transform = saved;
+    t.classList.add("tilting");
+  }
+  tiltPt = [e.clientX, e.clientY];
+  if (!tiltRaf) tiltRaf = requestAnimationFrame(tiltFrame);
 }, { passive: true });
-document.addEventListener("pointerleave", () => { if (tiltEl) { tiltEl.style.removeProperty("--rx"); tiltEl.style.removeProperty("--ry"); tiltEl = null; } });
+document.addEventListener("pointerleave", tiltReset);
+window.addEventListener("blur", tiltReset);
+document.addEventListener("pointerdown", e => { if (tiltEl && !tiltEl.contains(e.target)) tiltReset(); });
+// a box measured before a scroll is stale: settle the card, the next move re-measures
+addEventListener("scroll", () => { if (tiltEl) tiltReset(); }, { passive: true });
 // Ripple on press
 document.addEventListener("pointerdown", e => {
   const b = e.target.closest && e.target.closest(".btn,.chip,.glass,.seg button,.ibtn");
@@ -466,7 +497,7 @@ function dashboard(root) {
       <button class="glass${store.get("hub.tour", 0) ? "" : " pulse"}" id="tourBtn" type="button">Take the tour</button>
     </div>
     </div>
-    <div class="deck" id="deck" data-tilt="8" role="region" aria-roledescription="carousel" aria-label="Measured wins">
+    <div class="deck" id="deck" data-tilt="10"role="region" aria-roledescription="carousel" aria-label="Measured wins">
       <div class="deck-cards" aria-live="polite">${WINS_DECK.map((w, i) => `<button class="dcard g${i % 3}" type="button" data-uc="${esc(w.uc)}" data-k="${i}"><span class="tab">${esc(w.dept)}</span><small>${esc(w.who)}</small><b>${esc(w.title)}</b><span class="ba-line"><span class="was"><i>Was</i>${esc(w.was)}</span><span class="now"><i>Now</i>${esc(w.now)}</span></span><span class="open">Open use case</span></button>`).join("")}</div>
       <div class="deck-nav"><button class="dk-arrow" id="dkPrev" type="button" aria-label="Previous win">&#8249;</button><div class="dots">${WINS_DECK.map((w, i) => `<button class="dot" type="button" data-k="${i}" aria-label="Show ${esc(w.title)}"></button>`).join("")}</div><button class="dk-arrow" id="dkNext" type="button" aria-label="Next win">&#8250;</button></div>
     </div>
