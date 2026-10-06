@@ -2,7 +2,7 @@
   python server.py            # http://127.0.0.1:8765
 Reads from two SharePoint lists on the AIProject site. Writes are OFF unless HUB_ALLOW_WRITES=1 is set.
 The proxy never forwards arbitrary Graph paths and never returns the token."""
-import json, mimetypes, os, re, sys
+import hashlib, hmac, json, mimetypes, os, re, secrets, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 import graphclient as g
@@ -20,6 +20,12 @@ SNOW_GROUP = g.ENV.get("SNOW_ASSIGNMENT_GROUP", "SNOW-ASG-AI_IT")
 SNOW_READY = bool(SNOW_INSTANCE and g.ENV.get("SNOW_USER") and g.ENV.get("SNOW_PASSWORD"))
 SNOW_CREATE = SNOW_READY and g.ENV.get("SNOW_ALLOW_CREATE") == "1"
 CATEGORIES = {"Account & Access", "Business Applications", "End-User Software", "General", "Hardware", "Infrastructure", "Network", "Printer", "Security", "Telephony"}
+# Active IXS subcategories for the category the hub files under (pulled from ServiceNow through the IXS connector)
+SUBCATEGORIES = {"Business Applications": {"Access / Permissions", "Dashboard / Report", "Data Issue", "Error / Functionality",
+                                           "Integration / Interface", "Other", "Output / Forms", "Performance / Availability"}}
+GROUP_RE = re.compile(r"^SNOW-ASG-[A-Za-z0-9&_\-]{2,60}$")
+ROLE_ONLY = re.compile(r"-(Admins|CAB|Contract_Managers|Finance|IXS_Fulfiller|Major_Incident_Management|Problem_Coordinators|Problem_Managers|Security_Admins)$")
+CONFIRM_KEY = secrets.token_bytes(32)  # per process: a preview's confirmation only works until the server restarts
 _snow_cache = {}
 
 
@@ -52,16 +58,39 @@ def snow_sys_id(table, field, value):
 
 
 def ticket_fields(b):
-    """Validate and map the request to ServiceNow incident fields. Assignment group is fixed server-side."""
+    """Validate and map the request to ServiceNow incident fields. Group must be a fulfiller SNOW-ASG group."""
     short = clean(b.get("short_description"), 160)
     if not short:
         raise ValueError("short_description required")
     cat = b.get("category") if b.get("category") in CATEGORIES else "Business Applications"
+    sub = clean(b.get("subcategory"), 100)
+    if cat in SUBCATEGORIES and sub not in SUBCATEGORIES[cat]:
+        raise ValueError("subcategory must be one of: " + ", ".join(sorted(SUBCATEGORIES[cat])))
+    grp = clean(b.get("assignment_group"), 80) or SNOW_GROUP
+    if not GROUP_RE.match(grp) or ROLE_ONLY.search(grp):
+        raise ValueError("assignment_group must be a SNOW-ASG fulfiller group")
     imp = str(b.get("impact")) if str(b.get("impact")) in ("1", "2", "3") else "3"
     urg = str(b.get("urgency")) if str(b.get("urgency")) in ("1", "2", "3") else "3"
     return {"short_description": short, "description": clean(b.get("description"), 8000), "category": cat,
-            "subcategory": clean(b.get("subcategory"), 100), "impact": imp, "urgency": urg,
-            "contact_type": "self-service"}
+            "subcategory": sub, "impact": imp, "urgency": urg, "contact_type": "self-service", "_group": grp}
+
+
+def confirmation_for(fields, caller):
+    blob = json.dumps({"f": fields, "c": caller}, sort_keys=True).encode()
+    return hmac.new(CONFIRM_KEY, blob, hashlib.sha256).hexdigest()[:24]
+
+
+def snow_user(caller):
+    """Find exactly one active ServiceNow user by email or full name. None when absent or ambiguous."""
+    from urllib.parse import quote
+    if not caller:
+        return None, "no caller given"
+    q = ("email=%s" if "@" in caller else "name=%s") % caller
+    c, j = snow("GET", "/api/now/table/sys_user?sysparm_query=%s&sysparm_fields=sys_id,name,email&sysparm_limit=2" % quote(q + "^active=true"))
+    res = (j.get("result") or []) if c == 200 else []
+    if len(res) == 1:
+        return res[0], None
+    return None, ("more than one ServiceNow user matches" if len(res) > 1 else "no matching ServiceNow user")
 
 
 def uc_from_item(it):
@@ -158,32 +187,41 @@ class H(BaseHTTPRequestHandler):
         return self.write("PATCH")
 
     def ticket(self):
-        """Create a ServiceNow incident assigned to the AI IT group. Dry run unless SNOW_ALLOW_CREATE=1 and credentials are set."""
+        """Create a ServiceNow incident. Two steps: preview=true validates, resolves the group and caller, and returns a
+        confirmation; the create call must carry that confirmation for the same fields. Dry run unless SNOW_ALLOW_CREATE=1
+        and credentials are set."""
         try:
             b = self.body()
             fields = ticket_fields(b)
             caller = clean(b.get("caller"), 160)
-            preview = dict(fields, assignment_group=SNOW_GROUP, caller=caller)
+            grp = fields.pop("_group")
+            preview = dict(fields, assignment_group=grp, caller=caller)
             if not SNOW_CREATE:
                 reason = "ServiceNow is not configured" if not SNOW_READY else "ticket creation is switched off"
                 return self.send_json(200, {"dry_run": True, "reason": reason, "ticket": preview})
-            gid = snow_sys_id("sys_user_group", "name", SNOW_GROUP)
+            gid = snow_sys_id("sys_user_group", "name", grp)
             if not gid:
-                return self.send_json(422, {"error": "assignment_group_not_found", "group": SNOW_GROUP})
+                return self.send_json(422, {"error": "assignment_group_not_found", "group": grp})
+            user, why = snow_user(caller)
+            conf = confirmation_for(preview, caller)
+            if b.get("preview") is True or str(b.get("preview")).lower() == "true":
+                return self.send_json(200, {"preview": True, "ticket": preview, "confirmation": conf,
+                                            "caller_found": bool(user), "caller_match": user and user.get("name"),
+                                            "caller_note": None if user else (why + "; the name goes in the description instead")})
+            if not hmac.compare_digest(str(b.get("confirmation") or ""), conf):
+                return self.send_json(409, {"error": "confirmation_mismatch", "reason": "preview again: the fields changed or the server restarted"})
             fields["assignment_group"] = gid
-            if caller:
-                uid = snow_sys_id("sys_user", "email", caller) if "@" in caller else None
-                if uid:
-                    fields["caller_id"] = uid
-                else:
-                    fields["description"] = ("Requested by: %s (no matching ServiceNow user)\n\n" % caller) + fields["description"]
+            if user:
+                fields["caller_id"] = user["sys_id"]
+            elif caller:
+                fields["description"] = ("Requested by: %s (%s)\n\n" % (caller, why)) + fields["description"]
             c, j = snow("POST", "/api/now/table/incident?sysparm_fields=number,sys_id", fields)
             if c not in (200, 201):
                 return self.send_json(502, {"error": "servicenow_rejected", "status": c})
             r = j.get("result", {})
             return self.send_json(201, {"ok": True, "number": r.get("number"), "sys_id": r.get("sys_id"), "ticket": preview})
         except ValueError as e:
-            return self.send_json(400, {"error": "bad_input", "reason": str(e)[:80]})
+            return self.send_json(400, {"error": "bad_input", "reason": str(e)[:300]})
         except Exception as e:
             return self.send_json(502, {"error": "upstream_failed", "reason": str(e)[:120]})
 

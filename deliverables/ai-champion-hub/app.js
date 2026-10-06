@@ -31,7 +31,7 @@ const DATACLASS = ["Public", "Internal", "Confidential", "Restricted", "Not reco
 async function api(method, path, body) {
   const r = await fetch(path, { method, headers: { "Content-Type": "application/json", "X-Hub": "1" }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+  if (!r.ok) throw new Error((j.error || "HTTP " + r.status) + (j.reason ? ": " + j.reason : ""));
   return j;
 }
 async function loadRemote() {
@@ -824,7 +824,7 @@ function openDrawer(name, src) {
     <dt>${isP ? "Next" : "Gate"}</dt><dd>${esc(r.x)}</dd></dl>
     <div class="tk-line" id="dTk"></div>
     <div class="actions">
-      <button class="btn" id="dTicket" type="button">${TICKETS[r.n] ? "New ServiceNow ticket" : "Create ServiceNow ticket"}</button>
+      <button class="btn" id="dTicket" type="button">${SRC.proxy ? (TICKETS[r.n] ? "New incident" : "Create incident") : TICKETS[r.n] ? "New ServiceNow ticket" : "Create ServiceNow ticket"}</button>
       <button class="btn ghost" id="dMove" type="button">${isP ? "Demote to Potential" : "Promote to Plausible"}</button>
       <button class="btn ghost" id="dJev" type="button">Copy Jev payload</button>
       <button class="btn ghost" id="dWho" type="button">More from ${esc(r.w.split(",")[0])}</button>
@@ -920,7 +920,7 @@ let TICKETS = store.get("hub.tickets", {});
 let mcpP = null;
 const getMcp = () => mcpP || (mcpP = (window.claude && typeof window.claude.use === "function") ? window.claude.use("mcp").catch(() => null) : Promise.resolve(null));
 getMcp();
-function tkBadge(n) { return TICKETS[n] ? `<span class="tkn">${esc(TICKETS[n].ritm || TICKETS[n].req || "")}</span>` : ""; }
+function tkBadge(n) { return TICKETS[n] ? `<span class="tkn">${esc(TICKETS[n].inc || TICKETS[n].ritm || TICKETS[n].req || "")}</span>` : ""; }
 const SN_FIX = {
   needs_reauth: "Your ServiceNow connection lapsed. Reconnect ServiceNow IXS in claude.ai Settings, Connectors, then try again.",
   server_not_connected: "ServiceNow IXS isn't connected on your account. Add it in claude.ai Settings, Connectors.",
@@ -1032,9 +1032,11 @@ async function openTicket(name, src) {
   m.classList.add("on"); $("#scrim").classList.add("on"); recede();
   const mcp = await getMcp();
   tkState.live = !!mcp;
-  paintTicket();
+  // On the local hub the proxy creates real incidents; elsewhere the connector files a request
+  if (SRC.proxy) { tkState.mode = "incident"; tkState.f = incidentFields(r); paintIncident(); }
+  else paintTicket();
   if (mcp && !snGroupsLoaded) loadGroups().then(() => {
-    if (!tkState || tkState.preview || tkState.done || tkState.busy) return;
+    if (!tkState || tkState.mode === "incident" || tkState.preview || tkState.done || tkState.busy) return;
     const g = $("#tkGrp"); if (g) g.innerHTML = groupOptions(tkState.f.group);
   });
   if (!was && !reduced()) {
@@ -1042,6 +1044,104 @@ async function openTicket(name, src) {
     $$(".tk-body > *", m).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 120 + i * 45, easing: EASE, fill: "backwards" }));
   }
   const first = $("#tkFor", m); first && first.focus({ preventScroll: true });
+}
+/* ---------- incident mode (local hub only) ----------
+   The local proxy (ai-champion-hub-api/server.py, /api/ticket) creates the incident with the Table API, under
+   category Business Applications, in the chosen SNOW-ASG group, with the champion as caller. Preview first;
+   the create call carries the confirmation the preview returned. Dry run until the proxy has ServiceNow credentials
+   and SNOW_ALLOW_CREATE=1. */
+const INC_CAT = "Business Applications";
+function incidentFields(r) {
+  const base = ticketFields(r);
+  return { caller: base.requested_for, group: SN_AI_GROUP, subcategory: "", impact: "3", urgency: riskBucket(r.r) === "High" ? "2" : "3",
+    short_description: ("AI Champion use case: " + r.n).slice(0, 160), description: base.request_description };
+}
+function incInput() {
+  const f = tkState.f;
+  return { caller: f.caller.trim(), assignment_group: f.group, category: INC_CAT, subcategory: f.subcategory, impact: f.impact, urgency: f.urgency,
+    short_description: f.short_description.trim(), description: withGroup(f.description, f.group) };
+}
+const LVL = [["1", "1 - High"], ["2", "2 - Medium"], ["3", "3 - Low"]];
+function paintIncident() {
+  const m = $("#tk"), t = tkState; if (!t) return;
+  const f = t.f, lock = !!(t.preview || t.done || t.busy), dis = lock ? " disabled" : "";
+  const sel = (id, opts, v) => `<select class="field" id="${id}"${dis}>${opts.map(([val, l]) => `<option value="${esc(val)}"${val === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const snow = SRC.snow || {};
+  let foot;
+  if (t.done) {
+    foot = `<div class="tk-done"><span class="tk-check" aria-hidden="true"></span><div><b>${esc(t.done.number || "Incident created")}</b><p>Created in ServiceNow under ${esc(INC_CAT)} / ${esc(f.subcategory)}, assigned to ${esc(f.group)}.</p></div></div>
+      <div class="actions"><button class="btn ghost" id="tkClose2" type="button">Done</button></div>`;
+  } else {
+    foot = `${!snow.create ? `<p class="tk-msg">${snow.configured ? "Incident creation is switched off on the hub server (SNOW_ALLOW_CREATE)." : "The hub server has no ServiceNow account yet."} Preview runs as a dry run and creates nothing.</p>` : ""}
+      ${t.err ? `<p class="tk-msg err" role="alert">${esc(t.err)}</p>` : ""}
+      ${t.preview ? `<div class="tk-pvh"><b>${t.preview.dry ? "Dry run" : "ServiceNow preview"}</b><span>${t.preview.dry ? "Nothing would be created: " + esc(t.preview.reason || "") : "Nothing is created yet. Check it, then create."}</span></div><dl class="tk-pv">${t.preview.rows.map(([k, v, warn]) => `<div class="${warn ? "warn" : ""}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
+      <div class="actions">
+        ${t.preview ? (t.preview.dry ? "" : `<button class="btn" id="tkCreate" type="button"${t.busy ? " disabled" : ""}>${t.busy ? "Creating..." : "Create incident"}</button>`) + `<button class="btn ghost" id="tkEdit" type="button"${t.busy ? " disabled" : ""}>Edit</button>`
+          : `<button class="btn" id="tkPreview" type="button"${t.busy ? " disabled" : ""}>${t.busy ? "Checking..." : "Preview incident"}</button><button class="btn ghost" id="tkCancel" type="button">Cancel</button>`}
+      </div>`;
+  }
+  m.innerHTML = `<button class="close" id="tkX" type="button" aria-label="Close">✕</button>
+    <div class="tk-body">
+      <div class="tk-head"><span class="tk-ico" aria-hidden="true"></span><div><h2 id="tkT">New ServiceNow incident</h2><p>${esc(t.r.n)}</p></div></div>
+      <p class="note" style="margin:0">Created from this hub's server under category ${esc(INC_CAT)}.</p>
+      <label>Assignment group${sel("tkGrp", SN_GROUPS.map(g => [g, groupLabel(g) + (g === SN_AI_GROUP ? " (AI team, default)" : "")]), f.group)}</label>
+      <div class="tk-grid">
+        <label>Category<input class="field" value="${esc(INC_CAT)}" disabled></label>
+        <label>Subcategory<select class="field" id="tkSub"${dis}><option value="">Choose a subcategory</option>${(SN_SUB[INC_CAT] || []).map(x => `<option value="${esc(x)}"${x === f.subcategory ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
+        <label>Caller<input class="field" id="tkFor" list="tkForList" placeholder="Name or email" value="${esc(f.caller)}"${dis}><datalist id="tkForList">${champNames(t.r).map(n => `<option value="${esc(n)}">`).join("")}</datalist><small class="tk-hint">The champion on this use case. Matched to their ServiceNow user.</small></label>
+        <label>Impact${sel("tkImp", LVL, f.impact)}</label>
+        <label>Urgency${sel("tkUrg", LVL, f.urgency)}<small class="tk-hint">Priority follows impact and urgency.</small></label>
+      </div>
+      <label>Short description<input class="field" id="tkShort" maxlength="160" value="${esc(f.short_description)}"${dis}></label>
+      <label>Description<textarea class="field" id="tkDesc" rows="8" maxlength="8000"${dis}>${esc(withGroup(f.description, f.group))}</textarea></label>
+      <div class="tk-foot">${foot}</div>
+    </div>`;
+  const val = (id, k, ev = "input") => { const el = $("#" + id, m); if (el) el.addEventListener(ev, () => { t.f[k] = el.value; }); };
+  val("tkFor", "caller"); val("tkShort", "short_description"); val("tkSub", "subcategory", "change"); val("tkImp", "impact", "change"); val("tkUrg", "urgency", "change");
+  { const d = $("#tkDesc", m); if (d) d.addEventListener("input", () => { t.f.description = d.value.split(t.f.group).join(ROUTE_TOKEN); }); }
+  { const g = $("#tkGrp", m); if (g) g.addEventListener("change", () => { t.f.group = g.value; const d = $("#tkDesc", m); if (d) d.value = withGroup(t.f.description, t.f.group); }); }
+  const on = (id, fn) => { const el = $("#" + id, m); if (el) el.onclick = fn; };
+  on("tkX", closeTicket); on("tkCancel", closeTicket); on("tkClose2", closeTicket);
+  on("tkEdit", () => { t.preview = null; t.confirmation = null; t.err = null; paintIncident(); });
+  on("tkPreview", incPreview); on("tkCreate", incCreate);
+}
+async function incPreview() {
+  const t = tkState; if (!t || t.busy) return;
+  const b = incInput();
+  if (!b.subcategory) { t.err = "Choose a subcategory."; paintIncident(); const s = $("#tkSub"); s && s.focus(); return; }
+  if (!b.short_description) { t.err = "Add a short description."; paintIncident(); return; }
+  t.busy = true; t.err = null; paintIncident();
+  try {
+    const r = await api("POST", "/api/ticket", Object.assign({}, b, { preview: true }));
+    const k = r.ticket || {};
+    const rows = [["Category", k.category + " / " + k.subcategory], ["Assignment group", k.assignment_group], ["Impact / urgency", k.impact + " / " + k.urgency], ["Short description", k.short_description]];
+    if (r.dry_run) t.preview = { dry: true, reason: r.reason, rows: rows.concat([["Caller", k.caller || "(none)"]]) };
+    else {
+      rows.push(["Caller", r.caller_found ? r.caller_match : (k.caller || "(none)") + ". " + (r.caller_note || ""), !r.caller_found]);
+      t.preview = { dry: false, rows }; t.confirmation = r.confirmation; t.sent = JSON.stringify(b);
+    }
+  } catch (e) { t.err = "The hub server refused it: " + e.message; }
+  t.busy = false; paintIncident(); animPreview();
+}
+async function incCreate() {
+  const t = tkState; if (!t || t.busy || !t.confirmation) return;
+  const b = incInput();
+  if (JSON.stringify(b) !== t.sent) { t.preview = null; t.err = "The form changed after the preview. Preview it again."; paintIncident(); return; }
+  t.busy = true; t.err = null; paintIncident();
+  try {
+    const r = await api("POST", "/api/ticket", Object.assign({}, b, { confirmation: t.confirmation }));
+    t.done = { number: r.number };
+    TICKETS[t.r.n] = { inc: r.number, group: t.f.group, at: new Date().toISOString().slice(0, 10) };
+    store.set("hub.tickets", TICKETS);
+    toast("Created " + (r.number || "the incident"));
+    paintTicketLine(t.r.n); refreshTkButtons(t.r.n);
+  } catch (e) {
+    // a timeout doesn't prove nothing was created: send them to check before trying again
+    t.err = /confirmation/i.test(e.message) ? "The preview expired. Preview it again." : "ServiceNow didn't confirm (" + e.message + "). Check ServiceNow for the incident before trying again.";
+    t.preview = null; t.confirmation = null;
+  }
+  t.busy = false; paintIncident();
+  if (t.done && !reduced()) { const d = $(".tk-done", $("#tk")); d && d.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 520, easing: SPRING }); }
 }
 async function openTicketRoute(name, src) {
   await openTicket(name, src);
@@ -1093,7 +1193,7 @@ function paintTicket() {
   m.innerHTML = `<button class="close" id="tkX" type="button" aria-label="Close">✕</button>
     <div class="tk-body">
       <div class="tk-head"><span class="tk-ico" aria-hidden="true"></span><div><h2 id="tkT">ServiceNow ticket</h2><p>${esc(t.r.n)}</p></div></div>
-      <p class="note" style="margin:0">Opens a General IT Help Request${t.live ? " through your ServiceNow IXS connector, as you" : ""}. The connector can't open incidents.</p>
+      <p class="note" style="margin:0">Opens a General IT Help Request${t.live ? " through your ServiceNow IXS connector, as you" : ""}. The connector can't open incidents; open the hub on its local server to create one.</p>
       <label>Assignment group<select class="field" id="tkGrp"${lock ? " disabled" : ""}>${groupOptions(f.group)}</select><small class="tk-hint" id="tkGrpHint">${esc(groupHint(f.group))}</small></label>
       <div class="tk-grid">
         <label>Requested for<input class="field" id="tkFor" list="tkForList" placeholder="Name or email. Blank means you" value="${esc(f.requested_for)}"${lock ? " disabled" : ""}><datalist id="tkForList">${champNames(t.r).map(n => `<option value="${esc(n)}">`).join("")}</datalist><small class="tk-hint">The champion on this use case. ServiceNow emails them, and their manager approves.</small></label>
@@ -1214,15 +1314,15 @@ function tkCopy() {
 }
 function refreshTkButtons(n) {
   $$(`.tkb[data-tk="${CSS.escape(n)}"]`).forEach(b => { b.innerHTML = "Ticket" + tkBadge(n); if (!reduced()) b.animate([{ transform: "scale(.8)" }, { transform: "none" }], { duration: 480, easing: SPRING }); });
-  const dt = $("#dTicket"); if (dt) dt.textContent = "New ServiceNow ticket";
+  const dt = $("#dTicket"); if (dt) dt.textContent = SRC.proxy ? "New incident" : "New ServiceNow ticket";
 }
 // Drawer line: the request filed for this use case, with its live stage when the connector answers
 async function paintTicketLine(n) {
   const el = $("#dTk"); if (!el) return;
   const tk = TICKETS[n]; if (!tk) { el.innerHTML = ""; return; }
-  const num = tk.ritm || tk.req;
-  el.innerHTML = `<span class="tk-ico sm" aria-hidden="true"></span><span><b>${esc(num || "Request filed")}</b> filed ${esc(tk.at || "")}</span><span class="tk-stage" id="dTkS"></span>`;
-  const mcp = await getMcp(); if (!mcp || !num || $("#dTk") !== el) return;
+  const num = tk.inc || tk.ritm || tk.req;
+  el.innerHTML = `<span class="tk-ico sm" aria-hidden="true"></span><span><b>${esc(num || "Request filed")}</b> ${tk.inc ? "incident" : "filed"} ${esc(tk.at || "")}</span><span class="tk-stage" id="dTkS">${tk.inc && tk.group ? esc(groupLabel(tk.group)) : ""}</span>`;
+  const mcp = await getMcp(); if (!mcp || !num || tk.inc || $("#dTk") !== el) return;
   try {
     const res = await mcp.callTool(SN, "ixs_request_lookup", { number: num }, { cache: { staleTime: 60000 } });
     const lk = snData(res), item = ((lk && lk.result && lk.result.requested_items) || [])[0];
@@ -1536,7 +1636,8 @@ function intakePage(root) {
       return;
     }
     try {
-      const r = await api("POST", "/api/ticket", t);
+      const pv = await api("POST", "/api/ticket", Object.assign({}, t, { preview: true }));
+      const r = pv.dry_run ? pv : await api("POST", "/api/ticket", Object.assign({}, t, { confirmation: pv.confirmation }));
       res.innerHTML = r.dry_run ? `Dry run: nothing was created (${esc(r.reason)}). The preview above is exactly what would be sent.` : `Created <b>${esc(r.number || "incident")}</b> in ServiceNow, assigned to ${SNOW_GROUP}.`;
       toast(r.dry_run ? "Dry run only" : "Incident created");
       if (!r.dry_run) form.reset();
