@@ -895,6 +895,24 @@ $("#scrim").addEventListener("click", () => { if ($("#tk").classList.contains("o
    Where the connector isn't reachable (the local hub, a viewer without it), the dialog builds text to
    paste into a Claude session that has the connector. */
 const SN = "ServiceNow IXS", SN_AI_GROUP = "SNOW-ASG-AI_IT";
+// Fulfiller groups a request can be routed to. Refreshed from ServiceNow when the connector answers;
+// role-only groups (admins, CAB, approvers, problem roles) are left out because they don't work tickets.
+let SN_GROUPS = ["SNOW-ASG-AI_IT", "SNOW-ASG-Applications", "SNOW-ASG-Customer_Portal", "SNOW-ASG-Cyber_Security", "SNOW-ASG-Data&BI", "SNOW-ASG-DBA",
+  "SNOW-ASG-EDI", "SNOW-ASG-Epicor", "SNOW-ASG-GFX_IT", "SNOW-ASG-HR_HRIS", "SNOW-ASG-Infrastructure", "SNOW-ASG-LINE-X_IT", "SNOW-ASG-NetSuite",
+  "SNOW-ASG-Operations", "SNOW-ASG-PMO_Demand_Management", "SNOW-ASG-ServiceNow_Platform", "SNOW-ASG-Service_Desk", "SNOW-ASG-Ujigami", "SNOW-ASG-UL_IT", "SNOW-ASG-VinTracker"];
+const SN_ROLE_ONLY = /-(Admins|CAB|Contract_Managers|Finance|IXS_Fulfiller|Major_Incident_Management|Problem_Coordinators|Problem_Managers|Security_Admins)$/;
+let snGroupsLoaded = false;
+async function loadGroups() {
+  if (snGroupsLoaded) return; const mcp = await getMcp(); if (!mcp) return;
+  try {
+    const res = await mcp.callTool(SN, "ixs_group_lookup", { search: "SNOW-ASG", include_members: "false", limit: 100 }, { cache: { staleTime: 300000, gcTime: 86400000 } });
+    const d = snData(res), list = ((d && d.result && d.result.groups) || []).map(g => g.name).filter(n => n && !SN_ROLE_ONLY.test(n));
+    if (list.length) { SN_GROUPS = list.sort((a, b) => (a === SN_AI_GROUP ? -1 : b === SN_AI_GROUP ? 1 : a.localeCompare(b))); snGroupsLoaded = true; }
+  } catch (e) { /* keep the built-in list */ }
+}
+const groupLabel = g => g.replace(/^SNOW-ASG-/, "").replace(/_/g, " ");
+const groupOptions = keep => (SN_GROUPS.includes(keep) ? SN_GROUPS : [keep].concat(SN_GROUPS)).map(x => `<option value="${esc(x)}"${x === keep ? " selected" : ""}>${esc(groupLabel(x))}${x === SN_AI_GROUP ? " (AI team, default)" : ""}</option>`).join("");
+const groupHint = g => g === "SNOW-ASG-Service_Desk" ? "Requests already land on Service Desk, so no routing step is needed." : "ServiceNow lands the request on Service Desk. After approval, this page moves its task to " + groupLabel(g) + ".";
 // The request form's AI category. ServiceNow has stored it both as its label and its value, so try both.
 const SN_AI_CAT = ["A.I. IT", "a.i.it"];
 const champNames = r => r.w.split(",").map(x => x.trim()).filter(Boolean);
@@ -994,15 +1012,17 @@ function flatRows(o, pre = "", out = [], depth = 0) {
 }
 const prettyKey = k => k.replace(/^result \/ /, "").replace(/_/g, " ");
 
+const ROUTE_TOKEN = "{{group}}";
+const withGroup = (txt, g) => txt.split(ROUTE_TOKEN).join(g);
 function ticketFields(r) {
   const isP = status(r) === "P";
   const desc = ["AI Champion use case: " + r.n, "Champion: " + r.w, "Department: " + r.d + " (" + r.bu + ")",
     "Status: " + (isP ? "Plausible (working or doable now)" : "Potential (needs a build, link, or license)"),
     "Type: " + r.t.map(t => TYPE_LABEL[t]).join(", "), "Tool: " + r.tool, "Risk: " + r.r, "Data classification: " + (r.dc || "Not recorded"),
-    (isP ? "Next step: " : "Gate: ") + r.x, "", "Please route to " + SN_AI_GROUP + " (AI & Innovation).", "Filed from the AI Champion Hub."].join("\n");
+    (isP ? "Next step: " : "Gate: ") + r.x, "", "Please route to " + ROUTE_TOKEN + ".", "Filed from the AI Champion Hub."].join("\n");
   const just = "Evidence from the discovery session: " + r.v;
   const hi = riskBucket(r.r) === "High";
-  return { requested_for: champNames(r)[0] || "", request_description: desc.slice(0, 4000), business_justification: just.slice(0, 4000), urgency: hi ? "Medium" : "Low", category: SN_AI_CAT[0], best_time_to_reach_you: "" };
+  return { group: SN_AI_GROUP, requested_for: champNames(r)[0] || "", request_description: desc.slice(0, 4000), business_justification: just.slice(0, 4000), urgency: hi ? "Medium" : "Low", category: SN_AI_CAT[0], best_time_to_reach_you: "" };
 }
 let tkState = null; // { r, src, preview, confirmation, busy, done }
 async function openTicket(name, src) {
@@ -1013,6 +1033,10 @@ async function openTicket(name, src) {
   const mcp = await getMcp();
   tkState.live = !!mcp;
   paintTicket();
+  if (mcp && !snGroupsLoaded) loadGroups().then(() => {
+    if (!tkState || tkState.preview || tkState.done || tkState.busy) return;
+    const g = $("#tkGrp"); if (g) g.innerHTML = groupOptions(tkState.f.group);
+  });
   if (!was && !reduced()) {
     m.animate([{ opacity: 0, transform: "translate(-50%,-34px) scale(.9)", filter: "blur(10px)" }, { opacity: 1, transform: "translate(-50%,0) scale(1)", filter: "blur(0px)" }], { duration: 560, easing: SPRING });
     $$(".tk-body > *", m).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 120 + i * 45, easing: EASE, fill: "backwards" }));
@@ -1023,6 +1047,7 @@ async function openTicketRoute(name, src) {
   await openTicket(name, src);
   const tk = TICKETS[name]; if (!tkState || !tk) return;
   tkState.done = { ritm: tk.ritm, req: tk.req };
+  tkState.f.group = tk.group || SN_AI_GROUP;
   paintTicket(); tkRoute();
 }
 function closeTicket() {
@@ -1037,7 +1062,7 @@ function closeTicket() {
 }
 function tkInput() {
   const f = tkState.f;
-  const body = { request_description: f.request_description };
+  const body = { request_description: withGroup(f.request_description, f.group) };
   if (f.requested_for.trim()) body.requested_for = f.requested_for.trim();
   ["business_justification", "urgency", "category", "best_time_to_reach_you"].forEach(k => { if (f[k] && String(f[k]).trim()) body[k] = String(f[k]).trim(); });
   return body;
@@ -1048,7 +1073,7 @@ function paintTicket() {
   let foot;
   if (t.done) {
     foot = `<div class="tk-done"><span class="tk-check" aria-hidden="true"></span><div><b>Request filed</b><p>${esc([t.done.req, t.done.ritm].filter(Boolean).join(" / ") || "ServiceNow accepted it.")}. The requested-for person gets ServiceNow's email, and it may wait on their manager's approval.</p></div></div>
-      <div class="tk-route"><p class="note" style="margin:0">Route the work to ${SN_AI_GROUP}. That needs the request's fulfilment task, which ServiceNow creates after approval.</p><button class="btn ghost" id="tkRoute" type="button"${t.busy ? " disabled" : ""}>${t.routeMsg ? "Check again" : "Route to AI team"}</button></div>
+      <div class="tk-route"><p class="note" style="margin:0">Route the work to ${esc(groupLabel(t.f.group))}. That needs the request's fulfilment task, which ServiceNow creates after approval.</p><button class="btn ghost" id="tkRoute" type="button"${t.busy ? " disabled" : ""}>${t.routeMsg ? "Check again" : "Route to " + esc(groupLabel(t.f.group))}</button></div>
       ${t.routeMsg ? `<p class="tk-msg" role="status">${esc(t.routeMsg)}</p>` : ""}
       ${t.routePreview ? `<div class="tk-pv">${t.routePreview.map(([k, v]) => `<div><dt>${esc(prettyKey(k))}</dt><dd>${esc(v)}</dd></div>`).join("")}</div><div class="actions"><button class="btn" id="tkRouteGo" type="button"${t.busy ? " disabled" : ""}>Confirm routing</button></div>` : ""}
       <div class="actions"><button class="btn ghost" id="tkClose2" type="button">Done</button></div>`;
@@ -1068,19 +1093,25 @@ function paintTicket() {
   m.innerHTML = `<button class="close" id="tkX" type="button" aria-label="Close">✕</button>
     <div class="tk-body">
       <div class="tk-head"><span class="tk-ico" aria-hidden="true"></span><div><h2 id="tkT">ServiceNow ticket</h2><p>${esc(t.r.n)}</p></div></div>
-      <p class="note" style="margin:0">Opens a General IT Help Request for ${SN_AI_GROUP}${t.live ? ", through your ServiceNow IXS connector, as you" : ""}. ServiceNow lands every request on Service Desk first; once it's approved, this page moves its task to ${SN_AI_GROUP}.</p>
+      <p class="note" style="margin:0">Opens a General IT Help Request${t.live ? " through your ServiceNow IXS connector, as you" : ""}. The connector can't open incidents.</p>
+      <label>Assignment group<select class="field" id="tkGrp"${lock ? " disabled" : ""}>${groupOptions(f.group)}</select><small class="tk-hint" id="tkGrpHint">${esc(groupHint(f.group))}</small></label>
       <div class="tk-grid">
         <label>Requested for<input class="field" id="tkFor" list="tkForList" placeholder="Name or email. Blank means you" value="${esc(f.requested_for)}"${lock ? " disabled" : ""}><datalist id="tkForList">${champNames(t.r).map(n => `<option value="${esc(n)}">`).join("")}</datalist><small class="tk-hint">The champion on this use case. ServiceNow emails them, and their manager approves.</small></label>
         <label>Urgency${sel("tkUrg", [["Low", "Low"], ["Medium", "Medium"], ["High", "High"]], f.urgency, "Urgency").replace("<select", lock ? "<select disabled" : "<select")}</label>
-        <label>Category<input class="field" id="tkCat" placeholder="A.I. IT" value="${esc(f.category)}"${lock ? " disabled" : ""}><small class="tk-hint">A.I. IT routes it toward ${SN_AI_GROUP}.</small></label>
+        <label>Category<input class="field" id="tkCat" placeholder="A.I. IT" value="${esc(f.category)}"${lock ? " disabled" : ""}><small class="tk-hint">The request form's own category. A.I. IT for AI work.</small></label>
         <label>Best time to reach you${sel("tkBest", [["", "No preference"], ["Morning", "Morning"], ["Evening", "Evening"], ["Night", "Night"]], f.best_time_to_reach_you, "Best time").replace("<select", lock ? "<select disabled" : "<select")}</label>
       </div>
-      <label>What is needed<textarea class="field" id="tkDesc" rows="8" maxlength="4000"${lock ? " disabled" : ""}>${esc(f.request_description)}</textarea></label>
+      <label>What is needed<textarea class="field" id="tkDesc" rows="8" maxlength="4000"${lock ? " disabled" : ""}>${esc(withGroup(f.request_description, f.group))}</textarea></label>
       <label>Business justification<textarea class="field" id="tkJust" rows="3" maxlength="4000"${lock ? " disabled" : ""}>${esc(f.business_justification)}</textarea></label>
       <div class="tk-foot">${foot}</div>
     </div>`;
   const bind = (id, k) => { const el = $("#" + id, m); if (el) el.addEventListener("input", () => { t.f[k] = el.value; }); };
-  bind("tkFor", "requested_for"); bind("tkCat", "category"); bind("tkDesc", "request_description"); bind("tkJust", "business_justification");
+  bind("tkFor", "requested_for"); bind("tkCat", "category"); { const d = $("#tkDesc", m); if (d) d.addEventListener("input", () => { t.f.request_description = d.value.split(t.f.group).join(ROUTE_TOKEN); }); }
+  const gs = $("#tkGrp", m); if (gs) gs.addEventListener("change", () => {
+    t.f.group = gs.value;
+    const d = $("#tkDesc", m); if (d) d.value = withGroup(t.f.request_description, t.f.group);
+    const hint = $("#tkGrpHint", m); if (hint) hint.textContent = groupHint(t.f.group);
+  }); bind("tkJust", "business_justification");
   const sb = (id, k) => { const el = $("#" + id, m); if (el) el.addEventListener("change", () => { t.f[k] = el.value; }); };
   sb("tkUrg", "urgency"); sb("tkBest", "best_time_to_reach_you");
   const on = (id, fn) => { const el = $("#" + id, m); if (el) el.onclick = fn; };
@@ -1119,7 +1150,7 @@ async function tkSubmit() {
     const res = await mcp.callTool(SN, "ixs_request_create", { request_body: Object.assign(tkInput(), { preview: "false", confirmation: t.confirmation }) }, { cache: false });
     const data = snData(res), ritm = findNum(data, "RITM"), req = findNum(data, "REQ");
     t.done = { ritm, req };
-    TICKETS[t.r.n] = { ritm, req, at: new Date().toISOString().slice(0, 10) };
+    TICKETS[t.r.n] = { ritm, req, group: t.f.group, at: new Date().toISOString().slice(0, 10) };
     store.set("hub.tickets", TICKETS);
     toast("Filed " + (ritm || req || "the request") + " in ServiceNow");
     paintTicketLine(t.r.n); refreshTkButtons(t.r.n);
@@ -1150,7 +1181,7 @@ async function tkRoute() {
     if (!item) t.routeMsg = "ServiceNow didn't return " + num + " yet. Try again in a minute.";
     else if (!taskNum) t.routeMsg = num + " is " + (item.stage || item.state || "open") + (item.pending_approvers && item.pending_approvers.length ? ", waiting on approval" : "") + ". There's no fulfilment task to route yet. Check again after it's approved.";
     else {
-      const pv = await mcp.callTool(SN, "ixs_catalog_task_update", { request_body: { number: taskNum, assignment_group: SN_AI_GROUP, preview: "true" } }, { cache: false });
+      const pv = await mcp.callTool(SN, "ixs_catalog_task_update", { request_body: { number: taskNum, assignment_group: t.f.group, preview: "true" } }, { cache: false });
       const pvd = snData(pv);
       t.route = { taskNum, confirmation: findConfirmation(pvd) };
       t.routePreview = flatRows(pvd);
@@ -1164,11 +1195,11 @@ async function tkRouteGo() {
   t.busy = true; paintTicket();
   try {
     const mcp = await getMcp();
-    const body = { number: t.route.taskNum, assignment_group: SN_AI_GROUP, preview: "false" };
+    const body = { number: t.route.taskNum, assignment_group: t.f.group, preview: "false" };
     if (t.route.confirmation) body.confirmation = t.route.confirmation;
     await mcp.callTool(SN, "ixs_catalog_task_update", { request_body: body }, { cache: false });
-    t.routeMsg = t.route.taskNum + " is now assigned to " + SN_AI_GROUP + "."; t.routePreview = null;
-    toast("Routed to " + SN_AI_GROUP);
+    t.routeMsg = t.route.taskNum + " is now assigned to " + t.f.group + "."; t.routePreview = null;
+    toast("Routed to " + groupLabel(t.f.group));
   } catch (e) { t.routeMsg = (e && (e.code === "server_unavailable" || e.code === "upstream_error")) ? "ServiceNow didn't confirm the change. Check the task in the portal before trying again." : snMsg(e); t.routePreview = null; }
   t.busy = false; paintTicket();
 }
@@ -1177,7 +1208,7 @@ function tkCopy() {
   const b = tkInput();
   const txt = "Open a ServiceNow General IT Help Request with the ServiceNow IXS connector (ixs_request_create).\n"
     + "1. Call it with preview=true first and show me who it is for and every answer. Wait for my yes before filing.\n"
-    + "2. After it's filed, give me the REQ and RITM numbers. If a fulfilment task exists, preview assigning it to " + SN_AI_GROUP + " (ixs_catalog_task_update) and wait for my yes.\n\n"
+    + "2. After it's filed, give me the REQ and RITM numbers. If a fulfilment task exists, preview assigning it to " + t.f.group + " (ixs_catalog_task_update) and wait for my yes.\n\n"
     + "Fields:\n" + Object.entries(b).map(([k, v]) => k + ":\n<<<\n" + v + "\n>>>").join("\n");
   (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Copied for Claude"), () => toast("Copy was blocked by the browser"));
 }
@@ -1197,11 +1228,12 @@ async function paintTicketLine(n) {
     const lk = snData(res), item = ((lk && lk.result && lk.result.requested_items) || [])[0];
     const s = $("#dTkS"); if (s && item) s.textContent = [item.stage, item.assignment_group].filter(Boolean).join(" · ");
     const task = item && (item.catalog_tasks || []).find(x => !/closed/i.test(String(x.state || "")));
-    if (task && task.assignment_group !== SN_AI_GROUP && $("#dTk") === el) {
-      const b = document.createElement("button"); b.className = "btn ghost tk-go"; b.type = "button"; b.textContent = "Route to AI team";
+    const want = tk.group || SN_AI_GROUP;
+    if (task && task.assignment_group !== want && $("#dTk") === el) {
+      const b = document.createElement("button"); b.className = "btn ghost tk-go"; b.type = "button"; b.textContent = "Route to " + groupLabel(want);
       b.onclick = () => openTicketRoute(n, b); el.appendChild(b);
       if (!reduced()) b.animate([{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { duration: 480, easing: SPRING });
-    } else if (task && $("#dTk") === el) { const ok = document.createElement("span"); ok.className = "tk-ok"; ok.textContent = "With the AI team"; el.appendChild(ok); }
+    } else if (task && $("#dTk") === el) { const ok = document.createElement("span"); ok.className = "tk-ok"; ok.textContent = "With " + groupLabel(want); el.appendChild(ok); }
   } catch (e) { const s = $("#dTkS"); if (s) s.textContent = e && SN_FIX[e.code] ? "Status unavailable" : ""; }
 }
 
