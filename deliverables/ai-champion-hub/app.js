@@ -239,7 +239,7 @@ const EASE = "cubic-bezier(.22,.8,.24,1)";
 const SPRING = "cubic-bezier(.34,1.56,.64,1)";
 // The page sinks back while a drawer or palette is open, scaled around what's on screen
 function recede() {
-  const on = $("#drawer").classList.contains("on") || $("#pal").classList.contains("on");
+  const on = $("#drawer").classList.contains("on") || $("#pal").classList.contains("on") || $("#tk").classList.contains("on");
   const sh = $(".shell");
   if (on && !reduced()) sh.style.transformOrigin = `50% ${scrollY + innerHeight / 2}px`;
   document.documentElement.classList.toggle("modal", on && !reduced());
@@ -743,18 +743,18 @@ function useCases(root, params) {
     $("#reset", root).hidden = !Object.keys(overrides).length;
     $("#reset", root).textContent = `Reset ${Object.keys(overrides).length} moves`;
     if (filt.view === "list") {
-      body.innerHTML = `<div class="card" style="padding:8px 12px;overflow:auto"><table class="list-table"><thead><tr><th>Use case</th><th>Status</th><th>Type</th><th>Who</th><th>Risk</th></tr></thead><tbody>${rows.map(r => `<tr class="clk" tabindex="0" data-n="${esc(r.n)}"><td><b>${esc(r.n)}</b><div style="color:var(--muted);font-size:12.5px">${esc(r.v)}</div></td><td>${status(r) === "P" ? "Plausible" : "Potential"}</td><td><div class="tags" style="margin:0">${tags(r)}</div></td><td>${esc(r.w)}<div style="color:var(--muted);font-size:12.5px">${esc(r.d)}</div></td><td>${riskEl(r)}</td></tr>`).join("")}</tbody></table></div>`;
-      $$("tr.clk", body).forEach(tr => { tr.addEventListener("click", () => openDrawer(tr.dataset.n, tr)); tr.addEventListener("keydown", e => { if (e.key === "Enter") openDrawer(tr.dataset.n, tr); }); });
+      body.innerHTML = `<div class="card" style="padding:8px 12px;overflow:auto"><table class="list-table"><thead><tr><th>Use case</th><th>Status</th><th>Type</th><th>Who</th><th>Risk</th><th><span class="sr">ServiceNow</span></th></tr></thead><tbody>${rows.map(r => `<tr class="clk" tabindex="0" data-n="${esc(r.n)}"><td><b>${esc(r.n)}</b><div style="color:var(--muted);font-size:12.5px">${esc(r.v)}</div></td><td>${status(r) === "P" ? "Plausible" : "Potential"}</td><td><div class="tags" style="margin:0">${tags(r)}</div></td><td>${esc(r.w)}<div style="color:var(--muted);font-size:12.5px">${esc(r.d)}</div></td><td>${riskEl(r)}</td><td><button class="tkb" type="button" data-tk="${esc(r.n)}" aria-label="Create a ServiceNow ticket for ${esc(r.n)}">Ticket${tkBadge(r.n)}</button></td></tr>`).join("")}</tbody></table></div>`;
+      $$("tr.clk", body).forEach(tr => { tr.addEventListener("click", e => { if (e.target.closest(".tkb")) return; openDrawer(tr.dataset.n, tr); }); tr.addEventListener("keydown", e => { if (e.key === "Enter") openDrawer(tr.dataset.n, tr); }); });
       return;
     }
     const col = (s, label, color) => {
       const items = rows.filter(r => status(r) === s);
       return `<section class="col" data-s="${s}" aria-label="${label}"><h3><i style="background:${color}"></i>${label}<span class="n">${items.length}</span></h3><div class="stack-list">${items.map((r, i) => `
-        <article class="uc" draggable="true" tabindex="0" data-n="${esc(r.n)}" style="--i:${i}"><h4>${esc(r.n)}</h4><div class="meta">${esc(r.w)} · ${esc(r.d)}</div><p class="val">${esc(r.v)}</p><div class="tags">${tags(r)}${riskEl(r)}</div></article>`).join("") || `<p class="note">Nothing here for these filters.</p>`}</div></section>`;
+        <article class="uc" draggable="true" tabindex="0" data-n="${esc(r.n)}" style="--i:${i}"><h4>${esc(r.n)}</h4><div class="meta">${esc(r.w)} · ${esc(r.d)}</div><p class="val">${esc(r.v)}</p><div class="tags">${tags(r)}${riskEl(r)}</div><button class="tkb" type="button" data-tk="${esc(r.n)}" aria-label="Create a ServiceNow ticket for ${esc(r.n)}">Ticket${tkBadge(r.n)}</button></article>`).join("") || `<p class="note">Nothing here for these filters.</p>`}</div></section>`;
     };
     body.innerHTML = `<div class="board">${col("P", "Plausible", "var(--blue)")}${col("Q", "Potential", "var(--amber)")}</div>`;
     $$(".uc", body).forEach(c => {
-      c.addEventListener("click", () => openDrawer(c.dataset.n, c));
+      c.addEventListener("click", e => { if (e.target.closest(".tkb")) return; openDrawer(c.dataset.n, c); });
       c.addEventListener("keydown", e => { if (e.key === "Enter") openDrawer(c.dataset.n, c); });
       c.addEventListener("dragstart", e => { c.classList.add("drag"); e.dataTransfer.setData("text/plain", c.dataset.n); e.dataTransfer.effectAllowed = "move"; });
       c.addEventListener("dragend", () => c.classList.remove("drag"));
@@ -770,6 +770,7 @@ function useCases(root, params) {
     });
   }
   draw();
+  body.addEventListener("click", e => { const b = e.target.closest(".tkb"); if (b) { e.stopPropagation(); openTicket(b.dataset.tk, b); } });
   requestAnimationFrame(() => body.classList.add("settled"));
   const animDraw = () => flip(body, ".uc", draw);
   window.__redraw = animDraw;
@@ -821,8 +822,10 @@ function openDrawer(name, src) {
     <dl><dt>Who</dt><dd>${esc(r.w)}</dd><dt>Department</dt><dd>${esc(r.d)} · ${esc(r.bu)}</dd><dt>Tool</dt><dd>${esc(r.tool)}</dd><dt>Evidence</dt><dd>${esc(r.v)}</dd><dt>Risk</dt><dd>${esc(r.r)}</dd>
     <dt>Data class</dt><dd>${SRC.live && SRC.writes && r.id ? `<select class="field" id="dDc" aria-label="Data classification">${DATACLASS.map(c => `<option${c === r.dc ? " selected" : ""}>${c}</option>`).join("")}</select>` : esc(r.dc) + (r.dc === "Not recorded" ? ` <span class="note" style="margin:0">(set in SharePoint)</span>` : "")}</dd>
     <dt>${isP ? "Next" : "Gate"}</dt><dd>${esc(r.x)}</dd></dl>
+    <div class="tk-line" id="dTk"></div>
     <div class="actions">
-      <button class="btn" id="dMove" type="button">${isP ? "Demote to Potential" : "Promote to Plausible"}</button>
+      <button class="btn" id="dTicket" type="button">${TICKETS[r.n] ? "New ServiceNow ticket" : "Create ServiceNow ticket"}</button>
+      <button class="btn ghost" id="dMove" type="button">${isP ? "Demote to Potential" : "Promote to Plausible"}</button>
       <button class="btn ghost" id="dJev" type="button">Copy Jev payload</button>
       <button class="btn ghost" id="dWho" type="button">More from ${esc(r.w.split(",")[0])}</button>
     </div>
@@ -871,6 +874,8 @@ function openDrawer(name, src) {
   };
   $("#dJev").onclick = () => { const s = JSON.stringify(jevPayload(r), null, 2); (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => toast("Payload copied"), () => toast("Copy blocked by the browser")); };
   $("#dWho").onclick = () => { closeDrawer(); go("use-cases", { champ: r.w.split(",")[0].trim() }); };
+  $("#dTicket").onclick = () => openTicket(r.n, $("#dTicket"));
+  paintTicketLine(r.n);
 }
 function closeDrawer() {
   const d = $("#drawer"); if (!d.classList.contains("on")) return;
@@ -881,7 +886,239 @@ function closeDrawer() {
   $$(".uc.sel").forEach(x => x.classList.remove("sel"));
   if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
 }
-$("#scrim").addEventListener("click", () => { closeDrawer(); closePal(); });
+$("#scrim").addEventListener("click", () => { if ($("#tk").classList.contains("on")) { closeTicket(); return; } closeDrawer(); closePal(); });
+
+/* ---------- ServiceNow ticket from a use case ----------
+   Runs through the viewer's own "ServiceNow IXS" claude.ai connector (the page's mcp capability), as the
+   viewer, with their ServiceNow permissions. The connector cannot create incidents, so this opens a
+   General IT Help Request (REQ + RITM). Every write is previewed first and needs a second, explicit click.
+   Where the connector isn't reachable (the local hub, a viewer without it), the dialog builds text to
+   paste into a Claude session that has the connector. */
+const SN = "ServiceNow IXS", SN_AI_GROUP = "SNOW-ASG-AI_IT";
+let TICKETS = store.get("hub.tickets", {});
+let mcpP = null;
+const getMcp = () => mcpP || (mcpP = (window.claude && typeof window.claude.use === "function") ? window.claude.use("mcp").catch(() => null) : Promise.resolve(null));
+getMcp();
+function tkBadge(n) { return TICKETS[n] ? `<span class="tkn">${esc(TICKETS[n].ritm || TICKETS[n].req || "")}</span>` : ""; }
+const SN_FIX = {
+  needs_reauth: "Your ServiceNow connection lapsed. Reconnect ServiceNow IXS in claude.ai Settings, Connectors, then try again.",
+  server_not_connected: "ServiceNow IXS isn't connected on your account. Add it in claude.ai Settings, Connectors.",
+  selection_required: "You have more than one ServiceNow IXS connector. Pick one in the prompt claude.ai shows, then try again.",
+  not_in_manifest: "ServiceNow is turned off for this page. Turn it on from the page's Permissions menu.",
+  blocked_by_policy: "Your organization's policy blocks this ServiceNow action for your account.",
+  approval_required: "Your organization requires approval for this ServiceNow action, which pages can't ask for yet. File it in the ServiceNow portal.",
+  not_granted: "This view can't reach your connectors.", capability_disabled: "This view can't reach your connectors.",
+  consent_required: "You haven't allowed ServiceNow for this page. Click again to be asked."
+};
+const snMsg = e => (e && SN_FIX[e.code]) || (e && e.code === "tool_error" ? "ServiceNow said: " + (e.message || "the request was rejected") : (e && e.message) || "ServiceNow didn't answer.");
+// Pull the confirmation value and ticket numbers out of whatever the tool returns, without assuming its layout
+function findKey(o, re, depth = 0) {
+  if (!o || typeof o !== "object" || depth > 6) return null;
+  for (const [k, v] of Object.entries(o)) {
+    if (re.test(k) && (typeof v === "string" || typeof v === "number") && String(v)) return String(v);
+    const f = findKey(v, re, depth + 1); if (f) return f;
+  }
+  return null;
+}
+const findNum = (o, pre) => { const m = JSON.stringify(o || "").match(new RegExp("\\b" + pre + "\\d{6,}\\b")); return m ? m[0] : null; };
+function flatRows(o, pre = "", out = [], depth = 0) {
+  if (o === null || o === undefined || depth > 4) return out;
+  if (typeof o !== "object") { out.push([pre || "result", String(o)]); return out; }
+  if (Array.isArray(o)) { if (o.every(x => typeof x !== "object")) out.push([pre, o.join(", ")]); else o.forEach((x, i) => flatRows(x, pre + "[" + (i + 1) + "]", out, depth + 1)); return out; }
+  Object.entries(o).forEach(([k, v]) => { if (/confirmation/i.test(k)) return; flatRows(v, pre ? pre + " / " + k : k, out, depth + 1); });
+  return out;
+}
+const prettyKey = k => k.replace(/^result \/ /, "").replace(/_/g, " ");
+
+function ticketFields(r) {
+  const isP = status(r) === "P";
+  const desc = ["AI Champion use case: " + r.n, "Champion: " + r.w, "Department: " + r.d + " (" + r.bu + ")",
+    "Status: " + (isP ? "Plausible (working or doable now)" : "Potential (needs a build, link, or license)"),
+    "Type: " + r.t.map(t => TYPE_LABEL[t]).join(", "), "Tool: " + r.tool, "Risk: " + r.r, "Data classification: " + (r.dc || "Not recorded"),
+    (isP ? "Next step: " : "Gate: ") + r.x, "", "Please route to " + SN_AI_GROUP + " (AI & Innovation).", "Filed from the AI Champion Hub."].join("\n");
+  const just = "Evidence from the discovery session: " + r.v;
+  const hi = riskBucket(r.r) === "High";
+  return { requested_for: "", request_description: desc.slice(0, 4000), business_justification: just.slice(0, 4000), urgency: hi ? "Medium" : "Low", category: "", best_time_to_reach_you: "" };
+}
+let tkState = null; // { r, src, preview, confirmation, busy, done }
+async function openTicket(name, src) {
+  const r = byName(name); if (!r) return;
+  const m = $("#tk"), was = m.classList.contains("on");
+  tkState = { r, src: src || document.activeElement, f: ticketFields(r), preview: null, confirmation: null, busy: false, done: null, err: null };
+  m.classList.add("on"); $("#scrim").classList.add("on"); recede();
+  const mcp = await getMcp();
+  tkState.live = !!mcp;
+  paintTicket();
+  if (!was && !reduced()) {
+    m.animate([{ opacity: 0, transform: "translate(-50%,-34px) scale(.9)", filter: "blur(10px)" }, { opacity: 1, transform: "translate(-50%,0) scale(1)", filter: "blur(0px)" }], { duration: 560, easing: SPRING });
+    $$(".tk-body > *", m).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 120 + i * 45, easing: EASE, fill: "backwards" }));
+  }
+  const first = $("#tkFor", m); first && first.focus({ preventScroll: true });
+}
+function closeTicket() {
+  const m = $("#tk"); if (!m.classList.contains("on")) return;
+  if (tkState && tkState.busy) { toast("Waiting on ServiceNow. Hold on a moment."); return; }
+  if (!reduced()) m.animate([{ opacity: 1, transform: "translate(-50%,0) scale(1)" }, { opacity: 0, transform: "translate(-50%,-14px) scale(.95)", filter: "blur(6px)" }], { duration: 200, easing: "cubic-bezier(.4,0,1,1)" });
+  m.classList.remove("on");
+  if (!$("#drawer").classList.contains("on") && !$("#pal").classList.contains("on")) $("#scrim").classList.remove("on");
+  recede();
+  const back = tkState && tkState.src; tkState = null;
+  if (back && back.isConnected) back.focus({ preventScroll: true });
+}
+function tkInput() {
+  const f = tkState.f;
+  const body = { request_description: f.request_description };
+  if (f.requested_for.trim()) body.requested_for = f.requested_for.trim();
+  ["business_justification", "urgency", "category", "best_time_to_reach_you"].forEach(k => { if (f[k] && String(f[k]).trim()) body[k] = String(f[k]).trim(); });
+  return body;
+}
+function paintTicket() {
+  const m = $("#tk"), t = tkState; if (!t) return;
+  const f = t.f, sel = (id, opts, v, lab) => `<select class="field" id="${id}" aria-label="${lab}">${opts.map(([val, l]) => `<option value="${val}"${val === v ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+  let foot;
+  if (t.done) {
+    foot = `<div class="tk-done"><span class="tk-check" aria-hidden="true"></span><div><b>Request filed</b><p>${esc([t.done.req, t.done.ritm].filter(Boolean).join(" / ") || "ServiceNow accepted it.")}. The requested-for person gets ServiceNow's email, and it may wait on their manager's approval.</p></div></div>
+      <div class="tk-route"><p class="note" style="margin:0">Route the work to ${SN_AI_GROUP}. That needs the request's fulfilment task, which ServiceNow creates after approval.</p><button class="btn ghost" id="tkRoute" type="button"${t.busy ? " disabled" : ""}>${t.routeMsg ? "Check again" : "Route to AI team"}</button></div>
+      ${t.routeMsg ? `<p class="tk-msg" role="status">${esc(t.routeMsg)}</p>` : ""}
+      ${t.routePreview ? `<div class="tk-pv">${t.routePreview.map(([k, v]) => `<div><dt>${esc(prettyKey(k))}</dt><dd>${esc(v)}</dd></div>`).join("")}</div><div class="actions"><button class="btn" id="tkRouteGo" type="button"${t.busy ? " disabled" : ""}>Confirm routing</button></div>` : ""}
+      <div class="actions"><button class="btn ghost" id="tkClose2" type="button">Done</button></div>`;
+  } else if (!t.live) {
+    foot = `<p class="note">ServiceNow isn't reachable from this view. Copy the request and paste it into a Claude session that has the ServiceNow IXS connector. Claude previews it and waits for your yes before filing.</p>
+      <div class="actions"><button class="btn" id="tkCopy" type="button">Copy for Claude</button><button class="btn ghost" id="tkCancel" type="button">Cancel</button></div>`;
+  } else {
+    foot = `${t.err ? `<p class="tk-msg err" role="alert">${esc(t.err)}</p>` : ""}
+      ${t.preview ? `<div class="tk-pvh"><b>ServiceNow preview</b><span>Nothing is filed yet. Check it, then submit.</span></div><dl class="tk-pv">${t.preview.map(([k, v]) => `<div class="${/warn/i.test(k) ? "warn" : ""}"><dt>${esc(prettyKey(k))}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
+      <div class="actions">
+        ${t.preview ? `<button class="btn" id="tkSubmit" type="button"${t.busy || !t.confirmation ? " disabled" : ""}>${t.busy ? "Filing..." : "Submit request"}</button><button class="btn ghost" id="tkEdit" type="button"${t.busy ? " disabled" : ""}>Edit</button>`
+          : `<button class="btn" id="tkPreview" type="button"${t.busy ? " disabled" : ""}>${t.busy ? "Checking..." : "Preview in ServiceNow"}</button><button class="btn ghost" id="tkCancel" type="button">Cancel</button>`}
+      </div>
+      ${t.preview && !t.confirmation ? `<p class="tk-msg err">The preview came back without a confirmation value, so it can't be submitted from here. File it in the ServiceNow portal.</p>` : ""}`;
+  }
+  const lock = !!(t.preview || t.done || t.busy);
+  m.innerHTML = `<button class="close" id="tkX" type="button" aria-label="Close">✕</button>
+    <div class="tk-body">
+      <div class="tk-head"><span class="tk-ico" aria-hidden="true"></span><div><h2 id="tkT">ServiceNow ticket</h2><p>${esc(t.r.n)}</p></div></div>
+      <p class="note" style="margin:0">Opens a General IT Help Request${t.live ? " through your ServiceNow IXS connector, as you" : ""}. The connector can't open incidents.</p>
+      <div class="tk-grid">
+        <label>Requested for<input class="field" id="tkFor" placeholder="Leave blank for yourself" value="${esc(f.requested_for)}"${lock ? " disabled" : ""}></label>
+        <label>Urgency${sel("tkUrg", [["Low", "Low"], ["Medium", "Medium"], ["High", "High"]], f.urgency, "Urgency").replace("<select", lock ? "<select disabled" : "<select")}</label>
+        <label>Category<input class="field" id="tkCat" placeholder="Optional. ServiceNow lists valid ones if rejected" value="${esc(f.category)}"${lock ? " disabled" : ""}></label>
+        <label>Best time to reach you${sel("tkBest", [["", "No preference"], ["Morning", "Morning"], ["Evening", "Evening"], ["Night", "Night"]], f.best_time_to_reach_you, "Best time").replace("<select", lock ? "<select disabled" : "<select")}</label>
+      </div>
+      <label>What is needed<textarea class="field" id="tkDesc" rows="8" maxlength="4000"${lock ? " disabled" : ""}>${esc(f.request_description)}</textarea></label>
+      <label>Business justification<textarea class="field" id="tkJust" rows="3" maxlength="4000"${lock ? " disabled" : ""}>${esc(f.business_justification)}</textarea></label>
+      <div class="tk-foot">${foot}</div>
+    </div>`;
+  const bind = (id, k) => { const el = $("#" + id, m); if (el) el.addEventListener("input", () => { t.f[k] = el.value; }); };
+  bind("tkFor", "requested_for"); bind("tkCat", "category"); bind("tkDesc", "request_description"); bind("tkJust", "business_justification");
+  const sb = (id, k) => { const el = $("#" + id, m); if (el) el.addEventListener("change", () => { t.f[k] = el.value; }); };
+  sb("tkUrg", "urgency"); sb("tkBest", "best_time_to_reach_you");
+  const on = (id, fn) => { const el = $("#" + id, m); if (el) el.onclick = fn; };
+  on("tkX", closeTicket); on("tkCancel", closeTicket); on("tkClose2", closeTicket);
+  on("tkEdit", () => { t.preview = null; t.confirmation = null; t.err = null; paintTicket(); });
+  on("tkPreview", tkPreview); on("tkSubmit", tkSubmit); on("tkCopy", tkCopy);
+  on("tkRoute", tkRoute); on("tkRouteGo", tkRouteGo);
+}
+async function tkPreview() {
+  const t = tkState; if (!t || t.busy) return;
+  if (!t.f.request_description.trim()) { t.err = "Describe what is needed first."; paintTicket(); return; }
+  t.busy = true; t.err = null; paintTicket();
+  try {
+    const mcp = await getMcp();
+    const res = await mcp.callTool(SN, "ixs_request_create", { request_body: Object.assign(tkInput(), { preview: "true" }) }, { cache: false });
+    t.preview = flatRows(res.payload);
+    t.confirmation = findKey(res.payload, /^confirmation$/i);
+    t.sentInput = JSON.stringify(tkInput());
+  } catch (e) { t.err = snMsg(e); }
+  t.busy = false; paintTicket(); animPreview();
+}
+async function tkSubmit() {
+  const t = tkState; if (!t || t.busy || !t.confirmation) return;
+  if (JSON.stringify(tkInput()) !== t.sentInput) { t.preview = null; t.confirmation = null; t.err = "The form changed after the preview. Preview it again."; paintTicket(); return; }
+  t.busy = true; t.err = null; paintTicket();
+  try {
+    const mcp = await getMcp();
+    const res = await mcp.callTool(SN, "ixs_request_create", { request_body: Object.assign(tkInput(), { preview: "false", confirmation: t.confirmation }) }, { cache: false });
+    const ritm = findNum(res.payload, "RITM"), req = findNum(res.payload, "REQ");
+    t.done = { ritm, req };
+    TICKETS[t.r.n] = { ritm, req, at: new Date().toISOString().slice(0, 10) };
+    store.set("hub.tickets", TICKETS);
+    toast("Filed " + (ritm || req || "the request") + " in ServiceNow");
+    paintTicketLine(t.r.n); refreshTkButtons(t.r.n);
+  } catch (e) {
+    // a timeout or upstream failure does not prove nothing was filed: never resubmit blindly
+    t.err = (e && (e.code === "server_unavailable" || e.code === "upstream_error" || e.code === "cancelled"))
+      ? "ServiceNow didn't confirm. It may or may not have filed. Check My Requests in the ServiceNow portal before submitting again."
+      : snMsg(e);
+    if (e && (e.code === "server_unavailable" || e.code === "upstream_error")) t.confirmation = null;
+  }
+  t.busy = false; paintTicket();
+  if (t.done && !reduced()) { const d = $(".tk-done", $("#tk")); d && d.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 520, easing: SPRING }); }
+}
+function animPreview() {
+  if (reduced()) return;
+  $$("#tk .tk-pv > div, #tk .tk-pvh, #tk .tk-msg", document).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateX(-16px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: i * 35, easing: EASE, fill: "backwards" }));
+}
+async function tkRoute() {
+  const t = tkState; if (!t || !t.done || t.busy) return;
+  const num = t.done.ritm || t.done.req; if (!num) { t.routeMsg = "No request number came back, so it can't be looked up from here."; paintTicket(); return; }
+  t.busy = true; t.routeMsg = "Looking up the fulfilment task..."; t.routePreview = null; paintTicket();
+  try {
+    const mcp = await getMcp();
+    const res = await mcp.callTool(SN, "ixs_request_lookup", { number: num }, { cache: false });
+    const item = ((res.payload && res.payload.result && res.payload.result.requested_items) || [])[0];
+    const task = item && (item.catalog_tasks || []).find(x => !/closed/i.test(String(x.state || "")));
+    const taskNum = task && (task.number || findNum(task, "SCTASK"));
+    if (!item) t.routeMsg = "ServiceNow didn't return " + num + " yet. Try again in a minute.";
+    else if (!taskNum) t.routeMsg = num + " is " + (item.stage || item.state || "open") + (item.pending_approvers && item.pending_approvers.length ? ", waiting on approval" : "") + ". There's no fulfilment task to route yet. Check again after it's approved.";
+    else {
+      const pv = await mcp.callTool(SN, "ixs_catalog_task_update", { request_body: { number: taskNum, assignment_group: SN_AI_GROUP, preview: "true" } }, { cache: false });
+      t.route = { taskNum, confirmation: findKey(pv.payload, /^confirmation$/i) };
+      t.routePreview = flatRows(pv.payload);
+      t.routeMsg = "Preview for " + taskNum + ". Nothing has changed yet.";
+    }
+  } catch (e) { t.routeMsg = snMsg(e); }
+  t.busy = false; paintTicket(); animPreview();
+}
+async function tkRouteGo() {
+  const t = tkState; if (!t || !t.route || t.busy) return;
+  t.busy = true; paintTicket();
+  try {
+    const mcp = await getMcp();
+    const body = { number: t.route.taskNum, assignment_group: SN_AI_GROUP, preview: "false" };
+    if (t.route.confirmation) body.confirmation = t.route.confirmation;
+    await mcp.callTool(SN, "ixs_catalog_task_update", { request_body: body }, { cache: false });
+    t.routeMsg = t.route.taskNum + " is now assigned to " + SN_AI_GROUP + "."; t.routePreview = null;
+    toast("Routed to " + SN_AI_GROUP);
+  } catch (e) { t.routeMsg = (e && (e.code === "server_unavailable" || e.code === "upstream_error")) ? "ServiceNow didn't confirm the change. Check the task in the portal before trying again." : snMsg(e); t.routePreview = null; }
+  t.busy = false; paintTicket();
+}
+function tkCopy() {
+  const t = tkState; if (!t) return;
+  const b = tkInput();
+  const txt = "Open a ServiceNow General IT Help Request with the ServiceNow IXS connector (ixs_request_create).\n"
+    + "1. Call it with preview=true first and show me who it is for and every answer. Wait for my yes before filing.\n"
+    + "2. After it's filed, give me the REQ and RITM numbers. If a fulfilment task exists, preview assigning it to " + SN_AI_GROUP + " (ixs_catalog_task_update) and wait for my yes.\n\n"
+    + "Fields:\n" + Object.entries(b).map(([k, v]) => k + ":\n<<<\n" + v + "\n>>>").join("\n");
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Copied for Claude"), () => toast("Copy was blocked by the browser"));
+}
+function refreshTkButtons(n) {
+  $$(`.tkb[data-tk="${CSS.escape(n)}"]`).forEach(b => { b.innerHTML = "Ticket" + tkBadge(n); if (!reduced()) b.animate([{ transform: "scale(.8)" }, { transform: "none" }], { duration: 480, easing: SPRING }); });
+  const dt = $("#dTicket"); if (dt) dt.textContent = "New ServiceNow ticket";
+}
+// Drawer line: the request filed for this use case, with its live stage when the connector answers
+async function paintTicketLine(n) {
+  const el = $("#dTk"); if (!el) return;
+  const tk = TICKETS[n]; if (!tk) { el.innerHTML = ""; return; }
+  const num = tk.ritm || tk.req;
+  el.innerHTML = `<span class="tk-ico sm" aria-hidden="true"></span><span><b>${esc(num || "Request filed")}</b> filed ${esc(tk.at || "")}</span><span class="tk-stage" id="dTkS"></span>`;
+  const mcp = await getMcp(); if (!mcp || !num || $("#dTk") !== el) return;
+  try {
+    const res = await mcp.callTool(SN, "ixs_request_lookup", { number: num }, { cache: { staleTime: 60000 } });
+    const item = ((res.payload && res.payload.result && res.payload.result.requested_items) || [])[0];
+    const s = $("#dTkS"); if (s && item) s.textContent = [item.stage, item.assignment_group].filter(Boolean).join(" · ");
+  } catch (e) { const s = $("#dTkS"); if (s) s.textContent = e && SN_FIX[e.code] ? "Status unavailable" : ""; }
+}
 
 /* ---------- CHAMPIONS ---------- */
 function champions(root) {
@@ -1258,7 +1495,7 @@ $("#palIn").addEventListener("input", () => drawPal(0));
 $("#palList").addEventListener("click", e => { const b = e.target.closest("button"); if (b) runPal(+b.dataset.i); });
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPal(); return; }
-  if (e.key === "Escape") { if (tourAt >= 0) { tour(-1); return; } if (!$("#menu").hidden) { closeMenu(); $("#menuBtn").focus(); return; } closePal(); closeDrawer(); return; }
+  if (e.key === "Escape") { if (tourAt >= 0) { tour(-1); return; } if ($("#tk").classList.contains("on")) { closeTicket(); return; } if (!$("#menu").hidden) { closeMenu(); $("#menuBtn").focus(); return; } closePal(); closeDrawer(); return; }
   if ($("#pal").classList.contains("on")) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault(); palIdx = (palIdx + (e.key === "ArrowDown" ? 1 : -1) + palItems.length) % Math.max(1, palItems.length);
