@@ -911,6 +911,61 @@ const SN_FIX = {
   consent_required: "You haven't allowed ServiceNow for this page. Click again to be asked."
 };
 const snMsg = e => (e && SN_FIX[e.code]) || (e && e.code === "tool_error" ? "ServiceNow said: " + (e.message || "the request was rejected") : (e && e.message) || "ServiceNow didn't answer.");
+// The connector answers in Python-literal text ({'result': {...}, 'ok': True}), not JSON. Parse either.
+function parsePy(src) {
+  let i = 0;
+  const ws = () => { while (i < src.length && /\s/.test(src[i])) i++; };
+  const ESC = { n: "\n", t: "\t", r: "\r", "\\": "\\", "'": "'", '"': '"', "0": "\0" };
+  function list(end) {
+    const a = []; i++; ws();
+    if (src[i] === end) { i++; return a; }
+    for (;;) { a.push(val()); ws(); if (src[i] === ",") { i++; ws(); if (src[i] === end) { i++; return a; } continue; } if (src[i] === end) { i++; return a; } throw new Error("list"); }
+  }
+  function val() {
+    ws(); const c = src[i];
+    if (c === "{") {
+      const o = {}; i++; ws();
+      if (src[i] === "}") { i++; return o; }
+      for (;;) {
+        const k = val(); ws(); if (src[i] !== ":") throw new Error("colon"); i++;
+        o[String(k)] = val(); ws();
+        if (src[i] === ",") { i++; ws(); if (src[i] === "}") { i++; return o; } continue; }
+        if (src[i] === "}") { i++; return o; }
+        throw new Error("dict");
+      }
+    }
+    if (c === "[") return list("]");
+    if (c === "(") return list(")");
+    if (c === "'" || c === '"' || ((c === "u" || c === "r" || c === "b") && (src[i + 1] === "'" || src[i + 1] === '"'))) {
+      if (c !== "'" && c !== '"') i++;
+      const q = src[i++]; let out = "";
+      while (i < src.length && src[i] !== q) {
+        if (src[i] === "\\") {
+          const e = src[i + 1];
+          if (e === "x") { out += String.fromCharCode(parseInt(src.substr(i + 2, 2), 16)); i += 4; continue; }
+          if (e === "u") { out += String.fromCharCode(parseInt(src.substr(i + 2, 4), 16)); i += 6; continue; }
+          out += e in ESC ? ESC[e] : e; i += 2; continue;
+        }
+        out += src[i++];
+      }
+      i++; return out;
+    }
+    const m = /^(True|False|None|null|true|false|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/.exec(src.slice(i));
+    if (m) { i += m[1].length; const t = m[1]; return t === "True" || t === "true" ? true : t === "False" || t === "false" ? false : t === "None" || t === "null" ? null : +t; }
+    throw new Error("value at " + i);
+  }
+  const v = val(); ws(); if (i < src.length) throw new Error("trailing"); return v;
+}
+// The tool's answer as data: payload when it's already an object, else its text parsed as JSON or Python literal
+function snData(res) {
+  let x = res && res.payload;
+  if (x === undefined && res && Array.isArray(res.content)) x = res.content.filter(b => b.type === "text").map(b => b.text).join("\n");
+  if (typeof x !== "string") return x;
+  const t = x.trim();
+  try { return JSON.parse(t); } catch (e) {}
+  try { return parsePy(t); } catch (e) {}
+  return x;
+}
 // Pull the confirmation value and ticket numbers out of whatever the tool returns, without assuming its layout
 function findKey(o, re, depth = 0) {
   if (!o || typeof o !== "object" || depth > 6) return null;
@@ -920,12 +975,18 @@ function findKey(o, re, depth = 0) {
   }
   return null;
 }
+function findConfirmation(data) {
+  const v = findKey(data, /confirm/i);
+  if (v && !/^(true|false|yes|no|none|null|required)$/i.test(v) && v.length >= 4) return v;
+  const m = JSON.stringify(data || "").match(/confirm(?:ation)?(?:[ _-]?(?:value|code|token))?\W{1,8}([A-Za-z0-9][A-Za-z0-9_.:-]{3,})/i);
+  return m && !/^(true|false|required)$/i.test(m[1]) ? m[1] : null;
+}
 const findNum = (o, pre) => { const m = JSON.stringify(o || "").match(new RegExp("\\b" + pre + "\\d{6,}\\b")); return m ? m[0] : null; };
 function flatRows(o, pre = "", out = [], depth = 0) {
   if (o === null || o === undefined || depth > 4) return out;
   if (typeof o !== "object") { out.push([pre || "result", String(o)]); return out; }
   if (Array.isArray(o)) { if (o.every(x => typeof x !== "object")) out.push([pre, o.join(", ")]); else o.forEach((x, i) => flatRows(x, pre + "[" + (i + 1) + "]", out, depth + 1)); return out; }
-  Object.entries(o).forEach(([k, v]) => { if (/confirmation/i.test(k)) return; flatRows(v, pre ? pre + " / " + k : k, out, depth + 1); });
+  Object.entries(o).forEach(([k, v]) => { if (/confirm/i.test(k) && typeof v === "string" && v.length >= 4) return; flatRows(v, pre ? pre + " / " + k : k, out, depth + 1); });
   return out;
 }
 const prettyKey = k => k.replace(/^result \/ /, "").replace(/_/g, " ");
@@ -992,7 +1053,7 @@ function paintTicket() {
         ${t.preview ? `<button class="btn" id="tkSubmit" type="button"${t.busy || !t.confirmation ? " disabled" : ""}>${t.busy ? "Filing..." : "Submit request"}</button><button class="btn ghost" id="tkEdit" type="button"${t.busy ? " disabled" : ""}>Edit</button>`
           : `<button class="btn" id="tkPreview" type="button"${t.busy ? " disabled" : ""}>${t.busy ? "Checking..." : "Preview in ServiceNow"}</button><button class="btn ghost" id="tkCancel" type="button">Cancel</button>`}
       </div>
-      ${t.preview && !t.confirmation ? `<p class="tk-msg err">The preview came back without a confirmation value, so it can't be submitted from here. File it in the ServiceNow portal.</p>` : ""}`;
+      ${t.preview && !t.confirmation ? `<div class="actions"><button class="btn ghost" id="tkCopy" type="button">Copy for Claude</button></div><p class="tk-msg err">The preview came back without a confirmation value, so it can't be submitted from here. Use Copy for Claude below, or file it in the ServiceNow portal.</p>` : ""}`;
   }
   const lock = !!(t.preview || t.done || t.busy);
   m.innerHTML = `<button class="close" id="tkX" type="button" aria-label="Close">✕</button>
@@ -1026,8 +1087,9 @@ async function tkPreview() {
   try {
     const mcp = await getMcp();
     const res = await mcp.callTool(SN, "ixs_request_create", { request_body: Object.assign(tkInput(), { preview: "true" }) }, { cache: false });
-    t.preview = flatRows(res.payload);
-    t.confirmation = findKey(res.payload, /^confirmation$/i);
+    const data = snData(res);
+    t.preview = flatRows(data);
+    t.confirmation = findConfirmation(data);
     t.sentInput = JSON.stringify(tkInput());
   } catch (e) { t.err = snMsg(e); }
   t.busy = false; paintTicket(); animPreview();
@@ -1039,7 +1101,7 @@ async function tkSubmit() {
   try {
     const mcp = await getMcp();
     const res = await mcp.callTool(SN, "ixs_request_create", { request_body: Object.assign(tkInput(), { preview: "false", confirmation: t.confirmation }) }, { cache: false });
-    const ritm = findNum(res.payload, "RITM"), req = findNum(res.payload, "REQ");
+    const data = snData(res), ritm = findNum(data, "RITM"), req = findNum(data, "REQ");
     t.done = { ritm, req };
     TICKETS[t.r.n] = { ritm, req, at: new Date().toISOString().slice(0, 10) };
     store.set("hub.tickets", TICKETS);
@@ -1066,15 +1128,16 @@ async function tkRoute() {
   try {
     const mcp = await getMcp();
     const res = await mcp.callTool(SN, "ixs_request_lookup", { number: num }, { cache: false });
-    const item = ((res.payload && res.payload.result && res.payload.result.requested_items) || [])[0];
+    const lk = snData(res), item = ((lk && lk.result && lk.result.requested_items) || [])[0];
     const task = item && (item.catalog_tasks || []).find(x => !/closed/i.test(String(x.state || "")));
     const taskNum = task && (task.number || findNum(task, "SCTASK"));
     if (!item) t.routeMsg = "ServiceNow didn't return " + num + " yet. Try again in a minute.";
     else if (!taskNum) t.routeMsg = num + " is " + (item.stage || item.state || "open") + (item.pending_approvers && item.pending_approvers.length ? ", waiting on approval" : "") + ". There's no fulfilment task to route yet. Check again after it's approved.";
     else {
       const pv = await mcp.callTool(SN, "ixs_catalog_task_update", { request_body: { number: taskNum, assignment_group: SN_AI_GROUP, preview: "true" } }, { cache: false });
-      t.route = { taskNum, confirmation: findKey(pv.payload, /^confirmation$/i) };
-      t.routePreview = flatRows(pv.payload);
+      const pvd = snData(pv);
+      t.route = { taskNum, confirmation: findConfirmation(pvd) };
+      t.routePreview = flatRows(pvd);
       t.routeMsg = "Preview for " + taskNum + ". Nothing has changed yet.";
     }
   } catch (e) { t.routeMsg = snMsg(e); }
@@ -1115,7 +1178,7 @@ async function paintTicketLine(n) {
   const mcp = await getMcp(); if (!mcp || !num || $("#dTk") !== el) return;
   try {
     const res = await mcp.callTool(SN, "ixs_request_lookup", { number: num }, { cache: { staleTime: 60000 } });
-    const item = ((res.payload && res.payload.result && res.payload.result.requested_items) || [])[0];
+    const lk = snData(res), item = ((lk && lk.result && lk.result.requested_items) || [])[0];
     const s = $("#dTkS"); if (s && item) s.textContent = [item.stage, item.assignment_group].filter(Boolean).join(" · ");
   } catch (e) { const s = $("#dTkS"); if (s) s.textContent = e && SN_FIX[e.code] ? "Status unavailable" : ""; }
 }
