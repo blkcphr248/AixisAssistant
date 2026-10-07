@@ -743,14 +743,14 @@ function useCases(root, params) {
     $("#reset", root).hidden = !Object.keys(overrides).length;
     $("#reset", root).textContent = `Reset ${Object.keys(overrides).length} moves`;
     if (filt.view === "list") {
-      body.innerHTML = `<div class="card" style="padding:8px 12px;overflow:auto"><table class="list-table"><thead><tr><th>Use case</th><th>Status</th><th>Type</th><th>Who</th><th>Risk</th><th><span class="sr">ServiceNow</span></th></tr></thead><tbody>${rows.map(r => `<tr class="clk" tabindex="0" data-n="${esc(r.n)}"><td><b>${esc(r.n)}</b><div style="color:var(--muted);font-size:12.5px">${esc(r.v)}</div></td><td>${status(r) === "P" ? "Plausible" : "Potential"}</td><td><div class="tags" style="margin:0">${tags(r)}</div></td><td>${esc(r.w)}<div style="color:var(--muted);font-size:12.5px">${esc(r.d)}</div></td><td>${riskEl(r)}</td><td><button class="tkb" type="button" data-tk="${esc(r.n)}" aria-label="Create a ServiceNow ticket for ${esc(r.n)}">Ticket${tkBadge(r.n)}</button></td></tr>`).join("")}</tbody></table></div>`;
+      body.innerHTML = `<div class="card" style="padding:8px 12px;overflow:auto"><table class="list-table"><thead><tr><th>Use case</th><th>Status</th><th>Type</th><th>Who</th><th>Risk</th><th><span class="sr">ServiceNow</span></th></tr></thead><tbody>${rows.map(r => `<tr class="clk" tabindex="0" data-n="${esc(r.n)}"><td><b>${esc(r.n)}</b><div style="color:var(--muted);font-size:12.5px">${esc(r.v)}</div></td><td>${status(r) === "P" ? "Plausible" : "Potential"}</td><td><div class="tags" style="margin:0">${tags(r)}</div></td><td>${esc(r.w)}<div style="color:var(--muted);font-size:12.5px">${esc(r.d)}</div></td><td>${riskEl(r)}</td><td><button class="tkb" type="button" data-tk="${esc(r.n)}" aria-label="Create a ServiceNow incident for ${esc(r.n)}">Incident${tkBadge(r.n)}</button></td></tr>`).join("")}</tbody></table></div>`;
       $$("tr.clk", body).forEach(tr => { tr.addEventListener("click", e => { if (e.target.closest(".tkb")) return; openDrawer(tr.dataset.n, tr); }); tr.addEventListener("keydown", e => { if (e.key === "Enter") openDrawer(tr.dataset.n, tr); }); });
       return;
     }
     const col = (s, label, color) => {
       const items = rows.filter(r => status(r) === s);
       return `<section class="col" data-s="${s}" aria-label="${label}"><h3><i style="background:${color}"></i>${label}<span class="n">${items.length}</span></h3><div class="stack-list">${items.map((r, i) => `
-        <article class="uc" draggable="true" tabindex="0" data-n="${esc(r.n)}" style="--i:${i}"><h4>${esc(r.n)}</h4><div class="meta">${esc(r.w)} · ${esc(r.d)}</div><p class="val">${esc(r.v)}</p><div class="tags">${tags(r)}${riskEl(r)}</div><button class="tkb" type="button" data-tk="${esc(r.n)}" aria-label="Create a ServiceNow ticket for ${esc(r.n)}">Ticket${tkBadge(r.n)}</button></article>`).join("") || `<p class="note">Nothing here for these filters.</p>`}</div></section>`;
+        <article class="uc" draggable="true" tabindex="0" data-n="${esc(r.n)}" style="--i:${i}"><h4>${esc(r.n)}</h4><div class="meta">${esc(r.w)} · ${esc(r.d)}</div><p class="val">${esc(r.v)}</p><div class="tags">${tags(r)}${riskEl(r)}</div><button class="tkb" type="button" data-tk="${esc(r.n)}" aria-label="Create a ServiceNow incident for ${esc(r.n)}">Incident${tkBadge(r.n)}</button></article>`).join("") || `<p class="note">Nothing here for these filters.</p>`}</div></section>`;
     };
     body.innerHTML = `<div class="board">${col("P", "Plausible", "var(--blue)")}${col("Q", "Potential", "var(--amber)")}</div>`;
     $$(".uc", body).forEach(c => {
@@ -824,7 +824,7 @@ function openDrawer(name, src) {
     <dt>${isP ? "Next" : "Gate"}</dt><dd>${esc(r.x)}</dd></dl>
     <div class="tk-line" id="dTk"></div>
     <div class="actions">
-      <button class="btn" id="dTicket" type="button">${SRC.proxy ? (TICKETS[r.n] ? "New incident" : "Create incident") : TICKETS[r.n] ? "New ServiceNow ticket" : "Create ServiceNow ticket"}</button>
+      <button class="btn" id="dTicket" type="button">${TICKETS[r.n] ? "New incident" : "Create incident"}</button>
       <button class="btn ghost" id="dMove" type="button">${isP ? "Demote to Potential" : "Promote to Plausible"}</button>
       <button class="btn ghost" id="dJev" type="button">Copy Jev payload</button>
       <button class="btn ghost" id="dWho" type="button">More from ${esc(r.w.split(",")[0])}</button>
@@ -1033,10 +1033,11 @@ async function openTicket(name, src) {
   const mcp = await getMcp();
   tkState.live = !!mcp;
   // On the local hub the proxy creates real incidents; elsewhere the connector files a request
-  if (SRC.proxy) { tkState.mode = "incident"; tkState.f = incidentFields(r); paintIncident(); }
-  else paintTicket();
+  tkState.mode = SRC.proxy ? "incident" : "portal";
+  tkState.f = incidentFields(r);
+  paintIncident();
   if (mcp && !snGroupsLoaded) loadGroups().then(() => {
-    if (!tkState || tkState.mode === "incident" || tkState.preview || tkState.done || tkState.busy) return;
+    if (!tkState || tkState.preview || tkState.done || tkState.busy) return;
     const g = $("#tkGrp"); if (g) g.innerHTML = groupOptions(tkState.f.group);
   });
   if (!was && !reduced()) {
@@ -1051,6 +1052,21 @@ async function openTicket(name, src) {
    the create call carries the confirmation the preview returned. Dry run until the proxy has ServiceNow credentials
    and SNOW_ALLOW_CREATE=1. */
 const INC_CAT = "Business Applications";
+const SN_URL = "https://ixsihllc.service-now.com";
+// A new incident form in ServiceNow with the fields filled in. Reference fields (group, caller) may not take from a URL,
+// so the link step below sets the group through the connector once the incident exists.
+function incidentFormUrl() {
+  const b = incInput(), v = x => String(x || "").replace(/\^/g, " ");
+  const desc = b.description.length > 1500 ? b.description.slice(0, 1500) + "\n[trimmed: use Copy details for the full text]" : b.description;
+  const q = ["category=" + v(b.category), "subcategory=" + v(b.subcategory), "impact=" + b.impact, "urgency=" + b.urgency,
+    "short_description=" + v(b.short_description), "description=" + v(desc), "assignment_group=" + v(b.assignment_group)].join("^");
+  return SN_URL + "/incident.do?sys_id=-1&sysparm_query=" + encodeURIComponent(q);
+}
+function incCopyText() {
+  const b = incInput();
+  return ["Short description: " + b.short_description, "Category: " + b.category, "Subcategory: " + b.subcategory, "Assignment group: " + b.assignment_group,
+    "Caller: " + (b.caller || "(you)"), "Impact: " + b.impact + "  Urgency: " + b.urgency, "", b.description].join("\n");
+}
 function incidentFields(r) {
   const base = ticketFields(r);
   return { caller: base.requested_for, group: SN_AI_GROUP, subcategory: "", impact: "3", urgency: riskBucket(r.r) === "High" ? "2" : "3",
@@ -1059,7 +1075,7 @@ function incidentFields(r) {
 function incInput() {
   const f = tkState.f;
   return { caller: f.caller.trim(), assignment_group: f.group, category: INC_CAT, subcategory: f.subcategory, impact: f.impact, urgency: f.urgency,
-    short_description: f.short_description.trim(), description: withGroup(f.description, f.group) };
+    short_description: f.short_description.trim(), description: (tkState.mode === "portal" && f.caller.trim() ? "Caller (champion): " + f.caller.trim() + "\n" : "") + withGroup(f.description, f.group) };
 }
 const LVL = [["1", "1 - High"], ["2", "2 - Medium"], ["3", "3 - Low"]];
 function paintIncident() {
@@ -1069,8 +1085,19 @@ function paintIncident() {
   const snow = SRC.snow || {};
   let foot;
   if (t.done) {
-    foot = `<div class="tk-done"><span class="tk-check" aria-hidden="true"></span><div><b>${esc(t.done.number || "Incident created")}</b><p>Created in ServiceNow under ${esc(INC_CAT)} / ${esc(f.subcategory)}, assigned to ${esc(f.group)}.</p></div></div>
+    foot = `<div class="tk-done"><span class="tk-check" aria-hidden="true"></span><div><b>${esc(t.done.number || "Incident created")}</b><p>${t.mode === "portal" ? "Linked to this use case." : "Created in ServiceNow."} ${esc(INC_CAT)} / ${esc(f.subcategory)}, ${esc(f.group)}.</p></div></div>
+      ${t.linkMsg ? `<p class="tk-msg" role="status">${esc(t.linkMsg)}</p>` : ""}
       <div class="actions"><button class="btn ghost" id="tkClose2" type="button">Done</button></div>`;
+  } else if (t.mode === "portal") {
+    const ready = !!f.subcategory;
+    foot = `${t.err ? `<p class="tk-msg err" role="alert">${esc(t.err)}</p>` : ""}
+      <div class="tk-step"><b>1</b><div><p>Open a new incident in ServiceNow with these fields filled in, check it, and submit it there.</p>
+        <div class="actions"><a class="btn${ready ? "" : " off"}" id="tkOpen" href="${ready ? esc(incidentFormUrl()) : "#"}" target="_blank" rel="noopener"${ready ? "" : ' aria-disabled="true"'}>Open in ServiceNow</a><button class="btn ghost" id="tkCopyInc" type="button">Copy details</button></div>
+        ${ready ? "" : `<small class="tk-hint">Choose a subcategory first.</small>`}</div></div>
+      <div class="tk-step"><b>2</b><div><p>Paste the new incident number to link it here${t.live ? ". The page then sets the category, subcategory and assignment group on it, with a preview first" : ""}.</p>
+        <div class="tk-link"><input class="field" id="tkInc" placeholder="INC0012345" value="${esc(t.incNum || "")}"${t.busy || t.linkPv ? " disabled" : ""}><button class="btn ghost" id="tkLink" type="button"${t.busy || t.linkPv ? " disabled" : ""}>${t.busy ? "Checking..." : "Link incident"}</button></div>
+        ${t.linkPv ? `<dl class="tk-pv">${t.linkPv.map(([k, v]) => `<div><dt>${esc(prettyKey(k))}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><div class="actions"><button class="btn" id="tkLinkGo" type="button"${t.busy ? " disabled" : ""}>Apply to ${esc(t.incNum)}</button><button class="btn ghost" id="tkLinkNo" type="button"${t.busy ? " disabled" : ""}>Just link it</button></div>` : ""}
+      </div></div>`;
   } else {
     foot = `${!snow.create ? `<p class="tk-msg">${snow.configured ? "Incident creation is switched off on the hub server (SNOW_ALLOW_CREATE)." : "The hub server has no ServiceNow account yet."} Preview runs as a dry run and creates nothing.</p>` : ""}
       ${t.err ? `<p class="tk-msg err" role="alert">${esc(t.err)}</p>` : ""}
@@ -1083,12 +1110,12 @@ function paintIncident() {
   m.innerHTML = `<button class="close" id="tkX" type="button" aria-label="Close">✕</button>
     <div class="tk-body">
       <div class="tk-head"><span class="tk-ico" aria-hidden="true"></span><div><h2 id="tkT">New ServiceNow incident</h2><p>${esc(t.r.n)}</p></div></div>
-      <p class="note" style="margin:0">Created from this hub's server under category ${esc(INC_CAT)}.</p>
+      <p class="note" style="margin:0">${t.mode === "portal" ? "Files an incident under " + esc(INC_CAT) + " in ServiceNow." : "Created from this hub's server under category " + esc(INC_CAT) + "."}</p>
       <label>Assignment group${sel("tkGrp", SN_GROUPS.map(g => [g, groupLabel(g) + (g === SN_AI_GROUP ? " (AI team, default)" : "")]), f.group)}</label>
       <div class="tk-grid">
         <label>Category<input class="field" value="${esc(INC_CAT)}" disabled></label>
         <label>Subcategory<select class="field" id="tkSub"${dis}><option value="">Choose a subcategory</option>${(SN_SUB[INC_CAT] || []).map(x => `<option value="${esc(x)}"${x === f.subcategory ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
-        <label>Caller<input class="field" id="tkFor" list="tkForList" placeholder="Name or email" value="${esc(f.caller)}"${dis}><datalist id="tkForList">${champNames(t.r).map(n => `<option value="${esc(n)}">`).join("")}</datalist><small class="tk-hint">The champion on this use case. Matched to their ServiceNow user.</small></label>
+        <label>Caller<input class="field" id="tkFor" list="tkForList" placeholder="Name or email" value="${esc(f.caller)}"${dis}><datalist id="tkForList">${champNames(t.r).map(n => `<option value="${esc(n)}">`).join("")}</datalist><small class="tk-hint">${t.mode === "portal" ? "The champion on this use case. Set them as caller on the ServiceNow form; it starts as you." : "The champion on this use case. Matched to their ServiceNow user."}</small></label>
         <label>Impact${sel("tkImp", LVL, f.impact)}</label>
         <label>Urgency${sel("tkUrg", LVL, f.urgency)}<small class="tk-hint">Priority follows impact and urgency.</small></label>
       </div>
@@ -1104,6 +1131,65 @@ function paintIncident() {
   on("tkX", closeTicket); on("tkCancel", closeTicket); on("tkClose2", closeTicket);
   on("tkEdit", () => { t.preview = null; t.confirmation = null; t.err = null; paintIncident(); });
   on("tkPreview", incPreview); on("tkCreate", incCreate);
+  if (t.mode === "portal") {
+    ["tkSub", "tkGrp", "tkImp", "tkUrg"].forEach(id => { const el = $("#" + id, m); if (el) el.addEventListener("change", () => { t.err = null; paintIncident(); }); });
+    ["tkFor", "tkShort", "tkDesc"].forEach(id => { const el = $("#" + id, m); if (el) el.addEventListener("change", () => { const a = $("#tkOpen", m); if (a && t.f.subcategory) a.href = incidentFormUrl(); }); });
+    const a = $("#tkOpen", m); if (a) a.addEventListener("click", e => { if (!t.f.subcategory) { e.preventDefault(); t.err = "Choose a subcategory."; paintIncident(); } });
+    on("tkCopyInc", () => (navigator.clipboard ? navigator.clipboard.writeText(incCopyText()) : Promise.reject()).then(() => toast("Incident details copied"), () => toast("Copy was blocked by the browser")));
+    on("tkLink", incLink); on("tkLinkGo", () => incLinkApply(true)); on("tkLinkNo", () => incLinkApply(false));
+    const i = $("#tkInc", m); if (i) i.addEventListener("input", () => { t.incNum = i.value.trim().toUpperCase(); });
+  }
+}
+// Step 2 in the shared page: check the incident exists, then preview setting its classification and group
+async function incLink() {
+  const t = tkState; if (!t || t.busy) return;
+  const num = (t.incNum || "").trim().toUpperCase();
+  if (!/^INC\d{7,10}$/.test(num)) { t.err = "Enter the incident number, like INC0012345."; paintIncident(); return; }
+  t.incNum = num; t.err = null;
+  const mcp = await getMcp();
+  if (!mcp) { t.linkPv = null; return incLinkApply(false); }
+  t.busy = true; paintIncident();
+  try {
+    const lk = snData(await mcp.callTool(SN, "ixs_incident_lookup", { number: num, active_only: "false" }, { cache: false }));
+    const inc = ((lk && lk.result && lk.result.incidents) || [])[0];
+    if (!inc) { t.err = num + " wasn't found in ServiceNow. Check the number."; }
+    else {
+      const want = { category: INC_CAT, subcategory: t.f.subcategory, assignment_group: t.f.group };
+      const change = {};
+      if (inc.category !== want.category) change.category = want.category;
+      if (want.subcategory && inc.subcategory !== want.subcategory) change.subcategory = want.subcategory;
+      if (inc.assignment_group !== want.assignment_group) change.assignment_group = want.assignment_group;
+      t.incInfo = inc;
+      if (!Object.keys(change).length) { t.linkPv = null; t.busy = false; return incLinkApply(false, "Already " + INC_CAT + ", with " + groupLabel(t.f.group) + "."); }
+      const body = Object.assign({ number: num, preview: "true", work_notes: "Linked from the AI Champion Hub: " + t.r.n }, change);
+      const pv = snData(await mcp.callTool(SN, "ixs_incident_update", { request_body: body }, { cache: false }));
+      t.linkBody = body; t.linkConf = findConfirmation(pv);
+      t.linkPv = [["incident", num + " (" + (inc.state || "") + ")"]].concat(Object.entries(change)).concat([["work note", body.work_notes]]);
+    }
+  } catch (e) { t.err = snMsg(e); }
+  t.busy = false; paintIncident(); animPreview();
+}
+async function incLinkApply(apply, note) {
+  const t = tkState; if (!t || t.busy) return;
+  if (apply && t.linkBody) {
+    t.busy = true; paintIncident();
+    try {
+      const mcp = await getMcp();
+      const body = Object.assign({}, t.linkBody, { preview: "false" }); if (t.linkConf) body.confirmation = t.linkConf;
+      await mcp.callTool(SN, "ixs_incident_update", { request_body: body }, { cache: false });
+      note = t.incNum + " set to " + INC_CAT + (t.f.subcategory ? " / " + t.f.subcategory : "") + ", " + t.f.group + ".";
+    } catch (e) {
+      t.busy = false;
+      t.err = (e && (e.code === "server_unavailable" || e.code === "upstream_error")) ? "ServiceNow didn't confirm the change. Check " + t.incNum + " before trying again." : snMsg(e);
+      t.linkPv = null; paintIncident(); return;
+    }
+    t.busy = false;
+  }
+  t.done = { number: t.incNum }; t.linkMsg = note || (apply ? "" : "Linked without changing the incident.");
+  TICKETS[t.r.n] = { inc: t.incNum, group: t.f.group, at: new Date().toISOString().slice(0, 10) };
+  store.set("hub.tickets", TICKETS);
+  toast("Linked " + t.incNum);
+  paintTicketLine(t.r.n); refreshTkButtons(t.r.n); paintIncident();
 }
 async function incPreview() {
   const t = tkState; if (!t || t.busy) return;
@@ -1313,8 +1399,8 @@ function tkCopy() {
   (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Copied for Claude"), () => toast("Copy was blocked by the browser"));
 }
 function refreshTkButtons(n) {
-  $$(`.tkb[data-tk="${CSS.escape(n)}"]`).forEach(b => { b.innerHTML = "Ticket" + tkBadge(n); if (!reduced()) b.animate([{ transform: "scale(.8)" }, { transform: "none" }], { duration: 480, easing: SPRING }); });
-  const dt = $("#dTicket"); if (dt) dt.textContent = SRC.proxy ? "New incident" : "New ServiceNow ticket";
+  $$(`.tkb[data-tk="${CSS.escape(n)}"]`).forEach(b => { b.innerHTML = "Incident" + tkBadge(n); if (!reduced()) b.animate([{ transform: "scale(.8)" }, { transform: "none" }], { duration: 480, easing: SPRING }); });
+  const dt = $("#dTicket"); if (dt) dt.textContent = "New incident";
 }
 // Drawer line: the request filed for this use case, with its live stage when the connector answers
 async function paintTicketLine(n) {
@@ -1322,7 +1408,15 @@ async function paintTicketLine(n) {
   const tk = TICKETS[n]; if (!tk) { el.innerHTML = ""; return; }
   const num = tk.inc || tk.ritm || tk.req;
   el.innerHTML = `<span class="tk-ico sm" aria-hidden="true"></span><span><b>${esc(num || "Request filed")}</b> ${tk.inc ? "incident" : "filed"} ${esc(tk.at || "")}</span><span class="tk-stage" id="dTkS">${tk.inc && tk.group ? esc(groupLabel(tk.group)) : ""}</span>`;
-  const mcp = await getMcp(); if (!mcp || !num || tk.inc || $("#dTk") !== el) return;
+  const mcp = await getMcp(); if (!mcp || !num || $("#dTk") !== el) return;
+  if (tk.inc) {
+    try {
+      const lk = snData(await mcp.callTool(SN, "ixs_incident_lookup", { number: tk.inc, active_only: "false" }, { cache: { staleTime: 60000 } }));
+      const inc = ((lk && lk.result && lk.result.incidents) || [])[0];
+      const st = $("#dTkS"); if (st && inc) st.textContent = [inc.state, inc.priority, inc.assignment_group, inc.assigned_to].filter(Boolean).join(" · ");
+    } catch (e) { const st = $("#dTkS"); if (st && SN_FIX[e && e.code]) st.textContent = "Status unavailable"; }
+    return;
+  }
   try {
     const res = await mcp.callTool(SN, "ixs_request_lookup", { number: num }, { cache: { staleTime: 60000 } });
     const lk = snData(res), item = ((lk && lk.result && lk.result.requested_items) || [])[0];
