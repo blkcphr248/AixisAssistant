@@ -1069,7 +1069,7 @@ function incCopyText() {
 }
 function incidentFields(r) {
   const base = ticketFields(r);
-  return { caller: base.requested_for, group: SN_AI_GROUP, subcategory: "", impact: "3", urgency: riskBucket(r.r) === "High" ? "2" : "3",
+  return { caller: base.requested_for, group: SN_AI_GROUP, subcategory: "Integration / Interface", impact: "3", urgency: riskBucket(r.r) === "High" ? "2" : "3",
     short_description: ("AI Champion use case: " + r.n).slice(0, 160), description: base.request_description };
 }
 function incInput() {
@@ -1115,7 +1115,7 @@ function paintIncident() {
       <div class="tk-grid">
         <label>Category<input class="field" value="${esc(INC_CAT)}" disabled></label>
         <label>Subcategory<select class="field" id="tkSub"${dis}><option value="">Choose a subcategory</option>${(SN_SUB[INC_CAT] || []).map(x => `<option value="${esc(x)}"${x === f.subcategory ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
-        <label>Caller<input class="field" id="tkFor" list="tkForList" placeholder="Name or email" value="${esc(f.caller)}"${dis}><datalist id="tkForList">${champNames(t.r).map(n => `<option value="${esc(n)}">`).join("")}</datalist><small class="tk-hint">${t.mode === "portal" ? "The champion on this use case. Set them as caller on the ServiceNow form; it starts as you." : "The champion on this use case. Matched to their ServiceNow user."}</small></label>
+        <label>Caller<input class="field" id="tkFor" list="tkForList" placeholder="Name or email" value="${esc(f.caller)}"${dis}><datalist id="tkForList">${champNames(t.r).map(n => `<option value="${esc(n)}">`).join("")}</datalist><small class="tk-hint">${t.mode === "portal" ? "The champion on this use case. On the ServiceNow form, change Caller from you to " + esc(f.caller || "the champion") + "." : "The champion on this use case. Matched to their ServiceNow user."}</small></label>
         <label>Impact${sel("tkImp", LVL, f.impact)}</label>
         <label>Urgency${sel("tkUrg", LVL, f.urgency)}<small class="tk-hint">Priority follows impact and urgency.</small></label>
       </div>
