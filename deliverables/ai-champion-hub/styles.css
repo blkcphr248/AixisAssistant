@@ -687,3 +687,8 @@ td .tkb{margin-top:0;white-space:nowrap}
 .tk-link{display:flex;gap:8px}.tk-link .field{flex:1 1 auto;width:auto}
 .btn.off{opacity:.5;pointer-events:auto}
 a.btn{text-decoration:none;display:inline-flex;align-items:center}
+
+/* v13: waiting for the incident to appear */
+.tk-wait{display:flex;align-items:center;gap:8px;margin:3px 0 8px;font-size:13px;font-weight:600}
+.tk-spin{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--blue);animation:tkspin .8s linear infinite}
+@keyframes tkspin{to{transform:rotate(360deg)}}

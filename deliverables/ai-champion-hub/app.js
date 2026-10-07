@@ -1094,7 +1094,7 @@ function paintIncident() {
       <div class="tk-step"><b>1</b><div><p>Open a new incident in ServiceNow with these fields filled in, check it, and submit it there.</p>
         <div class="actions"><a class="btn${ready ? "" : " off"}" id="tkOpen" href="${ready ? esc(incidentFormUrl()) : "#"}" target="_blank" rel="noopener"${ready ? "" : ' aria-disabled="true"'}>Open in ServiceNow</a><button class="btn ghost" id="tkCopyInc" type="button">Copy details</button></div>
         ${ready ? "" : `<small class="tk-hint">Choose a subcategory first.</small>`}</div></div>
-      <div class="tk-step"><b>2</b><div><p>Paste the new incident number to link it here${t.live ? ". The page then sets the category, subcategory and assignment group on it, with a preview first" : ""}.</p>
+      <div class="tk-step"><b>2</b><div>${t.live && (t.waiting || PENDING[t.r.n]) && !t.linkPv ? `<p class="tk-wait"><span class="tk-spin" aria-hidden="true"></span>Waiting for the new incident. Submit it in ServiceNow and it links here on its own.</p>` : ""}<p>${t.live ? (t.autoLinked ? "Linked automatically. Check the changes below, then apply them." : "Or paste the incident number to link it now. The page then sets the category, subcategory and assignment group on it, with a preview first.") : "Paste the new incident number to link it here."}</p>
         <div class="tk-link"><input class="field" id="tkInc" placeholder="INC0012345" value="${esc(t.incNum || "")}"${t.busy || t.linkPv ? " disabled" : ""}><button class="btn ghost" id="tkLink" type="button"${t.busy || t.linkPv ? " disabled" : ""}>${t.busy ? "Checking..." : "Link incident"}</button></div>
         ${t.linkPv ? `<dl class="tk-pv">${t.linkPv.map(([k, v]) => `<div><dt>${esc(prettyKey(k))}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><div class="actions"><button class="btn" id="tkLinkGo" type="button"${t.busy ? " disabled" : ""}>Apply to ${esc(t.incNum)}</button><button class="btn ghost" id="tkLinkNo" type="button"${t.busy ? " disabled" : ""}>Just link it</button></div>` : ""}
       </div></div>`;
@@ -1134,12 +1134,66 @@ function paintIncident() {
   if (t.mode === "portal") {
     ["tkSub", "tkGrp", "tkImp", "tkUrg"].forEach(id => { const el = $("#" + id, m); if (el) el.addEventListener("change", () => { t.err = null; paintIncident(); }); });
     ["tkFor", "tkShort", "tkDesc"].forEach(id => { const el = $("#" + id, m); if (el) el.addEventListener("change", () => { const a = $("#tkOpen", m); if (a && t.f.subcategory) a.href = incidentFormUrl(); }); });
-    const a = $("#tkOpen", m); if (a) a.addEventListener("click", e => { if (!t.f.subcategory) { e.preventDefault(); t.err = "Choose a subcategory."; paintIncident(); } });
+    const a = $("#tkOpen", m); if (a) a.addEventListener("click", e => {
+      if (!t.f.subcategory) { e.preventDefault(); t.err = "Choose a subcategory."; paintIncident(); return; }
+      a.href = incidentFormUrl(); addPending(t.r.n, incInput()); t.waiting = true; setTimeout(paintIncident, 50);
+    });
     on("tkCopyInc", () => (navigator.clipboard ? navigator.clipboard.writeText(incCopyText()) : Promise.reject()).then(() => toast("Incident details copied"), () => toast("Copy was blocked by the browser")));
     on("tkLink", incLink); on("tkLinkGo", () => incLinkApply(true)); on("tkLinkNo", () => incLinkApply(false));
     const i = $("#tkInc", m); if (i) i.addEventListener("input", () => { t.incNum = i.value.trim().toUpperCase(); });
   }
 }
+/* Auto-link: after "Open in ServiceNow", the page remembers what it sent and watches for the new incident
+   (same short description, opened after the click). When it appears it is linked to the use case on its own.
+   Linking only records the number in this browser; changing the incident still goes through preview and confirm. */
+let PENDING = store.get("hub.pendingInc", {});
+const PENDING_TTL = 24 * 3600 * 1000, utcStamp = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+function addPending(name, b) {
+  PENDING[name] = { short: b.short_description, at: Date.now(), group: tkState.f.group, sub: tkState.f.subcategory };
+  store.set("hub.pendingInc", PENDING);
+  schedulePending(8000);
+}
+let pendT = 0, pendBusy = false;
+function schedulePending(ms) { clearTimeout(pendT); if (Object.keys(PENDING).length) pendT = setTimeout(checkPending, ms); }
+async function checkPending() {
+  if (pendBusy) return;
+  const now = Date.now();
+  Object.keys(PENDING).forEach(n => { if (now - PENDING[n].at > PENDING_TTL || TICKETS[n] && TICKETS[n].at && TICKETS[n].linkedAt > PENDING[n].at) delete PENDING[n]; });
+  store.set("hub.pendingInc", PENDING);
+  const names = Object.keys(PENDING); if (!names.length) return;
+  const mcp = await getMcp(); if (!mcp) return;
+  if (document.visibilityState === "hidden") { schedulePending(20000); return; }
+  pendBusy = true;
+  for (const n of names) {
+    const p = PENDING[n]; if (!p) continue;
+    const since = p.at - 120000; // allow two minutes of clock skew between this machine and ServiceNow
+    try {
+      const lk = snData(await mcp.callTool(SN, "ixs_incident_lookup", { search: p.short.slice(0, 80), opened_after: utcStamp(since).slice(0, 10), active_only: "false", limit: 5 }, { cache: false }));
+      const hit = ((lk && lk.result && lk.result.incidents) || [])
+        .filter(i => i.short_description === p.short && Date.parse((i.opened_at || "").replace(" ", "T") + "Z") >= since)
+        .sort((a, b) => (b.opened_at || "").localeCompare(a.opened_at || ""))[0];
+      if (hit) autoLink(n, hit, p);
+    } catch (e) {
+      if (e && SN_FIX[e.code] && e.code !== "consent_required") { pendBusy = false; return; } // a lasting problem: stop until the next trigger
+    }
+  }
+  pendBusy = false;
+  schedulePending(15000);
+}
+function autoLink(n, inc, p) {
+  delete PENDING[n]; store.set("hub.pendingInc", PENDING);
+  TICKETS[n] = { inc: inc.number, group: p.group, at: new Date().toISOString().slice(0, 10), linkedAt: Date.now() };
+  store.set("hub.tickets", TICKETS);
+  toast("Linked " + inc.number + " to " + (n.length > 40 ? n.slice(0, 40) + "..." : n));
+  refreshTkButtons(n); paintTicketLine(n);
+  // if this use case's dialog is open, carry on to the classification and group preview
+  const t = tkState;
+  if (t && t.r && t.r.n === n && t.mode === "portal" && !t.done && !t.busy) { t.incNum = inc.number; t.autoLinked = true; paintIncident(); incLink(); }
+}
+addEventListener("focus", () => schedulePending(300));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") schedulePending(300); });
+schedulePending(1500);
+
 // Step 2 in the shared page: check the incident exists, then preview setting its classification and group
 async function incLink() {
   const t = tkState; if (!t || t.busy) return;
@@ -1186,7 +1240,8 @@ async function incLinkApply(apply, note) {
     t.busy = false;
   }
   t.done = { number: t.incNum }; t.linkMsg = note || (apply ? "" : "Linked without changing the incident.");
-  TICKETS[t.r.n] = { inc: t.incNum, group: t.f.group, at: new Date().toISOString().slice(0, 10) };
+  delete PENDING[t.r.n]; store.set("hub.pendingInc", PENDING);
+  TICKETS[t.r.n] = { inc: t.incNum, group: t.f.group, at: new Date().toISOString().slice(0, 10), linkedAt: Date.now() };
   store.set("hub.tickets", TICKETS);
   toast("Linked " + t.incNum);
   paintTicketLine(t.r.n); refreshTkButtons(t.r.n); paintIncident();
@@ -1405,7 +1460,9 @@ function refreshTkButtons(n) {
 // Drawer line: the request filed for this use case, with its live stage when the connector answers
 async function paintTicketLine(n) {
   const el = $("#dTk"); if (!el) return;
-  const tk = TICKETS[n]; if (!tk) { el.innerHTML = ""; return; }
+  const tk = TICKETS[n];
+  if (!tk && PENDING[n]) { el.innerHTML = `<span class="tk-spin" aria-hidden="true"></span><span>Waiting for the new incident in ServiceNow. It links here once it's submitted.</span>`; schedulePending(300); return; }
+  if (!tk) { el.innerHTML = ""; return; }
   const num = tk.inc || tk.ritm || tk.req;
   el.innerHTML = `<span class="tk-ico sm" aria-hidden="true"></span><span><b>${esc(num || "Request filed")}</b> ${tk.inc ? "incident" : "filed"} ${esc(tk.at || "")}</span><span class="tk-stage" id="dTkS">${tk.inc && tk.group ? esc(groupLabel(tk.group)) : ""}</span>`;
   const mcp = await getMcp(); if (!mcp || !num || $("#dTk") !== el) return;
