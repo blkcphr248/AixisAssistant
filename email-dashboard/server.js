@@ -8,11 +8,12 @@ import { execFile } from "node:child_process";
 import dns from "node:dns/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { trackRequest, timed, snapshot, startPerf } from "./perf.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, "public");
 const DATA = path.join(ROOT, "data");
-const PORT = Number(process.env.PORT || 5173);
+const PORT = Number(process.env.PORT || 5287);
 const API_URL = "https://api.typesafe.ai/v1/systemone";
 const MAX_BODY_CHARS = 3000;
 
@@ -169,7 +170,7 @@ async function safeFetch(url, hops = 3) {
   if (!/^https?:$/.test(u.protocol)) throw new Error("bad protocol");
   const addrs = await dns.lookup(u.hostname, { all: true });
   if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) throw new Error("private address blocked");
-  const res = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(6000), headers: { "user-agent": "Mozilla/5.0 (InboxJev link check)", accept: "text/html" } });
+  const res = await timed("page", () => fetch(u, { redirect: "manual", signal: AbortSignal.timeout(6000), headers: { "user-agent": "Mozilla/5.0 (InboxJev link check)", accept: "text/html" } }));
   if (res.status >= 300 && res.status < 400 && res.headers.get("location") && hops > 0) return safeFetch(new URL(res.headers.get("location"), u).href, hops - 1);
   return res;
 }
@@ -178,7 +179,7 @@ async function pageMeta(url) {
   try {
     // X/Twitter posts need JS to render; the public oEmbed endpoint returns the post text.
     if (/^https?:\/\/(www\.)?(x|twitter)\.com\/[^/]+\/status\/\d+/i.test(url)) {
-      const r = await fetch(`https://publish.twitter.com/oembed?omit_script=1&url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(6000) });
+      const r = await timed("oembed", () => fetch(`https://publish.twitter.com/oembed?omit_script=1&url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(6000) }));
       if (r.ok) {
         const j = await r.json();
         const text = decode(String(j.html || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " "));
@@ -281,7 +282,7 @@ async function classify(mode, item, settings, key, meta) {
   for (;;) {
     const t0 = Date.now();
     try {
-      const res = await fetch(API_URL, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body: JSON.stringify(body) });
+      const res = await timed("jev", () => fetch(API_URL, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body: JSON.stringify(body) }));
       if (res.ok) return { json: await res.json(), ms: Date.now() - t0 };
       const text = await res.text().catch(() => "");
       if ((res.status === 429 || res.status >= 500) && attempt < settings.retries) {
@@ -419,9 +420,11 @@ function readBody(req) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
+  trackRequest(req, res, url.pathname);
   const mode = modeOf(url);
   const run = runs[mode];
   try {
+    if (url.pathname === "/api/perf") return send(res, 200, snapshot());
     if (url.pathname === "/api/outlook/folders") return send(res, 200, await listFolders(url.searchParams.get("refresh") === "1"));
     if (url.pathname === "/api/outlook/selection") return send(res, 200, readJson(selectionFile, {}));
     if (url.pathname === "/api/outlook/pull" && req.method === "POST") return send(res, 200, await pullEmails(await readBody(req)));
@@ -473,6 +476,7 @@ const server = http.createServer(async (req, res) => {
 export { pageMeta, loadLinks, loadItems, DEFAULTS };
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   server.listen(PORT, "127.0.0.1", () => {
+    startPerf(DATA);
     console.log(`Inbox x Jev on http://localhost:${PORT}  (emails: ${loadEmails().items.length}, links: ${loadLinks().items.length}, key ${loadKey() ? "found" : "MISSING"})`);
   });
 }
