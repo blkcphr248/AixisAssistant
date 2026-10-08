@@ -1,0 +1,1971 @@
+<title>IXS AI Information Hub</title>
+<meta name="color-scheme" content="dark">
+<style>:root{color-scheme:dark;--page:#01030B}html,body{background:var(--page)}body{padding-block:16px;padding-inline:16px;font-family:'Segoe UI',system-ui,sans-serif}#wrap{max-width:1240px;margin:0 auto}</style>
+<div id="wrap"><div id="host"></div></div>
+<script>
+var defs={};var cache={};
+defs["./content"]=function(module,exports,require){"use strict";
+// Default content for the IXS AI Hub.
+// Copilot content is taken from the existing page. Claude, Prompt Library and
+// Workshops content is starter copy written for this build: replace it with
+// the real links, dates and wording before go-live.
+//
+// Every URL is blank on purpose: the real links were not available when this
+// was built. Fill them in through the "Content (JSON)" property, or edit the
+// defaults here and rebuild. Items with a blank URL render as plain text or a
+// dimmed button, never a dead link. Items with a "target" jump to a section
+// on this page instead (start, assistants, claude, learn, prompts, workshops,
+// recordings, survey).
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.mergeContent = exports.DEFAULT_CONTENT = void 0;
+exports.DEFAULT_CONTENT = {
+    nav: [
+        { label: 'Start here', target: 'start', url: '' },
+        { label: 'Learn', target: 'learn', url: '' },
+        { label: 'Lunch & Learn', target: 'recordings', url: '' },
+        { label: 'Claude Users', target: 'claude', url: '' },
+        { label: 'Prompt Library', target: 'prompts', url: '' },
+        { label: 'Workshops', target: 'workshops', url: '' }
+    ],
+    stats: [
+        { value: '2', label: 'AI assistants' },
+        { value: '{next}', label: 'Next Lunch & Learn' },
+        { value: '10', label: 'Session decks' },
+        { value: '15', label: 'Recordings' }
+    ],
+    featureCards: [
+        {
+            tag: 'Innovate · Automate · Boost',
+            title: 'AI Agent Central',
+            body: 'A centralized hub showcasing every AI agent created by our team. Find agents, learn what they do, and start using them to automate tasks, solve problems, and boost productivity.',
+            cta: 'Explore agents',
+            url: 'https://11302018.sharepoint.com/sites/CoPilotAgentCentral/',
+            icon: 'agent'
+        },
+        {
+            tag: 'IXS Communications',
+            title: 'AI Newsletter',
+            body: 'IXS Coatings launched Copilot company-wide on November 1st, a major step in our commitment to innovation and growth. See how teams are putting it to work in their daily workflows.',
+            cta: 'Read more',
+            url: '',
+            icon: 'news'
+        }
+    ],
+    survey: {
+        title: 'Help us improve',
+        body: 'Leave your suggestions and feedback using the survey. It takes about two minutes.',
+        cta: 'Submit survey',
+        // Same feedback form the old ShortPoint hub page used. Opens in the in-page Forms pop-up.
+        url: 'https://forms.office.com/Pages/ResponsePage.aspx?id=v_foAciheE-VuIcTyXxJ9e212eHqCrtArAkj6YEWfPNUOE45UVU5Wkc2TjhWMkdOUk4yU1lSRlRBVy4u'
+    },
+    assistants: [
+        {
+            name: 'Microsoft Copilot',
+            tone: 'copilot',
+            tag: 'Built into Microsoft 365',
+            body: 'Works inside Outlook, Teams, Word, Excel and PowerPoint, grounded in your email, meetings and files.',
+            points: ['Summarize threads and meetings', 'Draft in Word and Outlook', 'Analyze data in Excel'],
+            cta: 'Copilot guides',
+            target: 'learn',
+            url: ''
+        },
+        {
+            name: 'Claude',
+            tone: 'claude',
+            tag: 'IXS Claude Team',
+            body: 'A separate assistant for long documents, careful writing, analysis and code. Available to licensed Claude users.',
+            points: ['Work through long documents', 'Edit and rewrite drafts', 'Explain and write scripts'],
+            cta: 'Claude Users',
+            target: 'claude',
+            url: ''
+        }
+    ],
+    assistantsNote: 'Rule of thumb: reach for Copilot when the work lives in your Microsoft 365 data. Reach for Claude when you are working through a document, a draft or code you bring to it.',
+    claudeUsers: {
+        title: 'Claude Users',
+        body: 'IXS runs Claude on a Team plan. If you have a seat, start here: learn the basics, find the community, and check what is allowed before you paste anything sensitive.',
+        links: [
+            { title: 'Take the Learning Claude course', sub: 'Short interactive course with saved progress', url: '' },
+            { title: 'Join the Claude Users community', sub: 'Tips, questions and wins from other users', url: '' },
+            { title: 'Read the AI use guidelines', sub: 'What data can go into which tool', url: '' },
+            { title: 'Request a Claude seat', sub: 'For work that needs it', url: '' }
+        ]
+    },
+    appTabs: ['Copilot', 'Claude', 'Excel', 'Outlook', 'PowerPoint', 'Teams', 'Word'],
+    // 29 IXS guides from IXSNET/Shared Documents/AI Training Documents (all verified present 2026-10-02),
+    // then 27 official Microsoft and Anthropic how-tos (fetched and verified 2026-10-02).
+    articles: [
+        { app: 'Copilot', title: "How to Use Copilot Prompts Effectively", source: 'IXS', url: "https://11302018.sharepoint.com/:w:/r/sites/IXSNET/_layouts/15/Doc.aspx?sourcedoc=%7B21DFF6E9-84A3-4D7B-8650-C66853B56F01%7D&file=How%20to%20Use%20Copilot%20Prompts%20Effectively.docx&action=default&mobileredirect=true" },
+        { app: 'Copilot', title: "Top 10 Things to Try First with Copilot", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/10-to-try-with-Copilot-Chat-handout.pdf" },
+        { app: 'Copilot', title: "Add Content to Copilot Chat Prompts", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Add%20content%20to%20Microsoft%20365%20Copilot%20Chat%20prompts.pdf" },
+        { app: 'Copilot', title: "Catch Up on Things Quickly Using Copilot Chat", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Catch%20up%20on%20things%20quickly%20using%20Microsoft%20365%20Copilot%20Chat.pdf" },
+        { app: 'Copilot', title: "Get Started with Copilot Chat", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Get%20started%20with%20Microsoft%20365%20Copilot%20Chat%20.pdf" },
+        { app: 'Copilot', title: "Get Started with Copilot", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Getting%20Started%20with%20Co-pilot.pptx" },
+        { app: 'Copilot', title: "Mastering Copilot Essentials: Cheat Sheet", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Mastering%20Copilot%20Essentials%20-%20Cheat%20Sheet.pdf" },
+        { app: 'Copilot', title: "Prompt Do's and Don'ts Handout", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/PromptDo%27sandDon%27tsHandout.pdf" },
+        { app: 'Copilot', title: "Recommended Prompts", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Recommended%20Prompts.pdf" },
+        { app: 'Copilot', title: "Copilot Prompting Methods: CRAFT", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Copilot%20Prompting%20Methods%20-%20CRAFT.pdf" },
+        { app: 'Copilot', title: "IXS Data Sensitivity Labels", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/IXS%20Data%20Sensitivity%20Labels.pdf" },
+        { app: 'Excel', title: "70 Excel Prompts Cheat Sheet", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Excel/70%20Excel%20Prompts%20Cheat%20Sheet.pdf" },
+        { app: 'Excel', title: "Get Started with Copilot Chat in Excel", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Excel/Microsoft%20365%20Copilot%20Excel%20%28Requires%20License%29.pdf" },
+        { app: 'Excel', title: "Quick Guide: Analyze Spreadsheet Data", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Excel/QRG-Analyse-spreadsheet-data%20%28Requires%20License%29.pdf" },
+        { app: 'Excel', title: "Copilot and Excel", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Excel/Co-Pilot%20and%20Excel%20%28Requires%20License%20%29.pdf" },
+        { app: 'Outlook', title: "Make Email Drafts Sound Like You", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Outlook/Ask%20Copilot%20to%20make%20email%20drafts%20sound%20like%20you%20%28Requires%20License%29.pdf" },
+        { app: 'Outlook', title: "Chat with Copilot in Outlook", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Outlook/Chat%20with%20Copilot%20in%20Outlook%20%28Requires%20License%29.pdf" },
+        { app: 'Outlook', title: "Draft an Email with Copilot in Classic Outlook", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Outlook/Draft%20an%20email%20message%20with%20Copilot%20in%20Classic%20Outlook%28Requires%20License%29.pdf" },
+        { app: 'Outlook', title: "Draft an Email with Copilot in New Outlook", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Outlook/Draft%20an%20email%20message%20with%20Copilot%20in%20New%20Outlook%20%28Requires%20License%29.pdf" },
+        { app: 'Outlook', title: "Get Started with Copilot Chat in Outlook", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Outlook/Microsoft%20365%20Copilot%20Outlook%20%28Requires%20License%29.pdf" },
+        { app: 'PowerPoint', title: "Add a Slide from a File in PowerPoint", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/PowerPoint/Add%20a%20slide%20from%20a%20file%20in%20powerpoint%20%28Requires%20License%29.pdf" },
+        { app: 'PowerPoint', title: "Create a New PowerPoint with Copilot", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/PowerPoint/Create%20a%20new%20PowerPoint%20with%20Copilot%20%28Requires%20License%29.pdf" },
+        { app: 'PowerPoint', title: "Get Started with Copilot Chat in PowerPoint", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/PowerPoint/Microsoft%20Copilot%20PowerPoint%20%28Requires%20License%29.pdf" },
+        { app: 'PowerPoint', title: "Rewrite Text with Copilot in PowerPoint", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/PowerPoint/Rewrite%20text%20with%20Copilot%20in%20PowerPoint%20%28Requires%20License%29.pdf" },
+        { app: 'PowerPoint', title: "Summarize Your Presentation with Copilot", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/PowerPoint/Summarize%20your%20presentation%20with%20Copilot%20in%20PowerPoint.pdf" },
+        { app: 'Teams', title: "Generate Meeting Notes with Copilot", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Teams/Copilot-Generate-meeting-notes%20%28Requires%20License%29.pdf" },
+        { app: 'Teams', title: "Copilot Business Chat Basics in Teams", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Teams/Teams-Use-Copilot-Business-Chat%20Basics%20%28Requires%20License%29.pdf" },
+        { app: 'Word', title: "Draft with Copilot in Word", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Word/Draft%20with%20Copilot%20in%20Word%28Requires%20License%29.pdf" },
+        { app: 'Word', title: "Get Started with Copilot Chat in Word", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Word/Microsoft365%20Copilot%20Word%20%28Requires%20License%29.pdf" },
+        { app: 'Copilot', title: "Get Better Copilot Responses with Great Prompting", source: 'Microsoft', url: "https://support.microsoft.com/en-us/microsoft-365-copilot/get-better-copilot-responses-with-great-prompting" },
+        { app: 'Copilot', title: "Write a Great Prompt in Microsoft 365 Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/microsoft-365-copilot/write-a-great-prompt-in-microsoft-365-copilot" },
+        { app: 'Copilot', title: "What Is Microsoft 365 Copilot?", source: 'Microsoft', url: "https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-overview" },
+        { app: 'Copilot', title: "Microsoft 365 Copilot Search", source: 'Microsoft', url: "https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-search" },
+        { app: 'Copilot', title: "Get Started with Copilot Notebooks", source: 'Microsoft', url: "https://support.microsoft.com/en-us/microsoft-365-copilot/get-started-with-microsoft-365-copilot-notebooks" },
+        { app: 'Claude', title: "Get Started with Claude", source: 'Anthropic', url: "https://support.claude.com/en/articles/8114491-get-started-with-claude" },
+        { app: 'Claude', title: "How Usage and Length Limits Work", source: 'Anthropic', url: "https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work" },
+        { app: 'Claude', title: "Create and Manage Projects in Claude", source: 'Anthropic', url: "https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects" },
+        { app: 'Claude', title: "What Are Artifacts and How Do I Use Them?", source: 'Anthropic', url: "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them" },
+        { app: 'Claude', title: "Create and Edit Files with Claude", source: 'Anthropic', url: "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude" },
+        { app: 'Claude', title: "Prompting Best Practices", source: 'Anthropic', url: "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/claude-4-best-practices" },
+        { app: 'Excel', title: "Get Started with Copilot in Excel", source: 'Microsoft', url: "https://support.microsoft.com/en-us/office/get-started-with-copilot-in-excel-d7110502-0334-4b4f-a175-a73abdfc118a" },
+        { app: 'Excel', title: "Generate Single-Cell Formulas with Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/topic/generate-single-cell-formulas-with-copilot-in-excel-2d0201f3-0c3f-41b8-b0b0-07da3ad8fb29" },
+        { app: 'Excel', title: "Understand Formulas with Copilot in Excel", source: 'Microsoft', url: "https://support.microsoft.com/en-us/topic/understand-formulas-with-copilot-in-excel-7838fb47-7309-4dac-ba7a-8080cb75ee06" },
+        { app: 'Outlook', title: "Summarize an Email Thread with Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/office/summarize-an-email-thread-with-copilot-in-outlook-a79873f2-396b-46dc-b852-7fe5947ab640" },
+        { app: 'Outlook', title: "Get Email Coaching with Copilot in Outlook", source: 'Microsoft', url: "https://support.microsoft.com/en-us/office/get-email-coaching-with-copilot-in-outlook-91a3cd56-1586-4a31-85c7-2eb8cdb02405" },
+        { app: 'Outlook', title: "Schedule a Meeting Using Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/outlook/schedule-a-meeting-using-copilot" },
+        { app: 'PowerPoint', title: "Edit with Copilot in PowerPoint", source: 'Microsoft', url: "https://support.microsoft.com/en-us/powerpoint/edit-with-copilot-in-powerpoint" },
+        { app: 'PowerPoint', title: "Keep Your Presentation On-Brand with Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot" },
+        { app: 'PowerPoint', title: "Add Speaker Notes Using Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/topic/add-speaker-notes-to-your-presentations-using-copilot-7139266b-8a1d-4056-8e30-4edcc4d80873" },
+        { app: 'Teams', title: "Start a Conversation with Copilot Chat in Teams", source: 'Microsoft', url: "https://support.microsoft.com/en-us/teams/copilot/start-a-conversation-with-microsoft-365-copilot-chat-in-teams" },
+        { app: 'Teams', title: "Catch Up on Meetings with Copilot in Teams", source: 'Microsoft', url: "https://support.microsoft.com/en-us/teams/copilot/catch-up-on-meetings-with-microsoft-365-copilot-in-teams" },
+        { app: 'Teams', title: "Use Copilot Without Recording a Meeting", source: 'Microsoft', url: "https://support.microsoft.com/en-us/teams/copilot/use-copilot-without-transcribing-or-recording-a-teams-meeting-or-call" },
+        { app: 'Teams', title: "Use Copilot in Teams Group Chats", source: 'Microsoft', url: "https://support.microsoft.com/en-us/office/how-to-use-microsoft-365-copilot-in-teams-group-chats-2c613de4-cd26-4ae3-9e4b-6905d745d991" },
+        { app: 'Word', title: "Welcome to Copilot in Word", source: 'Microsoft', url: "https://support.microsoft.com/en-us/word/welcome-to-copilot-in-word" },
+        { app: 'Word', title: "Improve Your Writing with Copilot in Word", source: 'Microsoft', url: "https://support.microsoft.com/en-us/word/copilot/improve-writing" },
+        { app: 'Word', title: "Chat with Copilot About Your Word Document", source: 'Microsoft', url: "https://support.microsoft.com/en-us/office/chat-with-copilot-about-your-word-document-4482c688-a495-4571-bfcd-4a9fc6608090" }
+    ],
+    prompts: [
+        { tool: 'Copilot', title: 'Catch up on a thread', text: 'Summarize this email thread in five bullets. List the decisions made, the open questions, and anything assigned to me.' },
+        { tool: 'Copilot', title: 'Prep for a meeting', text: 'Using my recent emails and files about [topic], write a one-page brief for my meeting with [person]. End with three questions I should ask.' },
+        { tool: 'Copilot', title: 'Find the story in a table', text: 'Look at this table and show me the three biggest changes month over month. Explain each in one sentence and suggest a chart.' },
+        { tool: 'Claude', title: 'Tighten a draft', text: 'Edit this draft for clarity. Keep my voice, cut filler, and flag any claim that needs a source. Show me what you changed.' },
+        { tool: 'Claude', title: 'Review a long document', text: 'Read the attached document. Give me the ten points that matter most, the risks, and the questions I should ask before I sign off.' },
+        { tool: 'Claude', title: 'Explain a script', text: 'Explain what this PowerShell script does, section by section, and point out anything risky before I run it.' }
+    ],
+    // Snapshot of the "AI Workshop" holds on the IT_AI_Innovation@ixscoatings.com calendar, taken 2026-10-07.
+    // All 18 are tentative all-day holds (time and location to be confirmed); only the first two have topics.
+    workshops: [
+        { date: '2026-10-22', tool: 'Copilot', title: 'Getting Started with Microsoft Copilot: Your Everyday AI Assistant', format: 'AI Workshop', when: '', body: 'A walkthrough of Copilot for everyday work: where it lives, what to ask it, and how to get useful answers.', url: '', tentative: true },
+        { date: '2026-10-29', tool: 'Claude', title: 'Meet Claude AI: A Beginner’s Guide to Smarter Conversations', format: 'AI Workshop', when: '', body: 'A walkthrough of Claude for new users: starting a chat, giving it context, and getting better answers.', url: '', tentative: true },
+        { date: '2026-11-12', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2026-11-19', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2026-12-10', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2026-12-17', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-01-07', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-01-21', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-02-11', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-02-25', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-03-11', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-03-25', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-04-08', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-04-22', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-05-06', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-05-20', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-06-10', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-06-24', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true }
+    ],
+    scheduleNote: '30 minutes on Teams, with rooms in Wayne, Louisville and Fort Wayne. Times are shown in your time zone.',
+    // Snapshot of the IT_AI_Innovation@ixscoatings.com calendar, taken 2026-10-02.
+    // Times are UTC (16:00 UTC = noon Eastern during daylight time).
+    events: [
+        { date: '2026-06-18T16:00:00Z', title: 'Understanding Copilot', tool: 'Copilot', url: '' },
+        { date: '2026-06-26T16:00:00Z', title: 'Copilot Hidden Gems', tool: 'Copilot', url: '' },
+        { date: '2026-07-10T16:00:00Z', title: 'AI at IXS: Copilot Notebooks and IXS Tech Assist', tool: 'Copilot', url: '' },
+        { date: '2026-07-24T16:00:00Z', title: 'AI x Cyber: Outsmarting Smart Threats', tool: 'AI', url: '' },
+        { date: '2026-08-14T16:00:00Z', title: 'The IXS AI Idea Pipeline', tool: 'AI', url: '' },
+        { date: '2026-09-18T16:00:00Z', title: 'From Prompt to Autopilot', tool: 'Copilot', url: '' },
+        { date: '2026-09-25T17:00:00Z', title: 'Claude Basics: How to Lower Your Usage', tool: 'Claude', audience: 'Claude users', url: '' },
+        { date: '2026-10-16T16:00:00Z', title: 'Teach Copilot Once: Skills, Playbooks, and Reusable Results', tool: 'Copilot', url: '' },
+        { date: '2026-10-30T16:00:00Z', title: 'Topic to be announced', tool: 'Copilot or Claude', tbd: true, url: '' },
+        { date: '2026-11-13T17:00:00Z', title: 'Topic to be announced', tool: 'Copilot or Claude', tbd: true, url: '' },
+        { date: '2026-12-04T17:00:00Z', title: 'Topic to be announced', tool: 'Copilot or Claude', tbd: true, url: '' },
+        { date: '2026-12-18T17:00:00Z', title: 'Topic to be announced', tool: 'Copilot or Claude', tbd: true, url: '' }
+    ],
+    teasers: [
+        { badge: 'Apr 17 · 12 pm', title: 'Save 30 Minutes with Copilot', body: 'Email efficiency, meeting prep, task management and file search. Live demos, no theory.', url: '' },
+        { badge: 'Session', title: 'Copilot Hidden Gems', body: 'Prompt gallery, prompt coach, smart auto-accept.', url: '' },
+        { badge: 'Session', title: 'AI at IXS: Notebooks and Tech Assist', body: 'How teams here use Copilot every day.', url: '' },
+        { badge: 'Session', title: 'Understanding Copilot', body: 'AI foundations, architecture, and responsible use.', url: '' }
+    ],
+    recordings: [
+        { title: 'L&L: Copilot Hidden Gems', sub: 'Learn. Share. Collaborate.', url: '' },
+        { title: 'L&L: AI at IXS', sub: 'Notebooks and Tech Assist', url: '' },
+        { title: 'L&L: Understanding Copilot', sub: 'AI foundations and responsible use', url: '' }
+    ],
+    comingSoon: ['prompts'],
+    closing: {
+        title: 'Put AI to work at IXS',
+        body: 'Pick Copilot or Claude, grab a prompt, join a session, or tell us what would make your day easier.'
+    }
+};
+/**
+ * Merge the JSON override onto the defaults, key by key. A key you leave out
+ * keeps its default. Returns an error string if the JSON will not parse, so
+ * the property pane can show it instead of the page silently ignoring it.
+ */
+function mergeContent(json) {
+    const base = JSON.parse(JSON.stringify(exports.DEFAULT_CONTENT));
+    const text = (json || '').trim();
+    if (!text)
+        return { content: base, error: '' };
+    let parsed;
+    try {
+        parsed = JSON.parse(text);
+    }
+    catch (e) {
+        return { content: base, error: 'Content JSON is not valid: ' + e.message };
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { content: base, error: 'Content JSON must be an object.' };
+    }
+    const out = base;
+    Object.keys(parsed).forEach((k) => {
+        if (Object.prototype.hasOwnProperty.call(base, k) && parsed[k] !== null && parsed[k] !== undefined) {
+            out[k] = parsed[k];
+        }
+    });
+    return { content: out, error: '' };
+}
+exports.mergeContent = mergeContent;
+
+};
+defs["./styles"]=function(module,exports,require){"use strict";
+// All CSS for the web part, scoped under .ixsHub.
+//
+// This runs inside a SharePoint page, so a bare selector (button, h2, a)
+// would restyle SharePoint's own chrome. Every rule is prefixed. Do not add
+// an unprefixed selector.
+//
+// Look: dark "deep space" editorial. Near-black canvas, a glowing planet
+// horizon in the hero, nebula light, thin serif display type, glass pills.
+// All imagery is CSS gradients, so there are no image files to host.
+//
+// Motion: headline words blur in on load; every block marked .rv fades and
+// un-blurs as it scrolls into view and fades back out as it leaves (intro and
+// outro). The hero dims and the planet drifts as you scroll past it. Motion is
+// only switched on (.motion on the root) when JS confirms reduced motion is
+// off and IntersectionObserver exists, so content is never stuck hidden.
+//
+// Layout responds to the web part's own width (container queries), not the
+// browser window, because the web part can sit in a narrow column.
+// Fonts: Georgia for display, Segoe UI for text. No external font requests.
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.CSS = void 0;
+exports.CSS = `
+.ixsHub{
+  --bg:#01030B; --fg:#FEFEFE; --muted:#9CA4B5; --dim:#515A6A;
+  --blue:#4588C1; --mid:#1B509C; --deep:#08215D;
+  --line:rgba(255,255,255,.09); --glass:rgba(255,255,255,.035); --glass-2:rgba(255,255,255,.07);
+  --ring:#8CC4F7; --ease:cubic-bezier(.2,.7,.2,1);
+  --serif:Georgia,'Times New Roman',serif;
+  --sans:'Segoe UI Variable','Segoe UI',system-ui,-apple-system,sans-serif;
+  container-type:inline-size; container-name:hub;
+  position:relative; overflow:hidden; isolation:isolate;
+  background:var(--bg); color:var(--fg); border-radius:24px;
+  font-family:var(--sans); font-size:16px; line-height:1.55;
+  box-sizing:border-box; -webkit-font-smoothing:antialiased;
+}
+.ixsHub *,.ixsHub *::before,.ixsHub *::after{box-sizing:border-box}
+.ixsHub h1,.ixsHub h2,.ixsHub h3,.ixsHub p,.ixsHub ul{margin:0;padding:0}
+.ixsHub ul{list-style:none}
+.ixsHub a{color:inherit;text-decoration:none}
+.ixsHub :focus-visible{outline:2px solid var(--ring);outline-offset:3px;border-radius:8px}
+.ixsHub svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ixsHub .serif{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
+.ixsHub .inner{position:relative;z-index:2;padding:0 clamp(20px,5cqi,64px)}
+
+/* ---------- hero ---------- */
+.ixsHub .hero{position:relative;min-height:680px;display:flex;flex-direction:column;overflow:hidden;--p:0}
+.ixsHub .sky{position:absolute;inset:0;z-index:0;pointer-events:none}
+.ixsHub .sky .rays{position:absolute;left:50%;top:-20%;width:140%;height:120%;transform:translateX(-50%);
+  background:radial-gradient(ellipse 40% 55% at 50% 38%,rgba(69,136,193,.42),transparent 70%),
+             conic-gradient(from 180deg at 50% 30%,transparent 0deg,rgba(69,136,193,.10) 20deg,transparent 40deg,rgba(69,136,193,.08) 75deg,transparent 100deg,transparent 260deg,rgba(69,136,193,.08) 285deg,transparent 320deg);
+  filter:blur(8px);opacity:calc(1 - var(--p)*.6)}
+.ixsHub .stars{position:absolute;inset:0;opacity:.55;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 28% 72%,#cfe3ff,transparent),
+    radial-gradient(1.5px 1.5px at 44% 26%,#fff,transparent),radial-gradient(1px 1px at 63% 12%,#fff,transparent),
+    radial-gradient(1px 1px at 76% 58%,#cfe3ff,transparent),radial-gradient(1.5px 1.5px at 88% 30%,#fff,transparent),
+    radial-gradient(1px 1px at 6% 52%,#fff,transparent),radial-gradient(1px 1px at 52% 46%,#9fc6ff,transparent);
+  background-size:340px 340px;animation:ixsHubTwinkle 6s ease-in-out infinite alternate}
+.ixsHub .planet{position:absolute;left:-30%;width:160%;height:900px;bottom:-790px;border-radius:50%;
+  background:radial-gradient(ellipse 60% 40% at 50% 0%,#2a6fb8 0%,#123f86 22%,#08215D 45%,#020617 70%);
+  box-shadow:0 -1px 0 rgba(190,225,255,.9),0 -10px 40px rgba(69,136,193,.85),0 -60px 160px rgba(69,136,193,.45),inset 0 3px 10px rgba(170,215,255,.8);
+  transform:translateY(calc(var(--p)*-70px)) scale(calc(1 + var(--p)*.08));transform-origin:50% 0}
+.ixsHub .hero .fade{position:absolute;left:0;right:0;bottom:0;height:160px;background:linear-gradient(transparent,var(--bg));z-index:1}
+
+.ixsHub .topbar{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px clamp(20px,5cqi,64px) 0}
+.ixsHub .logo{display:grid;place-items:center;background:#fff;border-radius:12px;padding:6px 12px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.ixsHub .logo img{display:block;width:64px;height:auto}
+.ixsHub .navpill{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.ixsHub .navpill a{padding:8px 13px;border-radius:999px;font-size:.84rem;white-space:nowrap;color:var(--muted);min-height:36px;display:inline-flex;align-items:center;transition:color .3s,background .3s}
+.ixsHub .navpill a:hover{color:var(--fg);background:var(--glass-2)}
+
+.ixsHub .hero-body{position:relative;z-index:3;margin-top:auto;padding:56px clamp(20px,5cqi,64px) 170px;
+  opacity:calc(1 - var(--p)*1.1);filter:blur(calc(var(--p)*6px));transform:translateY(calc(var(--p)*-30px))}
+.ixsHub .badge{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:.78rem;color:var(--muted);backdrop-filter:blur(8px)}
+.ixsHub .badge .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);box-shadow:0 0 10px var(--blue)}
+.ixsHub .hero-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:end;margin-top:18px}
+.ixsHub .hero h1{font-size:clamp(2.6rem,7cqi,5.2rem)}
+.ixsHub .hero h1 .w{display:inline-block}
+.ixsHub .hero-side p{color:var(--muted);font-size:1rem;max-width:40ch}
+.ixsHub .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.ixsHub .stats{display:flex;gap:36px;flex-wrap:wrap;margin-top:44px;padding-top:22px;border-top:1px solid var(--line)}
+.ixsHub .stat b{display:block;font-family:var(--serif);font-weight:400;font-size:1.9rem;line-height:1.1}
+.ixsHub .stat span{color:var(--muted);font-size:.82rem}
+
+/* ---------- buttons ---------- */
+.ixsHub .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;font-family:var(--sans);font-weight:600;font-size:.9rem;border:1px solid transparent;cursor:pointer;transition:transform .3s var(--ease),background .3s,box-shadow .3s,color .3s}
+.ixsHub .btn-white{background:var(--fg);color:#01030B}
+.ixsHub .btn-white:hover{box-shadow:0 0 0 6px rgba(255,255,255,.08),0 10px 30px rgba(69,136,193,.35);transform:translateY(-1px)}
+.ixsHub .btn-dark{background:rgba(1,3,11,.6);color:var(--fg);border-color:var(--line);backdrop-filter:blur(8px)}
+.ixsHub .btn-dark:hover{background:var(--glass-2);border-color:rgba(255,255,255,.2)}
+.ixsHub .btn .i{transition:transform .3s var(--ease)}
+.ixsHub .btn:hover .i{transform:translate(2px,-2px)}
+.ixsHub .btn-off{opacity:.45;cursor:default}
+.ixsHub .btn-off:hover{transform:none;box-shadow:none}
+.ixsHub .btn-off:hover .i{transform:none}
+.ixsHub .icon-btn{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--fg);display:grid;place-items:center;cursor:pointer;transition:background .3s}
+.ixsHub .icon-btn:hover{background:var(--glass-2)}
+.ixsHub .icon-btn:disabled{opacity:.35;cursor:default}
+
+/* ---------- app strip ---------- */
+.ixsHub .strip{position:relative;z-index:2;padding:10px 0 20px;text-align:center}
+.ixsHub .strip small{display:block;color:var(--dim);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:16px}
+.ixsHub .marquee{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+.ixsHub .marquee-track{display:flex;gap:64px;width:max-content;animation:ixsHubMarquee 32s linear infinite}
+.ixsHub .marquee:hover .marquee-track{animation-play-state:paused}
+.ixsHub .marquee-track span{font-family:var(--serif);font-size:1.35rem;color:#6b7486;white-space:nowrap}
+
+/* ---------- sections ---------- */
+.ixsHub section{position:relative;padding:90px 0 0}
+.ixsHub .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.ixsHub .eyebrow{display:block;color:var(--blue);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px}
+.ixsHub .sec-head h2{font-size:clamp(2rem,4.4cqi,3.2rem)}
+.ixsHub .sec-head p{color:var(--muted);max-width:44ch;margin-top:10px}
+.ixsHub .car-ctl{display:flex;gap:8px}
+
+/* ---------- bento ---------- */
+.ixsHub .bento{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ixsHub .card{position:relative;overflow:hidden;border-radius:20px;border:1px solid var(--line);background:#050a18;min-height:300px;display:flex;flex-direction:column;justify-content:flex-end;padding:26px;
+  transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out,border-color .4s}
+.ixsHub .card:hover{border-color:rgba(140,196,247,.35)}
+.ixsHub .card.span2{grid-column:span 2}
+.ixsHub .card .art{position:absolute;inset:0;z-index:0;transition:transform 1.2s var(--ease)}
+.ixsHub .card:hover .art{transform:scale(1.05)}
+.ixsHub .card .art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(1,3,11,.92) 85%)}
+.ixsHub .art.galaxy{background:
+  radial-gradient(ellipse 22% 14% at 52% 34%,rgba(255,236,200,.95),transparent 70%),
+  radial-gradient(ellipse 48% 22% at 52% 34%,rgba(255,168,84,.55),transparent 70%),
+  radial-gradient(ellipse 70% 40% at 52% 36%,rgba(69,136,193,.45),transparent 70%),
+  conic-gradient(from 30deg at 52% 34%,rgba(27,80,156,.0),rgba(27,80,156,.45),rgba(255,168,84,.2),rgba(27,80,156,.0),rgba(69,136,193,.35),rgba(27,80,156,0)),
+  #030817}
+.ixsHub .art.earth{background:radial-gradient(ellipse 120% 70% at 50% 118%,#1B509C 0%,#08215D 40%,transparent 41%),radial-gradient(ellipse 125% 75% at 50% 118%,rgba(120,190,255,.9) 0%,transparent 42%),#030817}
+.ixsHub .art.orbit{background:radial-gradient(ellipse 90% 60% at 80% 100%,rgba(69,136,193,.55),transparent 60%),radial-gradient(circle at 20% 20%,rgba(27,80,156,.5),transparent 45%),#030817}
+.ixsHub .card > *:not(.art){position:relative;z-index:1}
+.ixsHub .card .ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--glass-2);border:1px solid var(--line);margin-bottom:auto}
+.ixsHub .card h3{font-family:var(--serif);font-weight:400;font-size:1.7rem;letter-spacing:-.01em;margin:18px 0 8px}
+.ixsHub .card p{color:var(--muted);font-size:.92rem;max-width:46ch}
+.ixsHub .card .btn{margin-top:18px;align-self:flex-start}
+.ixsHub .card.light{background:#F2F3F5;color:#01030B;border-color:transparent;justify-content:center;text-align:center;align-items:center}
+.ixsHub .card.light .big{font-family:var(--serif);font-size:3.6rem;line-height:1}
+.ixsHub .card.light h3{margin:10px 0 6px}
+.ixsHub .card.light p{color:#515A6A}
+.ixsHub .card.light .btn-white{background:#01030B;color:#fff}
+.ixsHub .card.light .btn{align-self:center}
+
+/* ---------- explore + schedule ---------- */
+.ixsHub .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.ixsHub .panel{border-radius:20px;border:1px solid var(--line);background:var(--glass);padding:26px;min-width:0}
+.ixsHub .panel h3{font-family:var(--serif);font-weight:400;font-size:1.6rem}
+.ixsHub .panel .sub{color:var(--muted);margin-top:6px;font-size:.92rem}
+.ixsHub .search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:0 16px;min-height:44px;margin-top:18px;background:rgba(1,3,11,.5);color:var(--muted)}
+.ixsHub .search input{all:unset;flex:1;min-width:0;color:var(--fg);font:inherit;font-size:.92rem}
+.ixsHub .search input::placeholder{color:var(--dim)}
+.ixsHub .search:focus-within{border-color:rgba(140,196,247,.5)}
+.ixsHub .tabs{display:flex;gap:6px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+.ixsHub .tab{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-family:var(--sans);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .3s}
+.ixsHub .tab:hover{color:var(--fg)}
+.ixsHub .tab[aria-selected="true"]{background:var(--fg);color:#01030B;border-color:var(--fg)}
+.ixsHub .rows{margin-top:10px}
+.ixsHub .row{display:flex;align-items:center;gap:16px;padding:16px 4px;border-bottom:1px solid var(--line);min-height:64px;transition:padding .35s var(--ease),background .35s}
+.ixsHub .rows > :last-child .row,.ixsHub .rows > .row:last-child{border-bottom:0}
+.ixsHub a.row:hover{padding-left:12px;background:linear-gradient(90deg,rgba(69,136,193,.10),transparent)}
+.ixsHub .row small{display:block;color:var(--dim);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.ixsHub .row strong{display:block;font-weight:500;line-height:1.35}
+.ixsHub .row .arr{margin-left:auto;color:var(--dim);transition:transform .35s var(--ease),color .35s}
+.ixsHub a.row:hover .arr{transform:translate(3px,-3px);color:var(--fg)}
+.ixsHub .date{width:52px;flex:none;text-align:center}
+.ixsHub .date b{display:block;font-family:var(--serif);font-weight:400;font-size:1.8rem;line-height:1}
+.ixsHub .date i{display:block;font-style:normal;font-size:.68rem;letter-spacing:.12em;color:var(--blue);margin-top:4px}
+.ixsHub .empty{padding:22px 4px;color:var(--dim)}
+.ixsHub .pager{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--dim);font-size:.85rem}
+.ixsHub .pager div{display:flex;gap:6px}
+
+/* Schedule states: next session highlighted, past sessions dimmed, holds muted. */
+.ixsHub .row .ev{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ixsHub .row .evtags{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.ixsHub .row .evtags .soon{margin-left:0}
+.ixsHub .row.next{background:linear-gradient(90deg,rgba(69,136,193,.16),transparent);border-radius:12px;padding-left:10px;border-bottom-color:transparent}
+.ixsHub .row.next .date b{color:#8CC4F7}
+.ixsHub .row.tbd strong{color:var(--muted);font-style:italic;font-weight:400}
+.ixsHub .row.past{opacity:.55}
+.ixsHub .row.past:hover{opacity:.85}
+.ixsHub .rows-label{padding:18px 4px 6px;color:var(--dim);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+
+/* ---------- teasers ---------- */
+.ixsHub .track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 16px;scrollbar-width:none}
+.ixsHub .slide{flex:0 0 min(380px,84%);scroll-snap-align:start;border-radius:20px;overflow:hidden;border:1px solid var(--line);position:relative;min-height:260px;display:flex;flex-direction:column;justify-content:flex-end;padding:22px;background:#050a18;
+  transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out,border-color .4s}
+.ixsHub .slide:hover{border-color:rgba(140,196,247,.35)}
+.ixsHub .slide::before{content:"";position:absolute;inset:0;z-index:0;transition:transform 1.2s var(--ease);
+  background:radial-gradient(ellipse 80% 60% at var(--gx,70%) 0%,rgba(69,136,193,.55),transparent 65%),radial-gradient(ellipse 60% 50% at 10% 100%,rgba(27,80,156,.45),transparent 60%)}
+.ixsHub .slide:nth-child(3n+2)::before{--gx:20%}
+.ixsHub .slide:nth-child(3n)::before{--gx:50%;background:radial-gradient(ellipse 100% 55% at 50% 115%,rgba(120,190,255,.55),transparent 60%),radial-gradient(ellipse 60% 50% at 80% 0%,rgba(27,80,156,.4),transparent 60%)}
+.ixsHub .slide:hover::before{transform:scale(1.06)}
+.ixsHub .slide > *{position:relative;z-index:1}
+.ixsHub .slide .badge{position:absolute;top:18px;left:18px}
+.ixsHub .slide h3{font-family:var(--serif);font-weight:400;font-size:1.55rem;line-height:1.1}
+.ixsHub .slide p{color:var(--muted);font-size:.88rem;margin-top:8px}
+.ixsHub .slide .meta{display:flex;justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);color:var(--dim);font-size:.8rem}
+
+/* ---------- live teaser flyers ---------- */
+.ixsHub .track.live{gap:18px}
+.ixsHub .slide.shot{padding:0;min-height:0;justify-content:flex-start;cursor:zoom-in;font:inherit;color:inherit;text-align:left;width:auto}
+.ixsHub .slide.shot::before{display:none}
+.ixsHub .shot .frame{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;background:#030817}
+.ixsHub .shot .bg{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(22px) brightness(.45) saturate(1.2);transform:scale(1.1)}
+.ixsHub .shot img{position:relative;display:block;width:100%;height:100%;object-fit:contain;transition:transform 1.2s var(--ease)}
+.ixsHub .shot:hover img{transform:scale(1.04)}
+.ixsHub .shot .meta{display:flex;justify-content:space-between;gap:12px;margin:0;padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:.84rem}
+.ixsHub .shot .meta span:first-child{color:var(--fg);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ixsHub .shot .meta span:last-child{color:var(--dim);flex:none}
+/* Decks and PDFs: slide-shaped cards, first slide as the thumbnail. */
+.ixsHub .shot.k-deck .frame,.ixsHub .shot.k-pdf .frame{aspect-ratio:16/9}
+.ixsHub .shot.k-deck img,.ixsHub .shot.k-pdf img{position:absolute;inset:0;object-fit:cover;background:#fff}
+.ixsHub .shot .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:18px;
+  background:radial-gradient(ellipse 80% 60% at 70% 0%,rgba(69,136,193,.55),transparent 65%),radial-gradient(ellipse 60% 50% at 10% 100%,rgba(27,80,156,.45),transparent 60%),#050a18}
+.ixsHub .shot .ph b{font-family:var(--serif);font-weight:400;font-size:1.35rem;line-height:1.15;color:var(--fg)}
+.ixsHub .shot .kind{position:absolute;top:12px;left:12px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.72rem;font-weight:600;color:#fff;background:rgba(1,3,11,.6);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px)}
+.ixsHub .shot .kind .i{width:14px;height:14px}
+
+/* ---------- recordings ---------- */
+.ixsHub .video-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.ixsHub .player{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;display:grid;place-items:center;
+  background:radial-gradient(ellipse 120% 60% at 50% 120%,rgba(69,136,193,.6),transparent 60%),radial-gradient(circle at 80% 20%,rgba(27,80,156,.5),transparent 45%),#030817}
+.ixsHub .player .play{width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px);display:grid;place-items:center;color:#fff;transition:transform .5s var(--ease),background .4s}
+.ixsHub .player .play .i{width:26px;height:26px}
+.ixsHub a.player:hover .play{transform:scale(1.08);background:rgba(255,255,255,.2)}
+.ixsHub .player .play::after{content:"";position:absolute;width:74px;height:74px;border-radius:50%;border:1px solid rgba(255,255,255,.4);animation:ixsHubPulse 2.8s ease-out infinite}
+.ixsHub .player .cap{position:absolute;left:0;right:0;bottom:0;padding:22px;background:linear-gradient(transparent,rgba(1,3,11,.85))}
+.ixsHub .player .cap b{display:block;font-family:var(--serif);font-weight:400;font-size:1.4rem}
+.ixsHub .player .cap span{color:var(--muted);font-size:.88rem}
+.ixsHub .vlist{display:grid;gap:12px;align-content:start}
+.ixsHub .vrow{display:flex;gap:14px;align-items:center;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--glass);transition:background .35s,border-color .35s}
+.ixsHub a.vrow:hover{background:var(--glass-2);border-color:rgba(140,196,247,.3)}
+.ixsHub .vrow .vt{width:96px;aspect-ratio:16/9;border-radius:10px;flex:none;display:grid;place-items:center;color:#fff;background:radial-gradient(ellipse 120% 70% at 50% 120%,rgba(69,136,193,.7),transparent 60%),#050a18;border:1px solid var(--line)}
+.ixsHub .vrow strong{display:block;font-weight:500;line-height:1.3}
+.ixsHub .vrow small{color:var(--dim)}
+/* Live videos are buttons with real thumbnails. */
+.ixsHub button.player,.ixsHub button.vrow{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.ixsHub button.player{padding:0}
+.ixsHub .player.live img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75;transition:transform 1.2s var(--ease),opacity .4s}
+.ixsHub .player.live:hover img{transform:scale(1.04);opacity:.9}
+.ixsHub .player.live .play,.ixsHub .player.live .cap{z-index:1}
+.ixsHub button.player:hover .play{transform:scale(1.08);background:rgba(255,255,255,.2)}
+.ixsHub button.vrow:hover{background:var(--glass-2);border-color:rgba(140,196,247,.3)}
+.ixsHub .vrow .vt{position:relative;overflow:hidden}
+.ixsHub .vrow .vt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ixsHub .vrow .vt .i{position:relative;z-index:1;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+
+/* ---------- closing ---------- */
+.ixsHub .closing{padding:130px 0 70px;text-align:center;overflow:hidden}
+.ixsHub .closing .neb{position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 50% 45% at 50% 60%,rgba(69,136,193,.40),transparent 70%),radial-gradient(ellipse 30% 30% at 30% 40%,rgba(27,80,156,.45),transparent 70%),radial-gradient(ellipse 35% 30% at 72% 45%,rgba(8,33,93,.8),transparent 70%)}
+.ixsHub .closing h2{font-size:clamp(2.4rem,6cqi,4.4rem);max-width:14ch;margin:0 auto}
+.ixsHub .closing p{color:var(--muted);max-width:46ch;margin:16px auto 0}
+.ixsHub .closing .cta{justify-content:center;margin-top:28px}
+.ixsHub .foot{position:relative;z-index:2;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:90px;padding-top:22px;border-top:1px solid var(--line);color:var(--dim);font-size:.82rem;text-align:left}
+.ixsHub .cfg-error{position:relative;z-index:5;margin:16px;padding:12px 16px;border-radius:12px;border:1px solid #DC2626;background:#2a0b0b;color:#fecaca}
+
+/* ---------- tool chips: blue for Copilot, warm for Claude ---------- */
+.ixsHub .chip{align-self:flex-start;width:fit-content;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.04em;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.ixsHub .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ixsHub .t-copilot{color:#8CC4F7;background:rgba(69,136,193,.14);border-color:rgba(69,136,193,.38)}
+.ixsHub .t-claude{color:#F2A585;background:rgba(217,119,87,.14);border-color:rgba(217,119,87,.4)}
+.ixsHub .t-both{color:#D6DBE6;background:rgba(255,255,255,.06)}
+
+.ixsHub .soon{display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#F2C16B;background:rgba(242,193,107,.12);border:1px solid rgba(242,193,107,.35);vertical-align:middle;line-height:1.4}
+.ixsHub .navpill .soon{margin-left:6px;font-size:.6rem;padding:1px 6px}
+.ixsHub .wcard .when{color:#F2C16B}
+.ixsHub .empty{color:#F2C16B}
+
+/* ---------- Copilot + Claude ---------- */
+.ixsHub .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ixsHub .duo .card{min-height:440px;justify-content:flex-end}
+.ixsHub .art.cool{background:radial-gradient(ellipse 110% 60% at 50% 115%,rgba(120,190,255,.75),transparent 55%),radial-gradient(ellipse 70% 50% at 85% 5%,rgba(27,80,156,.55),transparent 60%),#030817}
+.ixsHub .art.warm{background:radial-gradient(ellipse 60% 40% at 50% 26%,rgba(255,214,184,.55),transparent 65%),radial-gradient(ellipse 90% 55% at 50% 30%,rgba(217,119,87,.45),transparent 70%),radial-gradient(ellipse 80% 60% at 10% 100%,rgba(120,60,40,.45),transparent 60%),#0a0608}
+.ixsHub .duo h3{font-size:2.2rem;margin-top:14px}
+.ixsHub .points{margin-top:16px;display:grid;gap:8px}
+.ixsHub .points li{display:flex;gap:10px;align-items:center;color:#D6DBE6;font-size:.92rem}
+.ixsHub .points .i{width:16px;height:16px;color:var(--blue)}
+.ixsHub .duo .claude .points .i{color:#F2A585}
+.ixsHub .note{margin-top:18px;padding:16px 20px;border-radius:16px;border:1px dashed var(--line);color:var(--muted);font-size:.92rem}
+
+/* ---------- Claude Users ---------- */
+.ixsHub .cu{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+.ixsHub .cu .card{min-height:360px}
+.ixsHub .cu .card h3{font-size:2.4rem}
+
+/* ---------- Prompt Library ---------- */
+.ixsHub .filters{display:flex;gap:6px;flex-wrap:wrap}
+.ixsHub .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ixsHub .pcard{border-radius:20px;border:1px solid var(--line);background:var(--glass);padding:22px;display:flex;flex-direction:column;gap:12px;transition:border-color .4s,background .4s}
+.ixsHub .pcard:hover{border-color:rgba(140,196,247,.3);background:var(--glass-2)}
+.ixsHub .pcard h3{font-family:var(--serif);font-weight:400;font-size:1.35rem;line-height:1.15}
+.ixsHub .pcard .ptext{color:var(--muted);font-size:.9rem;border-left:2px solid var(--line);padding-left:12px;flex:1}
+.ixsHub .pcard .btn{align-self:flex-start;min-height:38px;padding:0 16px;font-size:.84rem}
+.ixsHub .pcard[hidden]{display:none}
+
+/* ---------- Workshops ---------- */
+.ixsHub .wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.ixsHub .wcard{position:relative;overflow:hidden;border-radius:20px;border:1px solid var(--line);background:var(--glass);padding:24px;display:flex;flex-direction:column;gap:10px;min-height:210px;transition:border-color .4s}
+.ixsHub a.wcard:hover{border-color:rgba(140,196,247,.35)}
+.ixsHub .wcard .top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.ixsHub .wcard .fmt{color:var(--dim);font-size:.8rem}
+.ixsHub .wcard h3{font-family:var(--serif);font-weight:400;font-size:1.5rem;line-height:1.15;margin-top:6px}
+.ixsHub .wcard p{color:var(--muted);font-size:.9rem}
+.ixsHub .wcard .when{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);color:var(--dim);font-size:.82rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ixsHub .wcard .when .soon{margin-left:auto}
+.ixsHub .wcard .wdate{text-align:center;line-height:1}
+.ixsHub .wcard .wdate b{display:block;font-family:var(--serif);font-weight:400;font-size:2rem;color:var(--fg)}
+.ixsHub .wcard .wdate i{display:block;font-style:normal;font-size:.68rem;letter-spacing:.12em;color:var(--blue);margin-top:4px}
+.ixsHub .wcard.tbd h3{color:var(--muted)}
+.ixsHub .wsched{margin-top:16px}
+.ixsHub .wsched .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+.ixsHub .wsched .rows .row{border-bottom:1px solid var(--line)}
+.ixsHub .tba{color:var(--muted);font-style:italic;font-weight:400}
+
+/* ---------- motion ---------- */
+/* Intro: headline words blur in, one after another. */
+.ixsHub.motion .hero .w{opacity:0;filter:blur(14px);transform:translateY(22px);animation:ixsHubWord 1.1s var(--ease) forwards;animation-delay:calc(var(--i)*90ms + 250ms)}
+.ixsHub.motion .hero .late{opacity:0;filter:blur(8px);transform:translateY(16px);animation:ixsHubWord 1s var(--ease) forwards;animation-delay:calc(var(--i)*120ms + 700ms)}
+.ixsHub.motion .planet{animation:ixsHubRise 2.2s var(--ease) both}
+.ixsHub.motion .sky .rays{animation:ixsHubGlow 2.6s ease-out both}
+/* Scroll reveal and exit: .in is toggled by IntersectionObserver in both directions. */
+.ixsHub.motion .rv{opacity:0;filter:blur(10px);transform:translateY(34px) scale(.985);
+  transition:opacity 1s var(--ease),filter 1s var(--ease),transform 1s var(--ease);transition-delay:calc(var(--d,0)*90ms)}
+.ixsHub.motion .rv.above{transform:translateY(-34px) scale(.985);transition-delay:0ms}
+.ixsHub.motion .rv.in{opacity:1;filter:none;transform:none}
+/* Cards keep their tilt once revealed. */
+.ixsHub.motion .card.rv.in,.ixsHub.motion .slide.rv.in{transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:opacity 1s var(--ease),filter 1s var(--ease),transform .25s ease-out,border-color .4s}
+
+@keyframes ixsHubWord{to{opacity:1;filter:none;transform:none}}
+@keyframes ixsHubRise{from{opacity:0;bottom:-900px}to{opacity:1;bottom:-790px}}
+@keyframes ixsHubGlow{from{opacity:0}to{opacity:1}}
+@keyframes ixsHubTwinkle{from{opacity:.35}to{opacity:.7}}
+@keyframes ixsHubMarquee{to{transform:translateX(-50%)}}
+@keyframes ixsHubPulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.6);opacity:0}}
+
+/* ---------- responsive ---------- */
+@container hub (max-width:1100px){
+  .ixsHub .navpill{display:none}
+  .ixsHub .pgrid{grid-template-columns:1fr 1fr}
+}
+@container hub (max-width:900px){
+  .ixsHub .hero-grid,.ixsHub .two-col,.ixsHub .video-grid,.ixsHub .duo,.ixsHub .cu{grid-template-columns:1fr}
+  .ixsHub .bento{grid-template-columns:1fr 1fr}
+  .ixsHub .card.span2{grid-column:span 2}
+  .ixsHub .hero{min-height:620px}
+}
+@container hub (max-width:600px){
+  .ixsHub .bento,.ixsHub .pgrid,.ixsHub .wgrid,.ixsHub .wsched .rows{grid-template-columns:1fr}
+  .ixsHub .card.span2{grid-column:auto}
+  .ixsHub .stats{gap:22px}
+  .ixsHub section{padding-top:64px}
+}
+/* ---------- Forms pop-up (appended to <body>, so it is scoped by its own class) ---------- */
+.ixsHubModal{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;
+  font-family:'Segoe UI Variable','Segoe UI',system-ui,-apple-system,sans-serif;color:#FEFEFE;box-sizing:border-box}
+.ixsHubModal *,.ixsHubModal *::before,.ixsHubModal *::after{box-sizing:border-box}
+.ixsHubModal .scrim{position:absolute;inset:0;background:rgba(1,3,11,.72);backdrop-filter:blur(6px);opacity:0;transition:opacity .35s cubic-bezier(.2,.7,.2,1)}
+.ixsHubModal .dlg{position:relative;width:min(760px,100%);height:min(86vh,900px);display:flex;flex-direction:column;border-radius:22px;overflow:hidden;
+  background:#050a18;border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 1px rgba(69,136,193,.15);
+  opacity:0;transform:translateY(24px) scale(.97);filter:blur(6px);transition:opacity .45s cubic-bezier(.2,.7,.2,1),transform .45s cubic-bezier(.2,.7,.2,1),filter .45s}
+.ixsHubModal.open .scrim{opacity:1}
+.ixsHubModal.open .dlg{opacity:1;transform:none;filter:none}
+.ixsHubModal .bar{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 20px;border-bottom:1px solid rgba(255,255,255,.09)}
+.ixsHubModal .bar strong{flex:1;min-width:0;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:1.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ixsHubModal .ext{display:inline-flex;align-items:center;gap:6px;color:#9CA4B5;font-size:.84rem;text-decoration:none;padding:8px 12px;border-radius:999px;min-height:40px}
+.ixsHubModal .ext:hover{color:#FEFEFE;background:rgba(255,255,255,.07)}
+.ixsHubModal .ext svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ixsHubModal .x{width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#FEFEFE;display:grid;place-items:center;cursor:pointer}
+.ixsHubModal .x:hover{background:rgba(255,255,255,.12)}
+.ixsHubModal .x svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.ixsHubModal :focus-visible{outline:2px solid #8CC4F7;outline-offset:2px}
+.ixsHubModal .body{position:relative;flex:1;background:#fff}
+.ixsHubModal .loading{position:absolute;inset:0;display:grid;place-items:center;color:#515A6A;font-size:.95rem;background:#fff}
+.ixsHubModal iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .4s}
+.ixsHubModal.ready iframe{opacity:1}
+.ixsHubModal.ready .loading{display:none}
+/* Image viewer and video player variants: dark body, sized to the media. */
+.ixsHubModal.v-image .dlg{width:min(1200px,100%);height:min(90vh,1000px)}
+.ixsHubModal.v-image .body,.ixsHubModal.v-video .body{background:#01030B}
+.ixsHubModal.v-image .body{display:grid;place-items:center;overflow:hidden}
+.ixsHubModal.v-image img{max-width:100%;max-height:100%;object-fit:contain;display:block;opacity:0;transform:scale(.985);transition:opacity .45s cubic-bezier(.2,.7,.2,1),transform .45s cubic-bezier(.2,.7,.2,1)}
+.ixsHubModal.v-image img.shown{opacity:1;transform:none}
+.ixsHubModal .nav{position:absolute;top:50%;margin-top:-24px;width:48px;height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(1,3,11,.55);backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .3s}
+.ixsHubModal .nav:hover{background:rgba(255,255,255,.14)}
+.ixsHubModal .nav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ixsHubModal .nav.prev{left:14px}
+.ixsHubModal .nav.next{right:14px}
+.ixsHubModal .count{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:rgba(1,3,11,.6);color:#9CA4B5;font-size:.8rem}
+.ixsHubModal .stage{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.ixsHubModal.v-deck .dlg{width:min(1200px,100%);height:auto}
+.ixsHubModal.v-deck .body{flex:none;aspect-ratio:16/9;background:#01030B}
+.ixsHubModal.v-deck .loading{background:#01030B;color:#9CA4B5}
+.ixsHubModal .pager-mini{display:inline-flex;align-items:center;gap:6px;color:#9CA4B5;font-size:.82rem;white-space:nowrap}
+.ixsHubModal .pager-mini .nav{position:static;margin:0;width:40px;height:40px}
+.ixsHubModal.v-video .dlg{width:min(1100px,100%);height:auto}
+.ixsHubModal.v-video .body{flex:none;aspect-ratio:16/9}
+.ixsHubModal.v-video .loading,.ixsHubModal.v-image .loading{background:#01030B;color:#9CA4B5}
+@media (max-width:600px){.ixsHubModal{padding:0}.ixsHubModal .dlg{height:100%;border-radius:0}.ixsHubModal .ext span{display:none}}
+@media (prefers-reduced-motion:reduce){
+  .ixsHubModal:not(.force-motion) .scrim,.ixsHubModal:not(.force-motion) .dlg,.ixsHubModal:not(.force-motion) iframe,.ixsHubModal:not(.force-motion) img{transition:none!important}
+}
+
+/* Honour reduced motion unless the "Always play animations" switch added .force-motion. */
+@media (prefers-reduced-motion:reduce){
+  .ixsHub:not(.force-motion) *,.ixsHub:not(.force-motion) *::before,.ixsHub:not(.force-motion) *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+`;
+
+};
+defs["./logo"]=function(module,exports,require){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.LOGO_DATA_URI = void 0;
+// IXS logo, 240px wide PNG (displayed at about 90px, so it stays sharp on high-DPI screens).
+// Inlined so the web part needs no extra asset hosting and makes no external request.
+exports.LOGO_DATA_URI = 'data:image/png;base64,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';
+
+};
+defs["./live"]=function(module,exports,require){"use strict";
+// Live content pulled from SharePoint when the page loads:
+//   - the Lunch & Learn teaser gallery (slide decks, PDFs or images in a folder)
+//   - the newest videos on a site (SharePoint search, like the stock Video web part)
+//
+// Uses plain fetch with the viewer's own SharePoint session (GET only, same origin),
+// so it needs no extra packages, no API permissions and no app registration. Each
+// viewer only ever sees files they already have access to.
+//
+// Anything that fails (wrong library path, no access, page not on SharePoint)
+// returns an empty list, and the web part keeps its built-in content instead.
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.loadVideos = exports.loadVideoFolder = exports.loadGallery = exports.canReach = exports.prettyName = void 0;
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
+const DECK_EXT = /\.(pptx?|ppsx?|potx)$/i;
+const PDF_EXT = /\.pdf$/i;
+const VIDEO_EXT = ['mp4', 'mov', 'm4v', 'wmv', 'webm', 'avi', 'mkv'];
+function trimSlash(u) { return (u || '').replace(/\/+$/, ''); }
+/** Turn "01_Understanding-Copilot (1).png" into "Understanding Copilot". */
+function prettyName(file) {
+    return (file || '')
+        .replace(/\.[a-z0-9]+$/i, '')
+        .replace(/\s*\(\d+\)\s*$/, '')
+        .replace(/^\d+[\s._-]+/, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+exports.prettyName = prettyName;
+async function getJson(url) {
+    const res = await fetch(url, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json;odata=nometadata' }
+    });
+    if (!res.ok)
+        throw new Error(res.status + ' ' + res.statusText);
+    return res.json();
+}
+/** True when the page can reach the site with the viewer's session (same host). */
+function canReach(siteUrl) {
+    const m = /^https:\/\/([^\/]+)/i.exec(siteUrl || '');
+    return !!m && m[1].toLowerCase() === (window.location.hostname || '').toLowerCase();
+}
+exports.canReach = canReach;
+/** SharePoint's own thumbnail renderer: first slide of a deck, first page of a PDF, a scaled image. */
+function previewUrl(site, absUrl) {
+    return site + '/_layouts/15/getpreview.ashx?path=' + encodeURIComponent(absUrl) + '&resolution=3';
+}
+/**
+ * Gallery items from one folder (a library root works too), newest first.
+ * folderPath is server-relative, e.g.
+ *   /sites/AIProject/Shared Documents/Project/IXS Hub Sharepoint Materials/L&L Slides
+ *   /sites/IXSNET/LL Teasers
+ */
+async function loadGallery(siteUrl, folderPath, max) {
+    if (!canReach(siteUrl) || !folderPath)
+        return [];
+    const site = trimSlash(siteUrl);
+    const origin = /^https:\/\/[^\/]+/i.exec(site)[0];
+    const url = site + '/_api/web/GetFolderByServerRelativePath(decodedurl=@f)/Files' +
+        "?@f='" + encodeURIComponent(folderPath.replace(/'/g, "''")) + "'" +
+        '&$select=Name,Title,ServerRelativeUrl,UniqueId,TimeCreated';
+    try {
+        const data = await getJson(url);
+        const rows = (data && data.value) || [];
+        return rows
+            .filter((f) => IMAGE_EXT.test(f.Name || '') || DECK_EXT.test(f.Name || '') || PDF_EXT.test(f.Name || ''))
+            .sort((x, y) => String(y.TimeCreated).localeCompare(String(x.TimeCreated)))
+            .slice(0, Math.max(1, Math.min(60, max || 18)))
+            .map((f) => {
+            const abs = origin + f.ServerRelativeUrl;
+            const id = String(f.UniqueId || '').replace(/[{}]/g, '');
+            const kind = DECK_EXT.test(f.Name) ? 'deck' : PDF_EXT.test(f.Name) ? 'pdf' : 'image';
+            return {
+                kind: kind,
+                name: f.Name,
+                title: (f.Title && String(f.Title).trim()) || prettyName(f.Name),
+                url: abs,
+                thumb: kind === 'image' ? abs : previewUrl(site, abs),
+                // PowerPoint for the web in its chrome-free embed view; PDFs in SharePoint's viewer.
+                viewUrl: kind === 'deck' && id
+                    ? site + '/_layouts/15/Doc.aspx?sourcedoc=' + encodeURIComponent('{' + id + '}') + '&action=embedview&wdAr=1.7777777777777777'
+                    : abs,
+                created: f.TimeCreated || ''
+            };
+        });
+    }
+    catch (e) {
+        console.warn('[IXS AI Hub] gallery load failed:', e);
+        return [];
+    }
+}
+exports.loadGallery = loadGallery;
+/** SharePoint/Stream player URL for a file, by its unique id. */
+function embedFor(web, uniqueId) {
+    const id = (uniqueId || '').replace(/[{}]/g, '');
+    return id
+        ? trimSlash(web) + '/_layouts/15/embed.aspx?UniqueId=' + encodeURIComponent(id) +
+            '&embed=' + encodeURIComponent('{"ust":true,"hv":"CopyEmbedCode"}') +
+            '&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create'
+        : '';
+}
+/** "L&L  Copilot and Microsoft Word.mp4" becomes "Copilot and Microsoft Word". The section already says Lunch & Learn. */
+function videoTitle(file) {
+    return prettyName(file).replace(/^L\s*&\s*L\b[\s:–-]*/i, '').trim() || prettyName(file);
+}
+/**
+ * Poster frame for a video. getpreview.ashx returns 501 for video files, so use the
+ * file's drive-item thumbnail, addressed by its path relative to the site.
+ * Verified 2026-09-30 against the AIProject L&L Videos folder (640x360 JPEG).
+ */
+function videoThumb(site, serverRelativeUrl) {
+    const sitePath = site.replace(/^https:\/\/[^\/]+/i, '');
+    const rel = serverRelativeUrl.indexOf(sitePath + '/') === 0 ? serverRelativeUrl.slice(sitePath.length) : serverRelativeUrl;
+    const enc = rel.split('/').map((seg) => encodeURIComponent(seg)).join('/');
+    return site + '/_api/v2.0/sharePoint:' + enc + ':/driveItem/thumbnails/0/c640x360/content';
+}
+/**
+ * Videos in one folder, newest first. folderPath is server-relative, e.g.
+ * /sites/AIProject/Shared Documents/Project/IXS Hub Sharepoint Materials/L&L Videos
+ */
+async function loadVideoFolder(siteUrl, folderPath, max) {
+    if (!canReach(siteUrl) || !folderPath)
+        return [];
+    const site = trimSlash(siteUrl);
+    const origin = /^https:\/\/[^\/]+/i.exec(site)[0];
+    const url = site + '/_api/web/GetFolderByServerRelativePath(decodedurl=@f)/Files' +
+        "?@f='" + encodeURIComponent(folderPath.replace(/'/g, "''")) + "'" +
+        '&$select=Name,Title,ServerRelativeUrl,UniqueId,TimeCreated';
+    try {
+        const data = await getJson(url);
+        const rows = (data && data.value) || [];
+        return rows
+            .filter((f) => VIDEO_EXT.indexOf(String(f.Name || '').split('.').pop().toLowerCase()) >= 0)
+            .sort((a, b) => String(b.TimeCreated).localeCompare(String(a.TimeCreated)))
+            .slice(0, Math.max(1, Math.min(50, max || 7)))
+            .map((f) => {
+            const abs = origin + f.ServerRelativeUrl;
+            return {
+                title: (f.Title && String(f.Title).trim()) || videoTitle(f.Name),
+                url: abs,
+                embedUrl: embedFor(site, f.UniqueId),
+                thumb: videoThumb(site, f.ServerRelativeUrl),
+                created: f.TimeCreated || ''
+            };
+        });
+    }
+    catch (e) {
+        console.warn('[IXS AI Hub] video folder load failed:', e);
+        return [];
+    }
+}
+exports.loadVideoFolder = loadVideoFolder;
+/** Newest videos stored anywhere on the site, via SharePoint search. */
+async function loadVideos(siteUrl, max) {
+    if (!canReach(siteUrl))
+        return [];
+    const site = trimSlash(siteUrl);
+    const origin = /^https:\/\/[^\/]+/i.exec(site)[0];
+    const kql = 'path:"' + site + '" AND (' + VIDEO_EXT.map((x) => 'FileExtension:' + x).join(' OR ') + ')';
+    const url = origin + '/_api/search/query' +
+        "?querytext='" + encodeURIComponent(kql.replace(/'/g, "''")) + "'" +
+        "&selectproperties='Title,Filename,Path,UniqueId,SPWebUrl,Created,PictureThumbnailURL'" +
+        "&sortlist='Created:descending'" +
+        '&rowlimit=' + Math.max(1, Math.min(50, max || 7)) +
+        '&trimduplicates=false';
+    try {
+        const data = await getJson(url);
+        const rows = (((data || {}).PrimaryQueryResult || {}).RelevantResults || {}).Table
+            ? data.PrimaryQueryResult.RelevantResults.Table.Rows : [];
+        return rows.map((row) => {
+            const cell = {};
+            ((row && row.Cells) || []).forEach((c) => { cell[c.Key] = c.Value === null ? '' : String(c.Value); });
+            const web = trimSlash(cell.SPWebUrl || site);
+            const id = (cell.UniqueId || '').replace(/[{}]/g, '');
+            const embed = id
+                ? web + '/_layouts/15/embed.aspx?UniqueId=' + encodeURIComponent(id) +
+                    '&embed=' + encodeURIComponent('{"ust":true,"hv":"CopyEmbedCode"}') +
+                    '&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create'
+                : '';
+            const thumb = cell.PictureThumbnailURL ||
+                (cell.Path ? web + '/_layouts/15/getpreview.ashx?path=' + encodeURIComponent(cell.Path) : '');
+            return {
+                title: (cell.Title && cell.Title.trim()) || videoTitle(cell.Filename || ''),
+                url: cell.Path || '',
+                embedUrl: embed,
+                thumb: thumb,
+                created: cell.Created || ''
+            };
+        }).filter((v) => !!v.url);
+    }
+    catch (e) {
+        console.warn('[IXS AI Hub] video load failed:', e);
+        return [];
+    }
+}
+exports.loadVideos = loadVideos;
+
+};
+defs["./IxsAiHubWebPart"]=function(module,exports,require){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const sp_core_library_1 = require("@microsoft/sp-core-library");
+const sp_webpart_base_1 = require("@microsoft/sp-webpart-base");
+const sp_property_pane_1 = require("@microsoft/sp-property-pane");
+const styles_1 = require("./styles");
+const logo_1 = require("./logo");
+const content_1 = require("./content");
+const live_1 = require("./live");
+const STYLE_ID = 'ixs-ai-hub-styles';
+const PAGE_SIZE = 5;
+const LOGO_W = 64;
+const LOGO_H = 34;
+const ARROW_UR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+const PLAY = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M8 5v14l11-7z"/></svg>';
+const SEARCH = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const PREV = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
+const NEXT = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const ICO_AGENT = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/></svg>';
+const ICO_NEWS = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h12v15H6a2 2 0 0 1-2-2z"/><path d="M16 9h4v9a2 2 0 0 1-2 2M8 9h4M8 13h4M8 17h2"/></svg>';
+const ICO_CAL = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>';
+const ICO_CHECK = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+const ICO_COPY = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+const ICO_CLOCK = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const ICO_SPARK = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>';
+const ICO_SLIDES = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg>';
+const ICO_M365 = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>';
+/** Colour-code a tool name: blue for Copilot, warm for Claude, neutral for anything else. */
+function toolCls(t) {
+    if (/claude/i.test(t) && /copilot/i.test(t))
+        return 't-both';
+    if (/claude/i.test(t))
+        return 't-claude';
+    if (/copilot/i.test(t))
+        return 't-copilot';
+    return 't-both';
+}
+function chip(t) {
+    return '<span class="chip ' + toolCls(t) + '">' + esc(t) + '</span>';
+}
+/** Escape text going into innerHTML. Content comes from a property anyone with edit rights can change. */
+function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+/** Allow http(s), site-relative, hash and mailto links only. Anything else (javascript:, data:) is dropped. */
+function safeUrl(u) {
+    const v = (u || '').trim();
+    return /^(https?:\/\/|\/|#|mailto:)/i.test(v) ? v : '';
+}
+// IXS SharePoint tenant. Used to spot intranet links when the page itself is not on
+// SharePoint (the local preview, or a Teams tab).
+const HOME_TENANT = '11302018';
+/** Tenant prefix of a *.sharepoint.com host: "11302018" for 11302018.sharepoint.com and 11302018-my.sharepoint.com. */
+function spTenant(host) {
+    const m = /^([a-z0-9]+?)(-my|-admin)?\.sharepoint\.com$/i.exec(host || '');
+    return m ? m[1].toLowerCase() : '';
+}
+function isFormsHost(host) {
+    return /^(forms\.office\.com|forms\.microsoft\.com|forms\.cloud\.microsoft)$/i.test(host || '');
+}
+/** Forms URL with embed=true, which gives the chrome-free layout Microsoft uses for embedded forms. */
+function formsEmbedUrl(href) {
+    if (/[?&]embed=true(&|#|$)/i.test(href))
+        return href;
+    const hash = href.indexOf('#');
+    const base = hash >= 0 ? href.slice(0, hash) : href;
+    const tail = hash >= 0 ? href.slice(hash) : '';
+    return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'embed=true' + tail;
+}
+/**
+ * Intranet links (relative, same host, or the same SharePoint tenant, OneDrive included)
+ * stay in the same tab. Microsoft Forms opens in a pop-up on the page. Anything else
+ * opens a new tab.
+ */
+function linkTarget(href) {
+    if (!/^https?:\/\//i.test(href))
+        return '';
+    const m = /^https?:\/\/([^\/:?#]+)/i.exec(href);
+    const host = m ? m[1].toLowerCase() : '';
+    // Microsoft Forms opens in an in-page pop-up over the hub (see openForm).
+    if (isFormsHost(host))
+        return ' data-act="form"';
+    const here = (window.location.hostname || '').toLowerCase();
+    const tenant = spTenant(here) || HOME_TENANT;
+    if (host === here || spTenant(host) === tenant)
+        return '';
+    return ' target="_blank" rel="noopener noreferrer"';
+}
+/** A real link when a URL is set, a plain element when not, so there are no dead links. */
+function wrap(tag, cls, url, inner, label, attrs) {
+    const href = safeUrl(url);
+    const extra = attrs ? ' ' + attrs : '';
+    if (href) {
+        const ext = linkTarget(href);
+        return '<a class="' + cls + '" href="' + esc(href) + '"' + ext + (label ? ' aria-label="' + esc(label) + '"' : '') + extra + '>' + inner + '</a>';
+    }
+    return '<' + tag + ' class="' + cls + '"' + extra + '>' + inner + '</' + tag + '>';
+}
+/** Button that links out when it has a URL, or shows dimmed when it does not. */
+function linkBtn(style, url, text) {
+    return wrap('span', 'btn ' + style + (safeUrl(url) ? '' : ' btn-off'), url, esc(text) + ARROW_UR);
+}
+/** In-page jump button. Scrolls to a section instead of relying on hash links. */
+function jumpBtn(style, target, text, extraCls, i) {
+    return '<a class="btn ' + style + (extraCls ? ' ' + extraCls : '') + '" href="#" data-act="jump" data-target="' + target + '"' +
+        (i !== undefined ? ' style="--i:' + i + '"' : '') + '>' + esc(text) + ARROW_UR + '</a>';
+}
+/** A button that jumps to a section when it has a target, links out when it has a URL, or shows dimmed. */
+function actionBtn(style, target, url, text) {
+    return target ? jumpBtn(style, target, text) : linkBtn(style, url, text);
+}
+/** One nav pill entry: an in-page jump, an outbound link, or plain text when neither is set. */
+function navItem(n, soon) {
+    const tag = n.target && soon.indexOf(n.target) >= 0 ? '<span class="soon">Soon</span>' : '';
+    if (n.target)
+        return '<a href="#" data-act="jump" data-target="' + esc(n.target) + '">' + esc(n.label) + tag + '</a>';
+    return wrap('span', '', n.url, esc(n.label));
+}
+// ---------- Lunch & Learn schedule ----------
+const UPCOMING_MAX = 6;
+const PAST_MAX = 4;
+function eventTime(e) {
+    const t = e.date ? Date.parse(e.date) : NaN;
+    return isNaN(t) ? NaN : t;
+}
+/** Sessions with a usable date, split into upcoming (soonest first) and past (latest first). */
+function splitEvents(list) {
+    // A session counts as upcoming until it has finished (30 minutes after it starts).
+    const now = Date.now() - 30 * 60 * 1000;
+    const dated = list.filter((e) => !isNaN(eventTime(e)));
+    return {
+        upcoming: dated.filter((e) => eventTime(e) >= now).sort((a, b) => eventTime(a) - eventTime(b)),
+        past: dated.filter((e) => eventTime(e) < now).sort((a, b) => eventTime(b) - eventTime(a)),
+        undated: list.filter((e) => isNaN(eventTime(e)))
+    };
+}
+function nextSession(list) {
+    const up = splitEvents(list).upcoming;
+    return up.filter((e) => !e.tbd)[0] || up[0] || null;
+}
+/** "Oct 16" for the hero stat, or "TBA" when nothing is scheduled. */
+function nextSessionLabel(list) {
+    const n = nextSession(list);
+    return n ? new Date(eventTime(n)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'TBA';
+}
+function nextSessionTitle(list) {
+    const n = nextSession(list);
+    return n ? n.title + ', ' + new Date(eventTime(n)).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : 'to be announced';
+}
+function eventRow(e, cls) {
+    const t = eventTime(e);
+    const d = isNaN(t) ? null : new Date(t);
+    const month = d ? d.toLocaleDateString(undefined, { month: 'short' }).toUpperCase() : (e.month || '');
+    const day = d ? String(d.getDate()) : (e.day || '');
+    const when = d
+        ? d.toLocaleDateString(undefined, { weekday: 'short' }) + ' · ' +
+            d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+        : 'Lunch & Learn';
+    return wrap('li', 'row ' + cls, e.url, '<span class="date"><b>' + esc(day) + '</b><i>' + esc(month) + '</i></span>' +
+        '<span class="ev"><small>' + esc(when) + (e.audience ? ' · ' + esc(e.audience) : '') + '</small>' +
+        '<strong>' + esc(e.title) + '</strong>' +
+        (e.tool ? '<span class="evtags">' + chip(e.tool) + (cls.indexOf('next') >= 0 ? '<span class="soon">Next up</span>' : '') + '</span>' : '') +
+        '</span>' +
+        '<svg class="i arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>');
+}
+/** Upcoming sessions (next one highlighted), then the most recent past ones, dimmed. */
+function scheduleHtml(list) {
+    const g = splitEvents(list);
+    const next = nextSession(list);
+    const up = g.upcoming.slice(0, UPCOMING_MAX).map((e) => eventRow(e, (e === next ? 'next ' : '') + (e.tbd ? 'tbd' : ''))).join('');
+    const past = g.past.slice(0, PAST_MAX).map((e) => eventRow(e, 'past')).join('');
+    const undated = g.undated.map((e) => eventRow(e, '')).join('');
+    return (up || '<li class="empty">No sessions scheduled yet. Check back soon.</li>') + undated +
+        (past ? '<li class="rows-label">Earlier sessions</li>' + past : '');
+}
+// ---------- Workshops ----------
+const WORKSHOP_CARDS = 4;
+/** A workshop's calendar day as a local Date (all-day holds have no time, so no time-zone shift). */
+function workshopDay(w) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(w.date || '');
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+/** Dated workshops from today on, soonest first, plus any undated ones (older content) at the end. */
+function upcomingWorkshops(list) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dated = list.filter((w) => !!workshopDay(w))
+        .filter((w) => workshopDay(w).getTime() >= today.getTime())
+        .sort((a, b) => workshopDay(a).getTime() - workshopDay(b).getTime());
+    return dated.concat(list.filter((w) => !workshopDay(w)));
+}
+/** Small line above an Explore link: who published it, plus the app when searching across tabs. */
+function articleLabel(a, showApp) {
+    const src = a.source === 'IXS' ? 'IXS guide' : a.source ? a.source : '';
+    const parts = [showApp ? a.app : '', src, a.license ? 'Copilot license' : ''].filter((x) => !!x);
+    return parts.join(' · ') || a.app;
+}
+class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
+    constructor() {
+        super(...arguments);
+        this.tab = '';
+        this.page = 0;
+        this.query = '';
+        this.ptool = 'All';
+        this.observer = null;
+        this.scrollHandler = null;
+        this.gallery = [];
+        this.videos = [];
+        this.liveKey = '';
+        this.liveDone = false;
+        this.liveRun = 0;
+        this.autoplay = 0;
+        this.modal = null;
+    }
+    get dataVersion() { return sp_core_library_1.Version.parse('1.0'); }
+    injectStyles() {
+        if (document.getElementById(STYLE_ID))
+            return;
+        const el = document.createElement('style');
+        el.id = STYLE_ID;
+        el.appendChild(document.createTextNode(styles_1.CSS));
+        document.head.appendChild(el);
+    }
+    render() {
+        this.injectStyles();
+        this.teardown();
+        const merged = (0, content_1.mergeContent)(this.properties.contentJson);
+        this.content = merged.content;
+        if (!this.tab || this.content.appTabs.indexOf(this.tab) < 0) {
+            this.tab = this.content.appTabs[0] || '';
+        }
+        const c = this.content;
+        const title = this.properties.heroTitle || 'The IXS AI Information Hub';
+        const sub = this.properties.heroSubtitle ||
+            'Copilot and Claude, side by side. Find agents, learn both assistants, grab a prompt, and catch up on what the AI team is shipping.';
+        const f0 = c.featureCards[0];
+        const f1 = c.featureCards[1];
+        // Headline split into words so each one can blur in on its own beat.
+        const words = title.split(/\s+/).filter((w) => !!w).map((w, i) => '<span class="w" style="--i:' + i + '">' + esc(w) + '</span>').join(' ');
+        const stats = c.stats.map((s) => '<div class="stat"><b>' + esc(s.value === '{next}' ? nextSessionLabel(c.events) : s.value) + '</b><span>' + esc(s.label) + '</span></div>').join('');
+        const apps = c.appTabs.map((a) => '<span>' + esc(a) + '</span>').join('');
+        const featureCard = (f, cls, art, icon, d) => f ? '<article class="card rv ' + cls + '" style="--d:' + d + '"><div class="art ' + art + '" aria-hidden="true"></div>' +
+            '<span class="ico">' + icon + '</span>' +
+            '<span class="badge"><span class="dot"></span>' + esc(f.tag) + '</span>' +
+            '<h3>' + esc(f.title) + '</h3><p>' + esc(f.body) + '</p>' +
+            linkBtn('btn-white', f.url, f.cta) + '</article>' : '';
+        const bento = featureCard(f0, 'span2', 'galaxy', ICO_AGENT, 0) +
+            featureCard(f1, '', 'earth', f1 && f1.icon === 'agent' ? ICO_AGENT : ICO_NEWS, 1) +
+            '<article class="card light rv" style="--d:2" data-sec="survey"><div class="big">2 min</div>' +
+            '<h3>' + esc(c.survey.title) + '</h3><p>' + esc(c.survey.body) + '</p>' +
+            linkBtn('btn-white', c.survey.url, c.survey.cta) + '</article>' +
+            '<article class="card span2 rv" style="--d:3"><div class="art orbit" aria-hidden="true"></div>' +
+            '<span class="ico">' + ICO_CAL + '</span>' +
+            '<h3>Lunch &amp; Learn sessions</h3><p>Next up: ' + esc(nextSessionTitle(c.events)) + '. ' + esc(c.scheduleNote) + '</p>' +
+            jumpBtn('btn-white', 'learn', 'See the schedule') + '</article>';
+        const events = scheduleHtml(c.events);
+        const tabs = c.appTabs.map((a) => '<button class="tab" role="tab" type="button" data-tab="' + esc(a) + '" aria-selected="' + (a === this.tab) + '">' + esc(a) + '</button>').join('');
+        const teasers = c.teasers.map((t, i) => wrap('article', 'slide rv', t.url, '<span class="badge"><span class="dot"></span>' + esc(t.badge) + '</span>' +
+            '<h3>' + esc(t.title) + '</h3><p>' + esc(t.body) + '</p>' +
+            '<div class="meta"><span>Lunch &amp; Learn</span><span>' + (i + 1) + ' / ' + c.teasers.length + '</span></div>', undefined, 'style="--d:' + i + '"')).join('');
+        const feat = c.recordings[0];
+        const rest = c.recordings.slice(1);
+        const recs = feat
+            ? '<div class="video-grid" data-region="recs">' +
+                '<div class="rv">' + wrap('div', 'player', feat.url, '<span class="play">' + PLAY + '</span><span class="cap"><b>' + esc(feat.title) + '</b><span>' + esc(feat.sub) + '</span></span>', 'Play: ' + feat.title) + '</div>' +
+                '<div class="vlist">' + rest.map((r, i) => wrap('div', 'vrow rv', r.url, '<span class="vt">' + PLAY + '</span><span><strong>' + esc(r.title) + '</strong><small>' + esc(r.sub) + '</small></span>', undefined, 'style="--d:' + (i + 1) + '"')).join('') +
+                '</div></div>'
+            : '';
+        const soonTag = (sec) => (c.comingSoon || []).indexOf(sec) >= 0 ? '<span class="soon">Coming soon</span>' : '';
+        // ---------- Copilot + Claude ----------
+        const duo = c.assistants.map((a, i) => {
+            const claude = a.tone === 'claude';
+            return '<article class="card rv ' + (claude ? 'claude' : 'copilot') + '" style="--d:' + i + '">' +
+                '<div class="art ' + (claude ? 'warm' : 'cool') + '" aria-hidden="true"></div>' +
+                '<span class="ico">' + (claude ? ICO_SPARK : ICO_M365) + '</span>' +
+                '<span class="chip ' + (claude ? 't-claude' : 't-copilot') + '">' + esc(a.tag) + '</span>' +
+                '<h3>' + esc(a.name) + '</h3><p>' + esc(a.body) + '</p>' +
+                '<ul class="points">' + (a.points || []).map((p) => '<li>' + ICO_CHECK + esc(p) + '</li>').join('') + '</ul>' +
+                actionBtn('btn-white', a.target, a.url, a.cta) + '</article>';
+        }).join('');
+        // ---------- Claude Users ----------
+        const cu = c.claudeUsers;
+        const cuLinks = (cu.links || []).map((l) => wrap('li', 'row', l.url, '<span><strong>' + esc(l.title) + '</strong><small>' + esc(l.sub) + '</small></span>' +
+            '<svg class="i arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>')).join('');
+        // ---------- Prompt Library ----------
+        const ptools = ['All'];
+        c.prompts.forEach((p) => { if (ptools.indexOf(p.tool) < 0)
+            ptools.push(p.tool); });
+        if (ptools.indexOf(this.ptool) < 0)
+            this.ptool = 'All';
+        const pfilters = ptools.map((t) => '<button class="tab" type="button" data-ptool="' + esc(t) + '" aria-pressed="' + (t === this.ptool) + '"' +
+            (t === this.ptool ? ' aria-selected="true"' : '') + '>' + esc(t) + '</button>').join('');
+        const pcards = c.prompts.map((p, i) => '<article class="pcard rv" style="--d:' + (i % 3) + '" data-tool="' + esc(p.tool) + '"' +
+            (this.ptool !== 'All' && p.tool !== this.ptool ? ' hidden' : '') + '>' +
+            chip(p.tool) + '<h3>' + esc(p.title) + '</h3><p class="ptext">' + esc(p.text) + '</p>' +
+            '<button class="btn btn-dark" type="button" data-act="copy" data-i="' + i + '">' + ICO_COPY + '<span>Copy prompt</span></button>' +
+            '</article>').join('');
+        // ---------- Workshops ----------
+        // The next few on cards, the rest of the calendar in a compact list underneath.
+        const wsAll = upcomingWorkshops(c.workshops || []);
+        const wsTentative = wsAll.some((w) => !!w.tentative);
+        const wsDate = (w) => {
+            const d = workshopDay(w);
+            return d ? {
+                day: String(d.getDate()),
+                mon: d.toLocaleDateString(undefined, { month: 'short' }).toUpperCase(),
+                long: d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+            } : null;
+        };
+        const wsTitle = (w) => w.tbd ? '<span class="tba">Topic TBA</span>' : esc(w.title);
+        const wcards = wsAll.slice(0, WORKSHOP_CARDS).map((w, i) => {
+            const d = wsDate(w);
+            return wrap('article', 'wcard rv' + (w.tbd ? ' tbd' : ''), w.url, '<div class="top">' + chip(w.tool) +
+                (d ? '<span class="wdate"><b>' + esc(d.day) + '</b><i>' + esc(d.mon) + '</i></span>' : '<span class="fmt">' + esc(w.format) + '</span>') +
+                '</div>' +
+                '<h3>' + (w.tbd ? esc(w.format || 'AI Workshop') + ': ' + esc(w.tool) : esc(w.title)) + '</h3>' +
+                '<p>' + (w.tbd ? 'Topic to be announced.' : esc(w.body)) + '</p>' +
+                '<div class="when">' + ICO_CLOCK + esc(d ? d.long : w.when) +
+                (w.tentative ? '<span class="soon">Tentative</span>' : '') + '</div>', undefined, 'style="--d:' + (i % 2) + '"');
+        }).join('');
+        const wrest = wsAll.slice(WORKSHOP_CARDS).filter((w) => !!workshopDay(w));
+        const wlist = wrest.length
+            ? '<div class="panel wsched rv"><h3>Full schedule</h3><p class="sub">' + wrest.length + ' more workshops, alternating Copilot and Claude.' +
+                (wsTentative ? ' Dates are tentative; times and rooms to be confirmed.' : '') + '</p>' +
+                '<ul class="rows">' + wrest.map((w) => {
+                const d = wsDate(w);
+                return wrap('li', 'row' + (w.tbd ? ' tbd' : ''), w.url, '<span class="date"><b>' + esc(d.day) + '</b><i>' + esc(d.mon) + '</i></span>' +
+                    '<span class="ev"><small>' + esc(d.long.replace(/,? \d{4}$/, '')) + '</small><strong>' + wsTitle(w) + '</strong>' +
+                    '<span class="evtags">' + chip(w.tool) + (w.tentative ? '<span class="soon">Tentative</span>' : '') + '</span></span>');
+            }).join('') + '</ul></div>'
+            : '';
+        this.domElement.innerHTML =
+            '<div class="ixsHub">' +
+                (merged.error ? '<div class="cfg-error" role="alert">' + esc(merged.error) + ' Showing default content.</div>' : '') +
+                // ---------- hero ----------
+                '<div class="hero" data-region="hero">' +
+                '<div class="sky" aria-hidden="true"><div class="rays"></div><div class="stars"></div><div class="planet"></div></div>' +
+                '<div class="fade" aria-hidden="true"></div>' +
+                '<div class="topbar">' +
+                '<span class="logo"><img src="' + logo_1.LOGO_DATA_URI + '" alt="IXS Coatings" width="' + LOGO_W + '" height="' + LOGO_H + '"></span>' +
+                (c.nav && c.nav.length ? '<nav class="navpill" aria-label="On this page">' + c.nav.map((n) => navItem(n, c.comingSoon || [])).join('') + '</nav>' : '') +
+                jumpBtn('btn-white', 'survey', 'Give feedback') +
+                '</div>' +
+                '<div class="hero-body">' +
+                '<span class="badge late" style="--i:-4"><span class="dot"></span>Copilot + Claude at IXS Coatings</span>' +
+                '<div class="hero-grid">' +
+                '<h1 class="serif">' + words + '</h1>' +
+                '<div class="hero-side">' +
+                (sub ? '<p class="late" style="--i:0">' + esc(sub) + '</p>' : '') +
+                '<div class="cta">' +
+                // Goes straight to Agent Central when it has a link, otherwise scrolls to Start here.
+                (f0 && safeUrl(f0.url)
+                    ? '<a class="btn btn-white late" style="--i:1" href="' + esc(safeUrl(f0.url)) + '"' + linkTarget(safeUrl(f0.url)) + '>' + esc(f0.cta) + ARROW_UR + '</a>'
+                    : jumpBtn('btn-white', 'start', f0 ? f0.cta : 'Explore agents', 'late', 1)) +
+                jumpBtn('btn-dark', 'learn', 'Lunch & Learn', 'late', 2) +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                (stats ? '<div class="stats late" style="--i:3" aria-label="Hub highlights">' + stats + '</div>' : '') +
+                '</div>' +
+                '</div>' +
+                // ---------- app strip ----------
+                (apps ? '<div class="strip rv"><small>Built for the tools you already use</small>' +
+                    '<div class="marquee"><div class="marquee-track">' + apps + '<span aria-hidden="true" style="display:contents">' + apps + '</span></div></div></div>' : '') +
+                // ---------- start here ----------
+                '<section data-sec="start" aria-labelledby="ixsHubFeat"><div class="inner">' +
+                '<div class="sec-head rv"><div><span class="eyebrow">Start here</span><h2 id="ixsHubFeat" class="serif">Everything AI at IXS, in one place</h2>' +
+                '<p>Agents your team built, the latest from the AI program, and a way to tell us what to build next.</p></div></div>' +
+                '<div class="bento">' + bento + '</div>' +
+                '</div></section>' +
+                // ---------- Copilot + Claude ----------
+                (duo ? '<section data-sec="assistants" aria-labelledby="ixsHubDuo"><div class="inner">' +
+                    '<div class="sec-head rv"><div><span class="eyebrow">Two assistants</span><h2 id="ixsHubDuo" class="serif">Copilot and Claude, side by side</h2>' +
+                    '<p>IXS supports both. They are good at different things, so use the one that fits the job.</p></div></div>' +
+                    '<div class="duo">' + duo + '</div>' +
+                    (c.assistantsNote ? '<p class="note rv">' + esc(c.assistantsNote) + '</p>' : '') +
+                    '</div></section>' : '') +
+                // ---------- Claude Users ----------
+                '<section data-sec="claude" aria-labelledby="ixsHubCu"><div class="inner"><div class="cu">' +
+                '<article class="card claude rv"><div class="art warm" aria-hidden="true"></div>' +
+                '<span class="ico">' + ICO_SPARK + '</span><span class="chip t-claude">For licensed users</span>' +
+                '<h3 id="ixsHubCu">' + esc(cu.title) + '</h3><p>' + esc(cu.body) + '</p></article>' +
+                '<div class="panel rv" style="--d:1"><h3>Start here</h3><p class="sub">Everything a Claude user at IXS needs.</p><ul class="rows">' + cuLinks + '</ul></div>' +
+                '</div></div></section>' +
+                // ---------- learn ----------
+                '<section data-sec="learn" aria-labelledby="ixsHubLearn"><div class="inner">' +
+                '<div class="sec-head rv"><div><span class="eyebrow">Learn</span><h2 id="ixsHubLearn" class="serif">Get better at Copilot and Claude, one session at a time</h2></div></div>' +
+                '<div class="two-col">' +
+                '<div class="panel rv" style="--d:0"><h3>Explore</h3><p class="sub">Short guides by app.</p>' +
+                '<label class="search">' + SEARCH + '<input type="search" data-act="search" placeholder="Search articles" aria-label="Search articles"></label>' +
+                '<div class="tabs" role="tablist" aria-label="Filter by app">' + tabs + '</div>' +
+                '<div data-region="explore"></div>' +
+                '</div>' +
+                '<div class="panel rv" style="--d:1"><h3>Lunch &amp; Learn schedule</h3><p class="sub">' + esc(c.scheduleNote) + '</p><ul class="rows">' + events + '</ul></div>' +
+                '</div>' +
+                '</div></section>' +
+                // ---------- Prompt Library ----------
+                (pcards ? '<section data-sec="prompts" aria-labelledby="ixsHubPl"><div class="inner">' +
+                    '<div class="sec-head rv"><div><span class="eyebrow">Prompt Library' + soonTag('prompts') + '</span><h2 id="ixsHubPl" class="serif">Prompts that work</h2>' +
+                    '<p>Copy one, swap the brackets for your details, and paste it into the right assistant.</p></div>' +
+                    '<div class="filters" role="group" aria-label="Filter prompts by assistant">' + pfilters + '</div></div>' +
+                    '<div class="pgrid">' + pcards + '</div>' +
+                    '</div></section>' : '') +
+                // ---------- Workshops ----------
+                (wcards ? '<section data-sec="workshops" aria-labelledby="ixsHubWs"><div class="inner">' +
+                    '<div class="sec-head rv"><div><span class="eyebrow">Workshops' + soonTag('workshops') + '</span><h2 id="ixsHubWs" class="serif">Hands-on, with your own work</h2>' +
+                    '<p>Longer, practical sessions for Copilot and Claude' + (wsTentative ? ', from the AI &amp; Innovation calendar. Dates are tentative until confirmed.' : '.') + '</p></div></div>' +
+                    '<div class="wgrid">' + wcards + '</div>' + wlist +
+                    '</div></section>' : '') +
+                // ---------- teasers ----------
+                (teasers ? '<section aria-labelledby="ixsHubTz"><div class="inner">' +
+                    '<div class="sec-head rv"><div><span class="eyebrow">Lunch &amp; Learn</span><h2 id="ixsHubTz" class="serif">Teasers gallery</h2><p data-region="teaser-sub">Quick previews of what each session covers.</p></div>' +
+                    '<div class="car-ctl"><button class="icon-btn" type="button" data-act="prev" aria-label="Previous teaser">' + PREV + '</button>' +
+                    '<button class="icon-btn" type="button" data-act="next" aria-label="Next teaser">' + NEXT + '</button></div></div>' +
+                    '<div class="track" data-region="track" tabindex="0" aria-label="Teaser gallery, scrollable">' + teasers + '</div>' +
+                    '</div></section>' : '') +
+                // ---------- recordings ----------
+                (recs ? '<section data-sec="recordings" aria-labelledby="ixsHubRec"><div class="inner">' +
+                    '<div class="sec-head rv"><div><span class="eyebrow">Lunch &amp; Learn</span><h2 id="ixsHubRec" class="serif">Watch the recordings</h2><p>Missed a session? Catch up whenever you have time.</p></div></div>' +
+                    recs +
+                    '</div></section>' : '') +
+                // ---------- closing (outro) ----------
+                '<section class="closing" aria-labelledby="ixsHubEnd"><div class="neb" aria-hidden="true"></div><div class="inner">' +
+                '<h2 id="ixsHubEnd" class="serif rv">' + esc(c.closing.title) + '</h2>' +
+                '<p class="rv" style="--d:1">' + esc(c.closing.body) + '</p>' +
+                '<div class="cta rv" style="--d:2">' +
+                (f0 ? linkBtn('btn-white', f0.url, f0.cta) : '') +
+                linkBtn('btn-dark', c.survey.url, c.survey.cta) +
+                '</div>' +
+                '<div class="foot"><span>IXS NET · AI &amp; Innovations</span><span>IXS Coatings</span></div>' +
+                '</div></section>' +
+                '</div>';
+        this.renderExplore();
+        this.wire();
+        this.loadLive();
+    }
+    filtered() {
+        const q = this.query.trim().toLowerCase();
+        // IXS guides first, then Microsoft / Anthropic, keeping each group's order.
+        const rank = (a) => (a.source === 'IXS' ? 0 : 1);
+        return this.content.articles
+            .map((a, i) => ({ a: a, i: i }))
+            .filter((x) => q
+            ? x.a.title.toLowerCase().indexOf(q) >= 0 || x.a.app.toLowerCase().indexOf(q) >= 0 || String(x.a.source || '').toLowerCase().indexOf(q) >= 0
+            : x.a.app === this.tab)
+            .sort((x, y) => rank(x.a) - rank(y.a) || x.i - y.i)
+            .map((x) => x.a);
+    }
+    renderExplore() {
+        const region = this.domElement.querySelector('[data-region="explore"]');
+        if (!region)
+            return;
+        const all = this.filtered();
+        const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+        if (this.page >= pages)
+            this.page = pages - 1;
+        const slice = all.slice(this.page * PAGE_SIZE, this.page * PAGE_SIZE + PAGE_SIZE);
+        const list = slice.length
+            ? '<ul class="rows">' + slice.map((a) => wrap('li', 'row', a.url, '<span><small>' + esc(articleLabel(a, !!this.query)) + '</small><strong>' + esc(a.title) + '</strong></span>' +
+                '<svg class="i arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>')).join('') + '</ul>'
+            : '<p class="empty">' + (this.query ? 'Nothing matches that search.' : 'Coming soon: ' + esc(this.tab) + ' guides are on the way.') + '</p>';
+        const pager = pages > 1
+            ? '<div class="pager"><span>Page ' + (this.page + 1) + ' of ' + pages + '</span><div>' +
+                '<button class="icon-btn" type="button" data-act="pprev" aria-label="Previous page"' + (this.page === 0 ? ' disabled' : '') + '>' + PREV + '</button>' +
+                '<button class="icon-btn" type="button" data-act="pnext" aria-label="Next page"' + (this.page >= pages - 1 ? ' disabled' : '') + '>' + NEXT + '</button></div></div>'
+            : '';
+        region.innerHTML = list + pager;
+    }
+    wire() {
+        const root = this.domElement.querySelector('.ixsHub');
+        if (!root)
+            return;
+        root.addEventListener('click', (ev) => {
+            const el = ev.target.closest('[data-act],[data-tab],[data-ptool]');
+            if (!el)
+                return;
+            const tab = el.getAttribute('data-tab');
+            const act = el.getAttribute('data-act');
+            const ptool = el.getAttribute('data-ptool');
+            if (ptool) {
+                this.ptool = ptool;
+                root.querySelectorAll('[data-ptool]').forEach((b) => {
+                    const on = b === el;
+                    b.setAttribute('aria-pressed', String(on));
+                    if (on)
+                        b.setAttribute('aria-selected', 'true');
+                    else
+                        b.removeAttribute('aria-selected');
+                });
+                root.querySelectorAll('.pcard').forEach((card) => {
+                    const show = ptool === 'All' || card.getAttribute('data-tool') === ptool;
+                    if (show) {
+                        card.removeAttribute('hidden');
+                        // A card that was hidden missed its reveal; show it straight away.
+                        card.classList.add('in');
+                    }
+                    else {
+                        card.setAttribute('hidden', '');
+                    }
+                });
+            }
+            else if (act === 'form') {
+                // Ctrl/Shift/Cmd-click keeps the browser's own behaviour (new tab or window).
+                const me = ev;
+                if (me.ctrlKey || me.metaKey || me.shiftKey)
+                    return;
+                ev.preventDefault();
+                const titleEl = el.querySelector('strong,h3');
+                this.openForm(el.getAttribute('href') || '', (titleEl ? titleEl.textContent : el.textContent) || 'Form', el);
+            }
+            else if (act === 'shot') {
+                this.openShot(Number(el.getAttribute('data-i')), el);
+            }
+            else if (act === 'video') {
+                this.openVideo(Number(el.getAttribute('data-i')), el);
+            }
+            else if (act === 'copy') {
+                const p = this.content.prompts[Number(el.getAttribute('data-i'))];
+                if (p)
+                    this.copyPrompt(p.text, el);
+            }
+            else if (tab) {
+                this.tab = tab;
+                this.page = 0;
+                this.query = '';
+                const input = root.querySelector('[data-act="search"]');
+                if (input)
+                    input.value = '';
+                root.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t === el)));
+                this.renderExplore();
+            }
+            else if (act === 'pprev') {
+                this.page = Math.max(0, this.page - 1);
+                this.renderExplore();
+            }
+            else if (act === 'pnext') {
+                this.page += 1;
+                this.renderExplore();
+            }
+            else if (act === 'prev' || act === 'next') {
+                const track = root.querySelector('[data-region="track"]');
+                if (track && track.firstElementChild) {
+                    const w = track.firstElementChild.offsetWidth + 16;
+                    track.scrollBy({ left: act === 'next' ? w : -w, behavior: 'smooth' });
+                }
+            }
+            else if (act === 'jump') {
+                // In-page anchors can be hijacked by SharePoint's router, so scroll directly.
+                ev.preventDefault();
+                const target = root.querySelector('[data-sec="' + el.getAttribute('data-target') + '"]');
+                if (target)
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+        const search = root.querySelector('[data-act="search"]');
+        if (search) {
+            search.addEventListener('input', () => {
+                this.query = search.value;
+                this.page = 0;
+                this.renderExplore();
+            });
+        }
+        this.wireMotion(root);
+        this.wireTilt(root);
+    }
+    /** Copy a prompt to the clipboard and confirm on the button. Falls back to execCommand where the Clipboard API is blocked. */
+    copyPrompt(text, btn) {
+        const label = btn.querySelector('span');
+        const done = (ok) => {
+            if (!label)
+                return;
+            label.textContent = ok ? 'Copied' : 'Press Ctrl+C';
+            window.setTimeout(() => { label.textContent = 'Copy prompt'; }, 1800);
+        };
+        const fallback = () => {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            }
+            catch (e) {
+                ok = false;
+            }
+            document.body.removeChild(ta);
+            done(ok);
+        };
+        const nav = navigator;
+        if (nav.clipboard && nav.clipboard.writeText) {
+            nav.clipboard.writeText(text).then(() => done(true), fallback);
+        }
+        else {
+            fallback();
+        }
+    }
+    motionAllowed() {
+        if (!window.matchMedia || !('IntersectionObserver' in window))
+            return false;
+        if (this.properties.alwaysAnimate)
+            return true;
+        return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+    /**
+     * Intro, scroll reveal, outro and hero parallax.
+     * .rv blocks get .in while on screen and lose it when they leave, so they
+     * fade in on the way down and fade out again as they scroll away. .above
+     * records which edge they left by, so the exit moves the right direction.
+     */
+    wireMotion(root) {
+        if (!this.motionAllowed())
+            return;
+        root.classList.add('motion');
+        // Lifts the CSS reduced-motion kill switch for this web part only.
+        if (this.properties.alwaysAnimate)
+            root.classList.add('force-motion');
+        this.observer = new IntersectionObserver((entries) => {
+            entries.forEach((e) => {
+                const el = e.target;
+                if (e.isIntersecting) {
+                    el.classList.add('in');
+                    el.classList.remove('above');
+                }
+                else {
+                    el.classList.remove('in');
+                    el.classList.toggle('above', e.boundingClientRect.top < 0);
+                }
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+        root.querySelectorAll('.rv').forEach((el) => this.observer.observe(el));
+        // Hero outro: as the hero scrolls away, dim and blur its copy and lift the planet.
+        // SharePoint scrolls an inner container, not the window, so listen in the capture phase.
+        const hero = root.querySelector('[data-region="hero"]');
+        if (!hero)
+            return;
+        let queued = false;
+        const update = () => {
+            queued = false;
+            const r = hero.getBoundingClientRect();
+            const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height)));
+            hero.style.setProperty('--p', p.toFixed(3));
+        };
+        this.scrollHandler = () => {
+            if (queued)
+                return;
+            queued = true;
+            window.requestAnimationFrame(update);
+        };
+        document.addEventListener('scroll', this.scrollHandler, true);
+        window.addEventListener('resize', this.scrollHandler);
+        update();
+    }
+    /** Pointer tilt for cards. Skipped on touch and when the user asks for reduced motion. */
+    wireTilt(root) {
+        if (!this.motionAllowed())
+            return;
+        if (!window.matchMedia('(hover: hover)').matches)
+            return;
+        let cur = null;
+        const reset = (el) => {
+            if (!el)
+                return;
+            el.style.removeProperty('--rx');
+            el.style.removeProperty('--ry');
+        };
+        root.addEventListener('pointermove', (ev) => {
+            const el = ev.target.closest('.card,.slide');
+            if (el !== cur) {
+                reset(cur);
+                cur = el;
+            }
+            if (!el)
+                return;
+            const r = el.getBoundingClientRect();
+            const px = (ev.clientX - r.left) / r.width;
+            const py = (ev.clientY - r.top) / r.height;
+            el.style.setProperty('--ry', ((px - 0.5) * 6).toFixed(2) + 'deg');
+            el.style.setProperty('--rx', ((0.5 - py) * 5).toFixed(2) + 'deg');
+        });
+        root.addEventListener('pointerleave', () => { reset(cur); cur = null; });
+    }
+    // ---------- pop-ups: Forms, teaser images, videos ----------
+    /**
+     * Shared pop-up shell over the page, so people stay on the hub.
+     * Appended to <body>: the hub root uses container queries, which make it the
+     * containing block for fixed elements, so a dialog inside it could not cover the screen.
+     */
+    openDialog(o) {
+        this.closeDialog();
+        const title = (o.title || '').trim();
+        const wrapEl = document.createElement('div');
+        wrapEl.className = 'ixsHubModal v-' + o.variant + (this.domElement.querySelector('.ixsHub.force-motion') ? ' force-motion' : '');
+        wrapEl.innerHTML =
+            '<div class="scrim" data-close="1"></div>' +
+                '<div class="dlg" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+                '<div class="bar">' +
+                '<strong data-region="dlg-title">' + esc(title) + '</strong>' +
+                (o.barExtra || '') +
+                (o.extUrl ? '<a class="ext" data-region="dlg-ext" href="' + esc(o.extUrl) + '" target="_blank" rel="noopener noreferrer"><span>' + esc(o.extLabel) + '</span>' + ARROW_UR + '</a>' : '') +
+                '<button type="button" class="x" data-close="1" aria-label="Close">' +
+                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+                '</div>' +
+                '<div class="body">' + o.body + '</div>' +
+                '</div>';
+        document.body.appendChild(wrapEl);
+        const frame = wrapEl.querySelector('iframe');
+        if (frame)
+            frame.addEventListener('load', () => wrapEl.classList.add('ready'));
+        const onKey = (e) => {
+            if (e.key === 'Escape') {
+                this.closeDialog();
+                return;
+            }
+            if (o.onKey)
+                o.onKey(e);
+            if (e.key !== 'Tab')
+                return;
+            // Keep keyboard focus inside the dialog.
+            const items = Array.prototype.slice.call(wrapEl.querySelectorAll('a,button,iframe'));
+            if (!items.length)
+                return;
+            const first = items[0];
+            const last = items[items.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            }
+            else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        };
+        wrapEl.addEventListener('click', (e) => {
+            const t = e.target;
+            if (t.closest('[data-close]')) {
+                this.closeDialog();
+                return;
+            }
+            if (o.onClick)
+                o.onClick(t);
+        });
+        document.addEventListener('keydown', onKey, true);
+        this.modal = { el: wrapEl, onKey: onKey, opener: o.opener };
+        window.requestAnimationFrame(() => wrapEl.classList.add('open'));
+        wrapEl.querySelector('.x').focus();
+        return wrapEl;
+    }
+    closeDialog() {
+        if (!this.modal)
+            return;
+        const m = this.modal;
+        this.modal = null;
+        document.removeEventListener('keydown', m.onKey, true);
+        if (m.el.parentNode)
+            m.el.parentNode.removeChild(m.el);
+        if (m.opener && document.body.contains(m.opener))
+            m.opener.focus();
+    }
+    /** Microsoft Form in a pop-up, using Forms' own embed layout. */
+    openForm(href, title, opener) {
+        const url = safeUrl(href);
+        if (!url)
+            return;
+        this.openDialog({
+            variant: 'form', title: title, extUrl: url, extLabel: 'Open in new tab', opener: opener,
+            body: '<div class="loading">Loading form&hellip;</div>' +
+                '<iframe title="' + esc(title.trim()) + '" src="' + esc(formsEmbedUrl(url)) + '" allow="clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>'
+        });
+    }
+    /**
+     * Teaser viewer with previous/next (bar buttons, arrow keys, swipe on images).
+     * Images show full size; decks open in PowerPoint for the web, where people can
+     * click through the slides; PDFs open in SharePoint's PDF viewer.
+     */
+    openShot(index, opener) {
+        const list = this.gallery;
+        if (!list.length)
+            return;
+        let i = (index + list.length) % list.length;
+        const multi = list.length > 1;
+        const extLabel = (g) => g.kind === 'deck' ? 'Open in PowerPoint' : g.kind === 'pdf' ? 'Open PDF' : 'Open full size';
+        const stage = (g) => g.kind === 'image'
+            ? '<img data-region="dlg-img" src="' + esc(g.url) + '" alt="' + esc(g.title) + '">'
+            : '<div class="loading">Loading ' + (g.kind === 'deck' ? 'slides' : 'document') + '&hellip;</div>' +
+                '<iframe title="' + esc(g.title) + '" src="' + esc(g.viewUrl) + '" allowfullscreen></iframe>';
+        const dlg = this.openDialog({
+            variant: list[i].kind === 'image' ? 'image' : 'deck',
+            title: list[i].title, extUrl: list[i].url, extLabel: extLabel(list[i]), opener: opener,
+            barExtra: multi
+                ? '<span class="pager-mini"><button type="button" class="nav" data-nav="-1" aria-label="Previous teaser">' + PREV + '</button>' +
+                    '<span data-region="dlg-count">' + (i + 1) + ' / ' + list.length + '</span>' +
+                    '<button type="button" class="nav" data-nav="1" aria-label="Next teaser">' + NEXT + '</button></span>'
+                : '',
+            body: '<div class="stage" data-region="stage">' + stage(list[i]) + '</div>',
+            onKey: (e) => {
+                if (!multi)
+                    return;
+                // Leave arrow keys to PowerPoint while focus is inside the deck viewer.
+                if (document.activeElement && document.activeElement.tagName === 'IFRAME')
+                    return;
+                if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    go(1);
+                }
+                else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    go(-1);
+                }
+            },
+            onClick: (t) => {
+                const nav = t.closest('[data-nav]');
+                if (nav)
+                    go(Number(nav.getAttribute('data-nav')));
+            }
+        });
+        const wire = () => {
+            const img = dlg.querySelector('[data-region="dlg-img"]');
+            const frame = dlg.querySelector('[data-region="stage"] iframe');
+            dlg.classList.remove('ready');
+            if (frame)
+                frame.addEventListener('load', () => dlg.classList.add('ready'));
+            if (!img)
+                return;
+            img.onload = () => img.classList.add('shown');
+            if (img.complete)
+                img.classList.add('shown');
+            let x0 = -1;
+            img.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+            img.addEventListener('touchend', (e) => {
+                if (x0 < 0 || !multi)
+                    return;
+                const dx = e.changedTouches[0].clientX - x0;
+                if (Math.abs(dx) > 40)
+                    go(dx < 0 ? 1 : -1);
+                x0 = -1;
+            });
+        };
+        const show = () => {
+            const g = list[i];
+            dlg.classList.remove('v-image', 'v-deck');
+            dlg.classList.add(g.kind === 'image' ? 'v-image' : 'v-deck');
+            dlg.querySelector('[data-region="stage"]').innerHTML = stage(g);
+            const t = dlg.querySelector('[data-region="dlg-title"]');
+            if (t)
+                t.textContent = g.title;
+            const x = dlg.querySelector('[data-region="dlg-ext"]');
+            if (x) {
+                x.href = g.url;
+                const s = x.querySelector('span');
+                if (s)
+                    s.textContent = extLabel(g);
+            }
+            const c = dlg.querySelector('[data-region="dlg-count"]');
+            if (c)
+                c.textContent = (i + 1) + ' / ' + list.length;
+            wire();
+        };
+        const go = (d) => { i = (i + d + list.length) % list.length; show(); };
+        wire();
+    }
+    /** Video in a pop-up player (SharePoint/Stream embed). Falls back to opening the file. */
+    openVideo(index, opener) {
+        const v = this.videos[index];
+        if (!v)
+            return;
+        if (!v.embedUrl) {
+            window.location.href = v.url;
+            return;
+        }
+        this.openDialog({
+            variant: 'video', title: v.title, extUrl: v.url, extLabel: 'Open in Stream', opener: opener,
+            body: '<div class="loading">Loading video&hellip;</div>' +
+                '<iframe title="' + esc(v.title) + '" src="' + esc(v.embedUrl) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>'
+        });
+    }
+    // ---------- live gallery + videos ----------
+    liveSite() {
+        return (this.properties.sourceSiteUrl || 'https://11302018.sharepoint.com/sites/IXSNET').trim();
+    }
+    /** Fetch once per settings change; re-renders from the property pane reuse the cache. */
+    loadLive() {
+        const site = this.liveSite();
+        // Instances added before a setting existed have it undefined: use the defaults.
+        // An editor clearing the folder box sets '' on purpose, which switches the live gallery off.
+        const gSite = (this.properties.gallerySiteUrl || 'https://11302018.sharepoint.com/sites/AIProject').trim();
+        const lib = this.properties.galleryLibrary === undefined || this.properties.galleryLibrary === null
+            ? '/sites/AIProject/Shared Documents/Project/IXS Hub Sharepoint Materials/L&L Slides'
+            : String(this.properties.galleryLibrary).trim();
+        const gMax = Number(this.properties.galleryMax) || 18;
+        const vMax = Number(this.properties.videoMax) || 15;
+        const vSite = (this.properties.videoSiteUrl || 'https://11302018.sharepoint.com/sites/IXSNET').trim();
+        const vFolder = this.properties.videoFolder === undefined || this.properties.videoFolder === null
+            ? '/sites/IXSNET/Shared Documents/AI Training Documents/Videos'
+            : String(this.properties.videoFolder).trim();
+        const key = [site, gSite, lib, gMax, vMax, vSite, vFolder].join('|');
+        if (this.liveKey === key && this.liveDone) {
+            this.applyGallery();
+            this.applyVideos();
+            return;
+        }
+        this.liveKey = key;
+        this.liveDone = false;
+        const run = this.liveRun = (this.liveRun || 0) + 1;
+        (0, live_1.loadGallery)(gSite, lib, gMax).then((g) => {
+            if (run !== this.liveRun)
+                return;
+            this.gallery = g;
+            this.applyGallery();
+        });
+        (vFolder ? (0, live_1.loadVideoFolder)(vSite, vFolder, vMax) : (0, live_1.loadVideos)(site, vMax)).then((v) => {
+            if (run !== this.liveRun)
+                return;
+            this.videos = v;
+            this.applyVideos();
+            this.liveDone = true;
+        });
+    }
+    /** Swap the built-in teaser cards for the real teasers (decks, PDFs or images) from the folder. */
+    applyGallery() {
+        const track = this.domElement.querySelector('[data-region="track"]');
+        const list = this.gallery;
+        if (!track || !list.length)
+            return;
+        const decks = list.filter((g) => g.kind !== 'image').length;
+        track.innerHTML = list.map((g, i) => '<button type="button" class="slide shot rv k-' + g.kind + '" data-act="shot" data-i="' + i + '" style="--d:' + Math.min(i, 4) + '" aria-label="View teaser: ' + esc(g.title) + '">' +
+            '<span class="frame">' +
+            // Title card underneath: shows if the thumbnail cannot be rendered.
+            '<span class="ph"><b>' + esc(g.title) + '</b></span>' +
+            (g.kind === 'image' ? '<span class="bg" style="background-image:url(&quot;' + esc(g.thumb) + '&quot;)"></span>' : '') +
+            '<img src="' + esc(g.thumb) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' +
+            (g.kind !== 'image' ? '<span class="kind">' + ICO_SLIDES + (g.kind === 'deck' ? 'Slides' : 'PDF') + '</span>' : '') +
+            '</span>' +
+            '<span class="meta"><span>' + esc(g.title) + '</span><span>' + (i + 1) + ' / ' + list.length + '</span></span>' +
+            '</button>').join('');
+        track.classList.add('live');
+        const sub = this.domElement.querySelector('[data-region="teaser-sub"]');
+        if (sub) {
+            sub.textContent = decks
+                ? list.length + ' session decks. Click one to flip through the slides.'
+                : list.length + ' session flyers. Click one to see it full size.';
+        }
+        this.observeNew(track);
+        this.startAutoplay();
+    }
+    /** Swap the built-in recordings for the newest videos on the site. */
+    applyVideos() {
+        const grid = this.domElement.querySelector('[data-region="recs"]');
+        const list = this.videos;
+        if (!grid || !list.length)
+            return;
+        const thumb = (v) => v.thumb
+            ? '<img src="' + esc(v.thumb) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '';
+        const f = list[0];
+        grid.innerHTML =
+            '<div class="rv"><button type="button" class="player live" data-act="video" data-i="0" aria-label="Play: ' + esc(f.title) + '">' +
+                thumb(f) + '<span class="play">' + PLAY + '</span>' +
+                '<span class="cap"><b>' + esc(f.title) + '</b><span>Newest recording</span></span></button></div>' +
+                '<div class="vlist">' + list.slice(1).map((v, i) => '<button type="button" class="vrow rv" data-act="video" data-i="' + (i + 1) + '" style="--d:' + Math.min(i + 1, 4) + '">' +
+                '<span class="vt">' + thumb(v) + PLAY + '</span>' +
+                '<span><strong>' + esc(v.title) + '</strong><small>Lunch &amp; Learn recording</small></span>' +
+                '</button>').join('') +
+                '</div>';
+        this.observeNew(grid);
+    }
+    /** Hook freshly inserted .rv blocks into the scroll reveal (or show them at once without motion). */
+    observeNew(scope) {
+        scope.querySelectorAll('.rv').forEach((el) => {
+            if (this.observer)
+                this.observer.observe(el);
+            else
+                el.classList.add('in');
+        });
+    }
+    /** Teaser carousel drifts to the next flyer every few seconds while on screen and untouched. */
+    startAutoplay() {
+        this.stopAutoplay();
+        if (!this.motionAllowed())
+            return;
+        const track = this.domElement.querySelector('[data-region="track"]');
+        if (!track || track.children.length < 2)
+            return;
+        let paused = false;
+        const pause = () => { paused = true; };
+        const resume = () => { paused = false; };
+        track.addEventListener('pointerenter', pause);
+        track.addEventListener('pointerleave', resume);
+        track.addEventListener('focusin', pause);
+        track.addEventListener('focusout', resume);
+        track.addEventListener('touchstart', pause, { passive: true });
+        this.autoplay = window.setInterval(() => {
+            if (paused || this.modal || document.hidden)
+                return;
+            const r = track.getBoundingClientRect();
+            if (r.bottom < 0 || r.top > window.innerHeight)
+                return;
+            const step = track.firstElementChild.offsetWidth + 16;
+            const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
+            track.scrollTo({ left: atEnd ? 0 : track.scrollLeft + step, behavior: 'smooth' });
+        }, 5500);
+    }
+    stopAutoplay() {
+        if (this.autoplay) {
+            window.clearInterval(this.autoplay);
+            this.autoplay = 0;
+        }
+    }
+    /** Drop observers, timers, pop-ups and page-level listeners so a re-render or removal does not leak them. */
+    teardown() {
+        this.closeDialog();
+        this.stopAutoplay();
+        if (this.observer) {
+            this.observer.disconnect();
+            this.observer = null;
+        }
+        if (this.scrollHandler) {
+            document.removeEventListener('scroll', this.scrollHandler, true);
+            window.removeEventListener('resize', this.scrollHandler);
+            this.scrollHandler = null;
+        }
+    }
+    onDispose() {
+        this.teardown();
+        super.onDispose();
+    }
+    getPropertyPaneConfiguration() {
+        return {
+            pages: [{
+                    header: { description: 'IXS AI Hub' },
+                    groups: [{
+                            groupName: 'Hero',
+                            groupFields: [
+                                (0, sp_property_pane_1.PropertyPaneTextField)('heroTitle', { label: 'Title' }),
+                                (0, sp_property_pane_1.PropertyPaneTextField)('heroSubtitle', { label: 'Subtitle', multiline: true, rows: 3 })
+                            ]
+                        }, {
+                            groupName: 'Gallery and videos',
+                            groupFields: [
+                                (0, sp_property_pane_1.PropertyPaneTextField)('sourceSiteUrl', {
+                                    label: 'Source site',
+                                    description: 'Fallback site for videos when no recordings folder is set. Must be on this tenant.'
+                                }),
+                                (0, sp_property_pane_1.PropertyPaneTextField)('gallerySiteUrl', {
+                                    label: 'Teasers site',
+                                    description: 'Site that holds the teaser folder.'
+                                }),
+                                (0, sp_property_pane_1.PropertyPaneTextField)('galleryLibrary', {
+                                    label: 'Teasers folder',
+                                    description: 'Server-relative folder of slide decks, PDFs or images. Leave blank to use the built-in teaser cards.'
+                                }),
+                                (0, sp_property_pane_1.PropertyPaneSlider)('galleryMax', { label: 'Teasers to show', min: 3, max: 30, step: 1 }),
+                                (0, sp_property_pane_1.PropertyPaneTextField)('videoSiteUrl', {
+                                    label: 'Recordings site',
+                                    description: 'Site that holds the recordings folder.'
+                                }),
+                                (0, sp_property_pane_1.PropertyPaneTextField)('videoFolder', {
+                                    label: 'Recordings folder',
+                                    description: 'Server-relative folder path. Leave blank to show the newest videos on the source site instead.'
+                                }),
+                                (0, sp_property_pane_1.PropertyPaneSlider)('videoMax', { label: 'Videos to show', min: 1, max: 30, step: 1 })
+                            ]
+                        }, {
+                            groupName: 'Motion',
+                            groupFields: [
+                                (0, sp_property_pane_1.PropertyPaneToggle)('alwaysAnimate', {
+                                    label: 'Always play animations',
+                                    onText: 'On: play for everyone',
+                                    offText: 'Off: respect each viewer\'s system setting (recommended)'
+                                })
+                            ]
+                        }, {
+                            groupName: 'Content',
+                            groupFields: [
+                                (0, sp_property_pane_1.PropertyPaneTextField)('contentJson', {
+                                    label: 'Content (JSON)',
+                                    description: 'Leave blank for defaults. Set only the keys you want to change: nav, stats, featureCards, survey, assistants, assistantsNote, claudeUsers, appTabs, articles, prompts, workshops, scheduleNote, events, teasers, recordings, closing, comingSoon. A key you supply replaces that whole section. Links need full https:// or site-relative URLs.',
+                                    multiline: true,
+                                    rows: 14,
+                                    deferredValidationTime: 600,
+                                    onGetErrorMessage: (v) => (0, content_1.mergeContent)(v).error
+                                })
+                            ]
+                        }]
+                }]
+        };
+    }
+}
+exports.default = IxsAiHubWebPart;
+
+};
+var stubs={
+ '@microsoft/sp-core-library':{Version:{parse:function(v){return v}}},
+ '@microsoft/sp-webpart-base':{BaseClientSideWebPart:class{constructor(){this.domElement=document.getElementById('host');this.properties=window.__props||{heroTitle:'',heroSubtitle:'',contentJson:'',alwaysAnimate:false}}}},
+ '@microsoft/sp-property-pane':{PropertyPaneTextField:function(){return {}},PropertyPaneToggle:function(){return {}},PropertyPaneSlider:function(){return {}}}
+};
+function req(n){ if(stubs[n])return stubs[n]; if(cache[n])return cache[n].exports; var m={exports:{}};cache[n]=m; defs[n](m,m.exports,req); return m.exports; }
+var WP=req('./IxsAiHubWebPart').default; window.wp=new WP(); window.wp.render();
+</script>

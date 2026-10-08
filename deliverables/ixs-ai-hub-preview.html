@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>preview</title>
-<style>body{margin:0;background:#fff;font-family:'Segoe UI',sans-serif} #wrap{max-width:1200px;margin:0 auto;padding:16px}</style></head>
+<style>body{margin:0;background:#fff;font-family:'Segoe UI',sans-serif} #wrap{max-width:1240px;margin:0 auto;padding:16px}</style></head>
 <body><div id="wrap"><div id="host"></div></div>
 <script>
 var defs={};var cache={};
@@ -29,9 +29,9 @@ exports.DEFAULT_CONTENT = {
     ],
     stats: [
         { value: '2', label: 'AI assistants' },
-        { value: '11', label: 'Session teasers' },
-        { value: '3', label: 'Recorded sessions' },
-        { value: 'Weekly', label: 'Lunch & Learn' }
+        { value: '{next}', label: 'Next Lunch & Learn' },
+        { value: '10', label: 'Session decks' },
+        { value: '15', label: 'Recordings' }
     ],
     featureCards: [
         {
@@ -55,7 +55,8 @@ exports.DEFAULT_CONTENT = {
         title: 'Help us improve',
         body: 'Leave your suggestions and feedback using the survey. It takes about two minutes.',
         cta: 'Submit survey',
-        url: ''
+        // Same feedback form the old ShortPoint hub page used. Opens in the in-page Forms pop-up.
+        url: 'https://forms.office.com/Pages/ResponsePage.aspx?id=v_foAciheE-VuIcTyXxJ9e212eHqCrtArAkj6YEWfPNUOE45UVU5Wkc2TjhWMkdOUk4yU1lSRlRBVy4u'
     },
     assistants: [
         {
@@ -91,12 +92,65 @@ exports.DEFAULT_CONTENT = {
         ]
     },
     appTabs: ['Copilot', 'Claude', 'Excel', 'Outlook', 'PowerPoint', 'Teams', 'Word'],
+    // 29 IXS guides from IXSNET/Shared Documents/AI Training Documents (all verified present 2026-10-02),
+    // then 27 official Microsoft and Anthropic how-tos (fetched and verified 2026-10-02).
     articles: [
-        { app: 'Copilot', title: 'How to Use Copilot Prompts Effectively', url: '' },
-        { app: 'Copilot', title: 'Top 10 Things to Try First with Copilot', url: '' },
-        { app: 'Copilot', title: 'Add Content to Copilot Chat Prompts', url: '' },
-        { app: 'Copilot', title: 'Catch Up on Things Quickly Using Copilot Chat', url: '' },
-        { app: 'Copilot', title: 'Get Started with Copilot Chat', url: '' }
+        { app: 'Copilot', title: "How to Use Copilot Prompts Effectively", source: 'IXS', url: "https://11302018.sharepoint.com/:w:/r/sites/IXSNET/_layouts/15/Doc.aspx?sourcedoc=%7B21DFF6E9-84A3-4D7B-8650-C66853B56F01%7D&file=How%20to%20Use%20Copilot%20Prompts%20Effectively.docx&action=default&mobileredirect=true" },
+        { app: 'Copilot', title: "Top 10 Things to Try First with Copilot", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/10-to-try-with-Copilot-Chat-handout.pdf" },
+        { app: 'Copilot', title: "Add Content to Copilot Chat Prompts", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Add%20content%20to%20Microsoft%20365%20Copilot%20Chat%20prompts.pdf" },
+        { app: 'Copilot', title: "Catch Up on Things Quickly Using Copilot Chat", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Catch%20up%20on%20things%20quickly%20using%20Microsoft%20365%20Copilot%20Chat.pdf" },
+        { app: 'Copilot', title: "Get Started with Copilot Chat", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Get%20started%20with%20Microsoft%20365%20Copilot%20Chat%20.pdf" },
+        { app: 'Copilot', title: "Get Started with Copilot", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Getting%20Started%20with%20Co-pilot.pptx" },
+        { app: 'Copilot', title: "Mastering Copilot Essentials: Cheat Sheet", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Mastering%20Copilot%20Essentials%20-%20Cheat%20Sheet.pdf" },
+        { app: 'Copilot', title: "Prompt Do's and Don'ts Handout", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/PromptDo%27sandDon%27tsHandout.pdf" },
+        { app: 'Copilot', title: "Recommended Prompts", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Recommended%20Prompts.pdf" },
+        { app: 'Copilot', title: "Copilot Prompting Methods: CRAFT", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/Copilot%20Prompting%20Methods%20-%20CRAFT.pdf" },
+        { app: 'Copilot', title: "IXS Data Sensitivity Labels", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Co-pilot%20Chat/IXS%20Data%20Sensitivity%20Labels.pdf" },
+        { app: 'Excel', title: "70 Excel Prompts Cheat Sheet", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Excel/70%20Excel%20Prompts%20Cheat%20Sheet.pdf" },
+        { app: 'Excel', title: "Get Started with Copilot Chat in Excel", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Excel/Microsoft%20365%20Copilot%20Excel%20%28Requires%20License%29.pdf" },
+        { app: 'Excel', title: "Quick Guide: Analyze Spreadsheet Data", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Excel/QRG-Analyse-spreadsheet-data%20%28Requires%20License%29.pdf" },
+        { app: 'Excel', title: "Copilot and Excel", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Excel/Co-Pilot%20and%20Excel%20%28Requires%20License%20%29.pdf" },
+        { app: 'Outlook', title: "Make Email Drafts Sound Like You", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Outlook/Ask%20Copilot%20to%20make%20email%20drafts%20sound%20like%20you%20%28Requires%20License%29.pdf" },
+        { app: 'Outlook', title: "Chat with Copilot in Outlook", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Outlook/Chat%20with%20Copilot%20in%20Outlook%20%28Requires%20License%29.pdf" },
+        { app: 'Outlook', title: "Draft an Email with Copilot in Classic Outlook", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Outlook/Draft%20an%20email%20message%20with%20Copilot%20in%20Classic%20Outlook%28Requires%20License%29.pdf" },
+        { app: 'Outlook', title: "Draft an Email with Copilot in New Outlook", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Outlook/Draft%20an%20email%20message%20with%20Copilot%20in%20New%20Outlook%20%28Requires%20License%29.pdf" },
+        { app: 'Outlook', title: "Get Started with Copilot Chat in Outlook", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Outlook/Microsoft%20365%20Copilot%20Outlook%20%28Requires%20License%29.pdf" },
+        { app: 'PowerPoint', title: "Add a Slide from a File in PowerPoint", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/PowerPoint/Add%20a%20slide%20from%20a%20file%20in%20powerpoint%20%28Requires%20License%29.pdf" },
+        { app: 'PowerPoint', title: "Create a New PowerPoint with Copilot", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/PowerPoint/Create%20a%20new%20PowerPoint%20with%20Copilot%20%28Requires%20License%29.pdf" },
+        { app: 'PowerPoint', title: "Get Started with Copilot Chat in PowerPoint", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/PowerPoint/Microsoft%20Copilot%20PowerPoint%20%28Requires%20License%29.pdf" },
+        { app: 'PowerPoint', title: "Rewrite Text with Copilot in PowerPoint", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/PowerPoint/Rewrite%20text%20with%20Copilot%20in%20PowerPoint%20%28Requires%20License%29.pdf" },
+        { app: 'PowerPoint', title: "Summarize Your Presentation with Copilot", source: 'IXS', url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/PowerPoint/Summarize%20your%20presentation%20with%20Copilot%20in%20PowerPoint.pdf" },
+        { app: 'Teams', title: "Generate Meeting Notes with Copilot", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Teams/Copilot-Generate-meeting-notes%20%28Requires%20License%29.pdf" },
+        { app: 'Teams', title: "Copilot Business Chat Basics in Teams", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Teams/Teams-Use-Copilot-Business-Chat%20Basics%20%28Requires%20License%29.pdf" },
+        { app: 'Word', title: "Draft with Copilot in Word", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Word/Draft%20with%20Copilot%20in%20Word%28Requires%20License%29.pdf" },
+        { app: 'Word', title: "Get Started with Copilot Chat in Word", source: 'IXS', license: true, url: "/sites/IXSNET/Shared%20Documents/AI%20Training%20Documents/Word/Microsoft365%20Copilot%20Word%20%28Requires%20License%29.pdf" },
+        { app: 'Copilot', title: "Get Better Copilot Responses with Great Prompting", source: 'Microsoft', url: "https://support.microsoft.com/en-us/microsoft-365-copilot/get-better-copilot-responses-with-great-prompting" },
+        { app: 'Copilot', title: "Write a Great Prompt in Microsoft 365 Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/microsoft-365-copilot/write-a-great-prompt-in-microsoft-365-copilot" },
+        { app: 'Copilot', title: "What Is Microsoft 365 Copilot?", source: 'Microsoft', url: "https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-overview" },
+        { app: 'Copilot', title: "Microsoft 365 Copilot Search", source: 'Microsoft', url: "https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-search" },
+        { app: 'Copilot', title: "Get Started with Copilot Notebooks", source: 'Microsoft', url: "https://support.microsoft.com/en-us/microsoft-365-copilot/get-started-with-microsoft-365-copilot-notebooks" },
+        { app: 'Claude', title: "Get Started with Claude", source: 'Anthropic', url: "https://support.claude.com/en/articles/8114491-get-started-with-claude" },
+        { app: 'Claude', title: "How Usage and Length Limits Work", source: 'Anthropic', url: "https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work" },
+        { app: 'Claude', title: "Create and Manage Projects in Claude", source: 'Anthropic', url: "https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects" },
+        { app: 'Claude', title: "What Are Artifacts and How Do I Use Them?", source: 'Anthropic', url: "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them" },
+        { app: 'Claude', title: "Create and Edit Files with Claude", source: 'Anthropic', url: "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude" },
+        { app: 'Claude', title: "Prompting Best Practices", source: 'Anthropic', url: "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/claude-4-best-practices" },
+        { app: 'Excel', title: "Get Started with Copilot in Excel", source: 'Microsoft', url: "https://support.microsoft.com/en-us/office/get-started-with-copilot-in-excel-d7110502-0334-4b4f-a175-a73abdfc118a" },
+        { app: 'Excel', title: "Generate Single-Cell Formulas with Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/topic/generate-single-cell-formulas-with-copilot-in-excel-2d0201f3-0c3f-41b8-b0b0-07da3ad8fb29" },
+        { app: 'Excel', title: "Understand Formulas with Copilot in Excel", source: 'Microsoft', url: "https://support.microsoft.com/en-us/topic/understand-formulas-with-copilot-in-excel-7838fb47-7309-4dac-ba7a-8080cb75ee06" },
+        { app: 'Outlook', title: "Summarize an Email Thread with Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/office/summarize-an-email-thread-with-copilot-in-outlook-a79873f2-396b-46dc-b852-7fe5947ab640" },
+        { app: 'Outlook', title: "Get Email Coaching with Copilot in Outlook", source: 'Microsoft', url: "https://support.microsoft.com/en-us/office/get-email-coaching-with-copilot-in-outlook-91a3cd56-1586-4a31-85c7-2eb8cdb02405" },
+        { app: 'Outlook', title: "Schedule a Meeting Using Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/outlook/schedule-a-meeting-using-copilot" },
+        { app: 'PowerPoint', title: "Edit with Copilot in PowerPoint", source: 'Microsoft', url: "https://support.microsoft.com/en-us/powerpoint/edit-with-copilot-in-powerpoint" },
+        { app: 'PowerPoint', title: "Keep Your Presentation On-Brand with Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot" },
+        { app: 'PowerPoint', title: "Add Speaker Notes Using Copilot", source: 'Microsoft', url: "https://support.microsoft.com/en-us/topic/add-speaker-notes-to-your-presentations-using-copilot-7139266b-8a1d-4056-8e30-4edcc4d80873" },
+        { app: 'Teams', title: "Start a Conversation with Copilot Chat in Teams", source: 'Microsoft', url: "https://support.microsoft.com/en-us/teams/copilot/start-a-conversation-with-microsoft-365-copilot-chat-in-teams" },
+        { app: 'Teams', title: "Catch Up on Meetings with Copilot in Teams", source: 'Microsoft', url: "https://support.microsoft.com/en-us/teams/copilot/catch-up-on-meetings-with-microsoft-365-copilot-in-teams" },
+        { app: 'Teams', title: "Use Copilot Without Recording a Meeting", source: 'Microsoft', url: "https://support.microsoft.com/en-us/teams/copilot/use-copilot-without-transcribing-or-recording-a-teams-meeting-or-call" },
+        { app: 'Teams', title: "Use Copilot in Teams Group Chats", source: 'Microsoft', url: "https://support.microsoft.com/en-us/office/how-to-use-microsoft-365-copilot-in-teams-group-chats-2c613de4-cd26-4ae3-9e4b-6905d745d991" },
+        { app: 'Word', title: "Welcome to Copilot in Word", source: 'Microsoft', url: "https://support.microsoft.com/en-us/word/welcome-to-copilot-in-word" },
+        { app: 'Word', title: "Improve Your Writing with Copilot in Word", source: 'Microsoft', url: "https://support.microsoft.com/en-us/word/copilot/improve-writing" },
+        { app: 'Word', title: "Chat with Copilot About Your Word Document", source: 'Microsoft', url: "https://support.microsoft.com/en-us/office/chat-with-copilot-about-your-word-document-4482c688-a495-4571-bfcd-4a9fc6608090" }
     ],
     prompts: [
         { tool: 'Copilot', title: 'Catch up on a thread', text: 'Summarize this email thread in five bullets. List the decisions made, the open questions, and anything assigned to me.' },
@@ -106,21 +160,44 @@ exports.DEFAULT_CONTENT = {
         { tool: 'Claude', title: 'Review a long document', text: 'Read the attached document. Give me the ten points that matter most, the risks, and the questions I should ask before I sign off.' },
         { tool: 'Claude', title: 'Explain a script', text: 'Explain what this PowerShell script does, section by section, and point out anything risky before I run it.' }
     ],
+    // Snapshot of the "AI Workshop" holds on the IT_AI_Innovation@ixscoatings.com calendar, taken 2026-10-07.
+    // All 18 are tentative all-day holds (time and location to be confirmed); only the first two have topics.
     workshops: [
-        { tool: 'Copilot', title: 'Copilot hands-on: Outlook and Teams', format: 'Hands-on · 60 min', when: 'Dates to be announced', body: 'Bring your inbox. Leave with a routine that saves time every day.', url: '' },
-        { tool: 'Claude', title: 'Claude for writing and analysis', format: 'Hands-on · 60 min', when: 'Dates to be announced', body: 'Drafting, editing and working through long documents with Claude.', url: '' },
-        { tool: 'Copilot', title: 'Build your first Copilot agent', format: 'Workshop · 90 min', when: 'Dates to be announced', body: 'Go from an idea to a working agent your team can use.', url: '' },
-        { tool: 'Both', title: 'Prompting that works in both', format: 'Workshop · 45 min', when: 'Dates to be announced', body: 'The habits that get better answers from Copilot and Claude alike.', url: '' }
+        { date: '2026-10-22', tool: 'Copilot', title: 'Getting Started with Microsoft Copilot: Your Everyday AI Assistant', format: 'AI Workshop', when: '', body: 'A walkthrough of Copilot for everyday work: where it lives, what to ask it, and how to get useful answers.', url: '', tentative: true },
+        { date: '2026-10-29', tool: 'Claude', title: 'Meet Claude AI: A Beginner’s Guide to Smarter Conversations', format: 'AI Workshop', when: '', body: 'A walkthrough of Claude for new users: starting a chat, giving it context, and getting better answers.', url: '', tentative: true },
+        { date: '2026-11-12', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2026-11-19', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2026-12-10', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2026-12-17', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-01-07', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-01-21', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-02-11', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-02-25', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-03-11', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-03-25', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-04-08', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-04-22', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-05-06', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-05-20', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-06-10', tool: 'Copilot', title: 'AI Workshop: Copilot AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true },
+        { date: '2027-06-24', tool: 'Claude', title: 'AI Workshop: Claude AI', format: 'AI Workshop', when: '', body: 'Topic to be announced.', url: '', tentative: true, tbd: true }
     ],
-    scheduleNote: 'Noon, live on Teams. Recordings follow.',
+    scheduleNote: '30 minutes on Teams, with rooms in Wayne, Louisville and Fort Wayne. Times are shown in your time zone.',
+    // Snapshot of the IT_AI_Innovation@ixscoatings.com calendar, taken 2026-10-02.
+    // Times are UTC (16:00 UTC = noon Eastern during daylight time).
     events: [
-        { month: 'JAN', day: '30', title: 'Copilot Prompting', url: '' },
-        { month: 'FEB', day: '06', title: 'Viva Learning and other ways to learn Copilot and AI', url: '' },
-        { month: 'FEB', day: '13', title: 'Copilot and Microsoft Word', url: '' },
-        { month: 'FEB', day: '20', title: 'Copilot and Microsoft PowerPoint', url: '' },
-        { month: 'FEB', day: '27', title: 'Copilot and Microsoft Outlook', url: '' },
-        { month: 'MAR', day: '06', title: 'Copilot and Microsoft Excel', url: '' },
-        { month: 'MAR', day: '13', title: 'Copilot and Microsoft Teams', url: '' }
+        { date: '2026-06-18T16:00:00Z', title: 'Understanding Copilot', tool: 'Copilot', url: '' },
+        { date: '2026-06-26T16:00:00Z', title: 'Copilot Hidden Gems', tool: 'Copilot', url: '' },
+        { date: '2026-07-10T16:00:00Z', title: 'AI at IXS: Copilot Notebooks and IXS Tech Assist', tool: 'Copilot', url: '' },
+        { date: '2026-07-24T16:00:00Z', title: 'AI x Cyber: Outsmarting Smart Threats', tool: 'AI', url: '' },
+        { date: '2026-08-14T16:00:00Z', title: 'The IXS AI Idea Pipeline', tool: 'AI', url: '' },
+        { date: '2026-09-18T16:00:00Z', title: 'From Prompt to Autopilot', tool: 'Copilot', url: '' },
+        { date: '2026-09-25T17:00:00Z', title: 'Claude Basics: How to Lower Your Usage', tool: 'Claude', audience: 'Claude users', url: '' },
+        { date: '2026-10-16T16:00:00Z', title: 'Teach Copilot Once: Skills, Playbooks, and Reusable Results', tool: 'Copilot', url: '' },
+        { date: '2026-10-30T16:00:00Z', title: 'Topic to be announced', tool: 'Copilot or Claude', tbd: true, url: '' },
+        { date: '2026-11-13T17:00:00Z', title: 'Topic to be announced', tool: 'Copilot or Claude', tbd: true, url: '' },
+        { date: '2026-12-04T17:00:00Z', title: 'Topic to be announced', tool: 'Copilot or Claude', tbd: true, url: '' },
+        { date: '2026-12-18T17:00:00Z', title: 'Topic to be announced', tool: 'Copilot or Claude', tbd: true, url: '' }
     ],
     teasers: [
         { badge: 'Apr 17 · 12 pm', title: 'Save 30 Minutes with Copilot', body: 'Email efficiency, meeting prep, task management and file search. Live demos, no theory.', url: '' },
@@ -133,6 +210,7 @@ exports.DEFAULT_CONTENT = {
         { title: 'L&L: AI at IXS', sub: 'Notebooks and Tech Assist', url: '' },
         { title: 'L&L: Understanding Copilot', sub: 'AI foundations and responsible use', url: '' }
     ],
+    comingSoon: ['prompts'],
     closing: {
         title: 'Put AI to work at IXS',
         body: 'Pick Copilot or Claude, grab a prompt, join a session, or tell us what would make your day easier.'
@@ -342,6 +420,17 @@ exports.CSS = `
 .ixsHub .pager{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--dim);font-size:.85rem}
 .ixsHub .pager div{display:flex;gap:6px}
 
+/* Schedule states: next session highlighted, past sessions dimmed, holds muted. */
+.ixsHub .row .ev{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ixsHub .row .evtags{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.ixsHub .row .evtags .soon{margin-left:0}
+.ixsHub .row.next{background:linear-gradient(90deg,rgba(69,136,193,.16),transparent);border-radius:12px;padding-left:10px;border-bottom-color:transparent}
+.ixsHub .row.next .date b{color:#8CC4F7}
+.ixsHub .row.tbd strong{color:var(--muted);font-style:italic;font-weight:400}
+.ixsHub .row.past{opacity:.55}
+.ixsHub .row.past:hover{opacity:.85}
+.ixsHub .rows-label{padding:18px 4px 6px;color:var(--dim);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+
 /* ---------- teasers ---------- */
 .ixsHub .track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 16px;scrollbar-width:none}
 .ixsHub .slide{flex:0 0 min(380px,84%);scroll-snap-align:start;border-radius:20px;overflow:hidden;border:1px solid var(--line);position:relative;min-height:260px;display:flex;flex-direction:column;justify-content:flex-end;padding:22px;background:#050a18;
@@ -424,6 +513,11 @@ exports.CSS = `
 .ixsHub .t-claude{color:#F2A585;background:rgba(217,119,87,.14);border-color:rgba(217,119,87,.4)}
 .ixsHub .t-both{color:#D6DBE6;background:rgba(255,255,255,.06)}
 
+.ixsHub .soon{display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#F2C16B;background:rgba(242,193,107,.12);border:1px solid rgba(242,193,107,.35);vertical-align:middle;line-height:1.4}
+.ixsHub .navpill .soon{margin-left:6px;font-size:.6rem;padding:1px 6px}
+.ixsHub .wcard .when{color:#F2C16B}
+.ixsHub .empty{color:#F2C16B}
+
 /* ---------- Copilot + Claude ---------- */
 .ixsHub .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .ixsHub .duo .card{min-height:440px;justify-content:flex-end}
@@ -459,7 +553,16 @@ exports.CSS = `
 .ixsHub .wcard .fmt{color:var(--dim);font-size:.8rem}
 .ixsHub .wcard h3{font-family:var(--serif);font-weight:400;font-size:1.5rem;line-height:1.15;margin-top:6px}
 .ixsHub .wcard p{color:var(--muted);font-size:.9rem}
-.ixsHub .wcard .when{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);color:var(--dim);font-size:.82rem;display:flex;align-items:center;gap:8px}
+.ixsHub .wcard .when{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);color:var(--dim);font-size:.82rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ixsHub .wcard .when .soon{margin-left:auto}
+.ixsHub .wcard .wdate{text-align:center;line-height:1}
+.ixsHub .wcard .wdate b{display:block;font-family:var(--serif);font-weight:400;font-size:2rem;color:var(--fg)}
+.ixsHub .wcard .wdate i{display:block;font-style:normal;font-size:.68rem;letter-spacing:.12em;color:var(--blue);margin-top:4px}
+.ixsHub .wcard.tbd h3{color:var(--muted)}
+.ixsHub .wsched{margin-top:16px}
+.ixsHub .wsched .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+.ixsHub .wsched .rows .row{border-bottom:1px solid var(--line)}
+.ixsHub .tba{color:var(--muted);font-style:italic;font-weight:400}
 
 /* ---------- motion ---------- */
 /* Intro: headline words blur in, one after another. */
@@ -494,7 +597,7 @@ exports.CSS = `
   .ixsHub .hero{min-height:620px}
 }
 @container hub (max-width:600px){
-  .ixsHub .bento,.ixsHub .pgrid,.ixsHub .wgrid{grid-template-columns:1fr}
+  .ixsHub .bento,.ixsHub .pgrid,.ixsHub .wgrid,.ixsHub .wsched .rows{grid-template-columns:1fr}
   .ixsHub .card.span2{grid-column:auto}
   .ixsHub .stats{gap:22px}
   .ixsHub section{padding-top:64px}
@@ -792,6 +895,8 @@ const ICO_SLIDES = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect 
 const ICO_M365 = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>';
 /** Colour-code a tool name: blue for Copilot, warm for Claude, neutral for anything else. */
 function toolCls(t) {
+    if (/claude/i.test(t) && /copilot/i.test(t))
+        return 't-both';
     if (/claude/i.test(t))
         return 't-claude';
     if (/copilot/i.test(t))
@@ -875,10 +980,90 @@ function actionBtn(style, target, url, text) {
     return target ? jumpBtn(style, target, text) : linkBtn(style, url, text);
 }
 /** One nav pill entry: an in-page jump, an outbound link, or plain text when neither is set. */
-function navItem(n) {
+function navItem(n, soon) {
+    const tag = n.target && soon.indexOf(n.target) >= 0 ? '<span class="soon">Soon</span>' : '';
     if (n.target)
-        return '<a href="#" data-act="jump" data-target="' + esc(n.target) + '">' + esc(n.label) + '</a>';
+        return '<a href="#" data-act="jump" data-target="' + esc(n.target) + '">' + esc(n.label) + tag + '</a>';
     return wrap('span', '', n.url, esc(n.label));
+}
+// ---------- Lunch & Learn schedule ----------
+const UPCOMING_MAX = 6;
+const PAST_MAX = 4;
+function eventTime(e) {
+    const t = e.date ? Date.parse(e.date) : NaN;
+    return isNaN(t) ? NaN : t;
+}
+/** Sessions with a usable date, split into upcoming (soonest first) and past (latest first). */
+function splitEvents(list) {
+    // A session counts as upcoming until it has finished (30 minutes after it starts).
+    const now = Date.now() - 30 * 60 * 1000;
+    const dated = list.filter((e) => !isNaN(eventTime(e)));
+    return {
+        upcoming: dated.filter((e) => eventTime(e) >= now).sort((a, b) => eventTime(a) - eventTime(b)),
+        past: dated.filter((e) => eventTime(e) < now).sort((a, b) => eventTime(b) - eventTime(a)),
+        undated: list.filter((e) => isNaN(eventTime(e)))
+    };
+}
+function nextSession(list) {
+    const up = splitEvents(list).upcoming;
+    return up.filter((e) => !e.tbd)[0] || up[0] || null;
+}
+/** "Oct 16" for the hero stat, or "TBA" when nothing is scheduled. */
+function nextSessionLabel(list) {
+    const n = nextSession(list);
+    return n ? new Date(eventTime(n)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'TBA';
+}
+function nextSessionTitle(list) {
+    const n = nextSession(list);
+    return n ? n.title + ', ' + new Date(eventTime(n)).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : 'to be announced';
+}
+function eventRow(e, cls) {
+    const t = eventTime(e);
+    const d = isNaN(t) ? null : new Date(t);
+    const month = d ? d.toLocaleDateString(undefined, { month: 'short' }).toUpperCase() : (e.month || '');
+    const day = d ? String(d.getDate()) : (e.day || '');
+    const when = d
+        ? d.toLocaleDateString(undefined, { weekday: 'short' }) + ' · ' +
+            d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+        : 'Lunch & Learn';
+    return wrap('li', 'row ' + cls, e.url, '<span class="date"><b>' + esc(day) + '</b><i>' + esc(month) + '</i></span>' +
+        '<span class="ev"><small>' + esc(when) + (e.audience ? ' · ' + esc(e.audience) : '') + '</small>' +
+        '<strong>' + esc(e.title) + '</strong>' +
+        (e.tool ? '<span class="evtags">' + chip(e.tool) + (cls.indexOf('next') >= 0 ? '<span class="soon">Next up</span>' : '') + '</span>' : '') +
+        '</span>' +
+        '<svg class="i arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>');
+}
+/** Upcoming sessions (next one highlighted), then the most recent past ones, dimmed. */
+function scheduleHtml(list) {
+    const g = splitEvents(list);
+    const next = nextSession(list);
+    const up = g.upcoming.slice(0, UPCOMING_MAX).map((e) => eventRow(e, (e === next ? 'next ' : '') + (e.tbd ? 'tbd' : ''))).join('');
+    const past = g.past.slice(0, PAST_MAX).map((e) => eventRow(e, 'past')).join('');
+    const undated = g.undated.map((e) => eventRow(e, '')).join('');
+    return (up || '<li class="empty">No sessions scheduled yet. Check back soon.</li>') + undated +
+        (past ? '<li class="rows-label">Earlier sessions</li>' + past : '');
+}
+// ---------- Workshops ----------
+const WORKSHOP_CARDS = 4;
+/** A workshop's calendar day as a local Date (all-day holds have no time, so no time-zone shift). */
+function workshopDay(w) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(w.date || '');
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+/** Dated workshops from today on, soonest first, plus any undated ones (older content) at the end. */
+function upcomingWorkshops(list) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dated = list.filter((w) => !!workshopDay(w))
+        .filter((w) => workshopDay(w).getTime() >= today.getTime())
+        .sort((a, b) => workshopDay(a).getTime() - workshopDay(b).getTime());
+    return dated.concat(list.filter((w) => !workshopDay(w)));
+}
+/** Small line above an Explore link: who published it, plus the app when searching across tabs. */
+function articleLabel(a, showApp) {
+    const src = a.source === 'IXS' ? 'IXS guide' : a.source ? a.source : '';
+    const parts = [showApp ? a.app : '', src, a.license ? 'Copilot license' : ''].filter((x) => !!x);
+    return parts.join(' · ') || a.app;
 }
 class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
     constructor() {
@@ -922,7 +1107,7 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
         const f1 = c.featureCards[1];
         // Headline split into words so each one can blur in on its own beat.
         const words = title.split(/\s+/).filter((w) => !!w).map((w, i) => '<span class="w" style="--i:' + i + '">' + esc(w) + '</span>').join(' ');
-        const stats = c.stats.map((s) => '<div class="stat"><b>' + esc(s.value) + '</b><span>' + esc(s.label) + '</span></div>').join('');
+        const stats = c.stats.map((s) => '<div class="stat"><b>' + esc(s.value === '{next}' ? nextSessionLabel(c.events) : s.value) + '</b><span>' + esc(s.label) + '</span></div>').join('');
         const apps = c.appTabs.map((a) => '<span>' + esc(a) + '</span>').join('');
         const featureCard = (f, cls, art, icon, d) => f ? '<article class="card rv ' + cls + '" style="--d:' + d + '"><div class="art ' + art + '" aria-hidden="true"></div>' +
             '<span class="ico">' + icon + '</span>' +
@@ -936,11 +1121,9 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
             linkBtn('btn-white', c.survey.url, c.survey.cta) + '</article>' +
             '<article class="card span2 rv" style="--d:3"><div class="art orbit" aria-hidden="true"></div>' +
             '<span class="ico">' + ICO_CAL + '</span>' +
-            '<h3>Lunch &amp; Learn, every week</h3><p>' + esc(c.scheduleNote) + '</p>' +
+            '<h3>Lunch &amp; Learn sessions</h3><p>Next up: ' + esc(nextSessionTitle(c.events)) + '. ' + esc(c.scheduleNote) + '</p>' +
             jumpBtn('btn-white', 'learn', 'See the schedule') + '</article>';
-        const events = c.events.map((e) => wrap('li', 'row', e.url, '<span class="date"><b>' + esc(e.day) + '</b><i>' + esc(e.month) + '</i></span>' +
-            '<span><small>Lunch &amp; Learn</small><strong>' + esc(e.title) + '</strong></span>' +
-            '<svg class="i arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>')).join('');
+        const events = scheduleHtml(c.events);
         const tabs = c.appTabs.map((a) => '<button class="tab" role="tab" type="button" data-tab="' + esc(a) + '" aria-selected="' + (a === this.tab) + '">' + esc(a) + '</button>').join('');
         const teasers = c.teasers.map((t, i) => wrap('article', 'slide rv', t.url, '<span class="badge"><span class="dot"></span>' + esc(t.badge) + '</span>' +
             '<h3>' + esc(t.title) + '</h3><p>' + esc(t.body) + '</p>' +
@@ -953,6 +1136,7 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
                 '<div class="vlist">' + rest.map((r, i) => wrap('div', 'vrow rv', r.url, '<span class="vt">' + PLAY + '</span><span><strong>' + esc(r.title) + '</strong><small>' + esc(r.sub) + '</small></span>', undefined, 'style="--d:' + (i + 1) + '"')).join('') +
                 '</div></div>'
             : '';
+        const soonTag = (sec) => (c.comingSoon || []).indexOf(sec) >= 0 ? '<span class="soon">Coming soon</span>' : '';
         // ---------- Copilot + Claude ----------
         const duo = c.assistants.map((a, i) => {
             const claude = a.tone === 'claude';
@@ -982,9 +1166,39 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
             '<button class="btn btn-dark" type="button" data-act="copy" data-i="' + i + '">' + ICO_COPY + '<span>Copy prompt</span></button>' +
             '</article>').join('');
         // ---------- Workshops ----------
-        const wcards = c.workshops.map((w, i) => wrap('article', 'wcard rv', w.url, '<div class="top">' + chip(w.tool) + '<span class="fmt">' + esc(w.format) + '</span></div>' +
-            '<h3>' + esc(w.title) + '</h3><p>' + esc(w.body) + '</p>' +
-            '<div class="when">' + ICO_CLOCK + esc(w.when) + '</div>', undefined, 'style="--d:' + (i % 2) + '"')).join('');
+        // The next few on cards, the rest of the calendar in a compact list underneath.
+        const wsAll = upcomingWorkshops(c.workshops || []);
+        const wsTentative = wsAll.some((w) => !!w.tentative);
+        const wsDate = (w) => {
+            const d = workshopDay(w);
+            return d ? {
+                day: String(d.getDate()),
+                mon: d.toLocaleDateString(undefined, { month: 'short' }).toUpperCase(),
+                long: d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+            } : null;
+        };
+        const wsTitle = (w) => w.tbd ? '<span class="tba">Topic TBA</span>' : esc(w.title);
+        const wcards = wsAll.slice(0, WORKSHOP_CARDS).map((w, i) => {
+            const d = wsDate(w);
+            return wrap('article', 'wcard rv' + (w.tbd ? ' tbd' : ''), w.url, '<div class="top">' + chip(w.tool) +
+                (d ? '<span class="wdate"><b>' + esc(d.day) + '</b><i>' + esc(d.mon) + '</i></span>' : '<span class="fmt">' + esc(w.format) + '</span>') +
+                '</div>' +
+                '<h3>' + (w.tbd ? esc(w.format || 'AI Workshop') + ': ' + esc(w.tool) : esc(w.title)) + '</h3>' +
+                '<p>' + (w.tbd ? 'Topic to be announced.' : esc(w.body)) + '</p>' +
+                '<div class="when">' + ICO_CLOCK + esc(d ? d.long : w.when) +
+                (w.tentative ? '<span class="soon">Tentative</span>' : '') + '</div>', undefined, 'style="--d:' + (i % 2) + '"');
+        }).join('');
+        const wrest = wsAll.slice(WORKSHOP_CARDS).filter((w) => !!workshopDay(w));
+        const wlist = wrest.length
+            ? '<div class="panel wsched rv"><h3>Full schedule</h3><p class="sub">' + wrest.length + ' more workshops, alternating Copilot and Claude.' +
+                (wsTentative ? ' Dates are tentative; times and rooms to be confirmed.' : '') + '</p>' +
+                '<ul class="rows">' + wrest.map((w) => {
+                const d = wsDate(w);
+                return wrap('li', 'row' + (w.tbd ? ' tbd' : ''), w.url, '<span class="date"><b>' + esc(d.day) + '</b><i>' + esc(d.mon) + '</i></span>' +
+                    '<span class="ev"><small>' + esc(d.long.replace(/,? \d{4}$/, '')) + '</small><strong>' + wsTitle(w) + '</strong>' +
+                    '<span class="evtags">' + chip(w.tool) + (w.tentative ? '<span class="soon">Tentative</span>' : '') + '</span></span>');
+            }).join('') + '</ul></div>'
+            : '';
         this.domElement.innerHTML =
             '<div class="ixsHub">' +
                 (merged.error ? '<div class="cfg-error" role="alert">' + esc(merged.error) + ' Showing default content.</div>' : '') +
@@ -994,7 +1208,7 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
                 '<div class="fade" aria-hidden="true"></div>' +
                 '<div class="topbar">' +
                 '<span class="logo"><img src="' + logo_1.LOGO_DATA_URI + '" alt="IXS Coatings" width="' + LOGO_W + '" height="' + LOGO_H + '"></span>' +
-                (c.nav && c.nav.length ? '<nav class="navpill" aria-label="On this page">' + c.nav.map(navItem).join('') + '</nav>' : '') +
+                (c.nav && c.nav.length ? '<nav class="navpill" aria-label="On this page">' + c.nav.map((n) => navItem(n, c.comingSoon || [])).join('') + '</nav>' : '') +
                 jumpBtn('btn-white', 'survey', 'Give feedback') +
                 '</div>' +
                 '<div class="hero-body">' +
@@ -1052,16 +1266,16 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
                 '</div></section>' +
                 // ---------- Prompt Library ----------
                 (pcards ? '<section data-sec="prompts" aria-labelledby="ixsHubPl"><div class="inner">' +
-                    '<div class="sec-head rv"><div><span class="eyebrow">Prompt Library</span><h2 id="ixsHubPl" class="serif">Prompts that work</h2>' +
+                    '<div class="sec-head rv"><div><span class="eyebrow">Prompt Library' + soonTag('prompts') + '</span><h2 id="ixsHubPl" class="serif">Prompts that work</h2>' +
                     '<p>Copy one, swap the brackets for your details, and paste it into the right assistant.</p></div>' +
                     '<div class="filters" role="group" aria-label="Filter prompts by assistant">' + pfilters + '</div></div>' +
                     '<div class="pgrid">' + pcards + '</div>' +
                     '</div></section>' : '') +
                 // ---------- Workshops ----------
                 (wcards ? '<section data-sec="workshops" aria-labelledby="ixsHubWs"><div class="inner">' +
-                    '<div class="sec-head rv"><div><span class="eyebrow">Workshops</span><h2 id="ixsHubWs" class="serif">Hands-on, with your own work</h2>' +
-                    '<p>Longer, practical sessions for Copilot and Claude.</p></div></div>' +
-                    '<div class="wgrid">' + wcards + '</div>' +
+                    '<div class="sec-head rv"><div><span class="eyebrow">Workshops' + soonTag('workshops') + '</span><h2 id="ixsHubWs" class="serif">Hands-on, with your own work</h2>' +
+                    '<p>Longer, practical sessions for Copilot and Claude' + (wsTentative ? ', from the AI &amp; Innovation calendar. Dates are tentative until confirmed.' : '.') + '</p></div></div>' +
+                    '<div class="wgrid">' + wcards + '</div>' + wlist +
                     '</div></section>' : '') +
                 // ---------- teasers ----------
                 (teasers ? '<section aria-labelledby="ixsHubTz"><div class="inner">' +
@@ -1092,11 +1306,15 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
     }
     filtered() {
         const q = this.query.trim().toLowerCase();
-        return this.content.articles.filter((a) => {
-            if (q)
-                return a.title.toLowerCase().indexOf(q) >= 0 || a.app.toLowerCase().indexOf(q) >= 0;
-            return a.app === this.tab;
-        });
+        // IXS guides first, then Microsoft / Anthropic, keeping each group's order.
+        const rank = (a) => (a.source === 'IXS' ? 0 : 1);
+        return this.content.articles
+            .map((a, i) => ({ a: a, i: i }))
+            .filter((x) => q
+            ? x.a.title.toLowerCase().indexOf(q) >= 0 || x.a.app.toLowerCase().indexOf(q) >= 0 || String(x.a.source || '').toLowerCase().indexOf(q) >= 0
+            : x.a.app === this.tab)
+            .sort((x, y) => rank(x.a) - rank(y.a) || x.i - y.i)
+            .map((x) => x.a);
     }
     renderExplore() {
         const region = this.domElement.querySelector('[data-region="explore"]');
@@ -1108,9 +1326,9 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
             this.page = pages - 1;
         const slice = all.slice(this.page * PAGE_SIZE, this.page * PAGE_SIZE + PAGE_SIZE);
         const list = slice.length
-            ? '<ul class="rows">' + slice.map((a) => wrap('li', 'row', a.url, '<span><small>' + esc(a.app) + '</small><strong>' + esc(a.title) + '</strong></span>' +
+            ? '<ul class="rows">' + slice.map((a) => wrap('li', 'row', a.url, '<span><small>' + esc(articleLabel(a, !!this.query)) + '</small><strong>' + esc(a.title) + '</strong></span>' +
                 '<svg class="i arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>')).join('') + '</ul>'
-            : '<p class="empty">' + (this.query ? 'Nothing matches that search.' : 'No articles for ' + esc(this.tab) + ' yet.') + '</p>';
+            : '<p class="empty">' + (this.query ? 'Nothing matches that search.' : 'Coming soon: ' + esc(this.tab) + ' guides are on the way.') + '</p>';
         const pager = pages > 1
             ? '<div class="pager"><span>Page ' + (this.page + 1) + ' of ' + pages + '</span><div>' +
                 '<button class="icon-btn" type="button" data-act="pprev" aria-label="Previous page"' + (this.page === 0 ? ' disabled' : '') + '>' + PREV + '</button>' +
@@ -1543,10 +1761,10 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
             ? '/sites/AIProject/Shared Documents/Project/IXS Hub Sharepoint Materials/L&L Slides'
             : String(this.properties.galleryLibrary).trim();
         const gMax = Number(this.properties.galleryMax) || 18;
-        const vMax = Number(this.properties.videoMax) || 7;
-        const vSite = (this.properties.videoSiteUrl || 'https://11302018.sharepoint.com/sites/AIProject').trim();
+        const vMax = Number(this.properties.videoMax) || 15;
+        const vSite = (this.properties.videoSiteUrl || 'https://11302018.sharepoint.com/sites/IXSNET').trim();
         const vFolder = this.properties.videoFolder === undefined || this.properties.videoFolder === null
-            ? '/sites/AIProject/Shared Documents/Project/IXS Hub Sharepoint Materials/L&L Videos'
+            ? '/sites/IXSNET/Shared Documents/AI Training Documents/Videos'
             : String(this.properties.videoFolder).trim();
         const key = [site, gSite, lib, gMax, vMax, vSite, vFolder].join('|');
         if (this.liveKey === key && this.liveDone) {
@@ -1712,7 +1930,7 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
                                     label: 'Recordings folder',
                                     description: 'Server-relative folder path. Leave blank to show the newest videos on the source site instead.'
                                 }),
-                                (0, sp_property_pane_1.PropertyPaneSlider)('videoMax', { label: 'Videos to show', min: 1, max: 12, step: 1 })
+                                (0, sp_property_pane_1.PropertyPaneSlider)('videoMax', { label: 'Videos to show', min: 1, max: 30, step: 1 })
                             ]
                         }, {
                             groupName: 'Motion',
@@ -1728,7 +1946,7 @@ class IxsAiHubWebPart extends sp_webpart_base_1.BaseClientSideWebPart {
                             groupFields: [
                                 (0, sp_property_pane_1.PropertyPaneTextField)('contentJson', {
                                     label: 'Content (JSON)',
-                                    description: 'Leave blank for defaults. Set only the keys you want to change: nav, stats, featureCards, survey, assistants, assistantsNote, claudeUsers, appTabs, articles, prompts, workshops, scheduleNote, events, teasers, recordings, closing. A key you supply replaces that whole section. Links need full https:// or site-relative URLs.',
+                                    description: 'Leave blank for defaults. Set only the keys you want to change: nav, stats, featureCards, survey, assistants, assistantsNote, claudeUsers, appTabs, articles, prompts, workshops, scheduleNote, events, teasers, recordings, closing, comingSoon. A key you supply replaces that whole section. Links need full https:// or site-relative URLs.',
                                     multiline: true,
                                     rows: 14,
                                     deferredValidationTime: 600,
@@ -1745,7 +1963,7 @@ exports.default = IxsAiHubWebPart;
 };
 var stubs={
  '@microsoft/sp-core-library':{Version:{parse:function(v){return v}}},
- '@microsoft/sp-webpart-base':{BaseClientSideWebPart:class{constructor(){this.domElement=document.getElementById('host');this.properties=window.__props||{heroTitle:'The IXS AI Information Hub',heroSubtitle:'',contentJson:'',alwaysAnimate:true}}}},
+ '@microsoft/sp-webpart-base':{BaseClientSideWebPart:class{constructor(){this.domElement=document.getElementById('host');this.properties=window.__props||{heroTitle:'',heroSubtitle:'',contentJson:'',alwaysAnimate:true}}}},
  '@microsoft/sp-property-pane':{PropertyPaneTextField:function(){return {}},PropertyPaneToggle:function(){return {}},PropertyPaneSlider:function(){return {}}}
 };
 function req(n){ if(stubs[n])return stubs[n]; if(cache[n])return cache[n].exports; var m={exports:{}};cache[n]=m; defs[n](m,m.exports,req); return m.exports; }

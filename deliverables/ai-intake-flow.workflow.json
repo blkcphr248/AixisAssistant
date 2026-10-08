@@ -1,0 +1,339 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "AI Intake Flow",
+    "output": "deliverables/ai-intake-flow.html",
+    "animation": "none",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "anson",
+      "label": "Anson Washington"
+    },
+    {
+      "id": "roderick",
+      "label": "Roderick Moore"
+    },
+    {
+      "id": "panel",
+      "label": "AI Initiatives Panel"
+    },
+    {
+      "id": "aidept",
+      "label": "AI Dept"
+    },
+    {
+      "id": "itlead",
+      "label": "IT Leadership"
+    },
+    {
+      "id": "closed",
+      "label": "Closed + Sign-off",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "triage",
+    "discovery",
+    "intake",
+    "routing",
+    "feasibility",
+    "itpanel",
+    "building",
+    "ccb",
+    "deployment",
+    "hypercare",
+    "signoff"
+  ],
+  "nodes": [
+    {
+      "id": "triage",
+      "lane": "anson",
+      "col": 0,
+      "type": "backend",
+      "label": "1 Triage & Classify",
+      "sublabel": "pick one lane",
+      "tag": "Teams: Talena",
+      "width": 128
+    },
+    {
+      "id": "requests",
+      "lane": "anson",
+      "col": 1,
+      "type": "external",
+      "label": "Requests / Support",
+      "sublabel": "tool, connector, license",
+      "width": 128
+    },
+    {
+      "id": "discovery",
+      "lane": "roderick",
+      "col": 0,
+      "type": "backend",
+      "label": "2 Discovery",
+      "sublabel": "notes required",
+      "tag": "Teams: Roderick",
+      "width": 128
+    },
+    {
+      "id": "intake",
+      "lane": "panel",
+      "col": 1,
+      "type": "security",
+      "label": "3 Intake Review",
+      "sublabel": "rank 1st, 2nd, 3rd",
+      "tag": "Wed ~4 pm",
+      "width": 128
+    },
+    {
+      "id": "routing",
+      "lane": "panel",
+      "col": 2,
+      "type": "messagebus",
+      "label": "4 Routing",
+      "sublabel": "panel outcome",
+      "width": 128
+    },
+    {
+      "id": "bu",
+      "lane": "panel",
+      "col": 3,
+      "type": "external",
+      "label": "BU Build Team",
+      "sublabel": "Apps, Infra, Process Eng",
+      "width": 128
+    },
+    {
+      "id": "feasibility",
+      "lane": "aidept",
+      "col": 2,
+      "type": "backend",
+      "label": "5 AI Feasibility",
+      "sublabel": "prototype + plan + docs",
+      "width": 128
+    },
+    {
+      "id": "itpanel",
+      "lane": "itlead",
+      "col": 3,
+      "type": "security",
+      "label": "6 IT Panel Review",
+      "sublabel": "approve, hold, deny",
+      "tag": "gate",
+      "width": 128
+    },
+    {
+      "id": "building",
+      "lane": "aidept",
+      "col": 3,
+      "type": "backend",
+      "label": "7 Building",
+      "sublabel": "pilot + docs + cyber",
+      "tag": "gate inside",
+      "width": 128
+    },
+    {
+      "id": "ccb",
+      "lane": "itlead",
+      "col": 4,
+      "type": "security",
+      "label": "8 CCB",
+      "sublabel": "deploy, hold, decline",
+      "tag": "gate",
+      "width": 128
+    },
+    {
+      "id": "deployment",
+      "lane": "aidept",
+      "col": 4,
+      "type": "cloud",
+      "label": "9 Deployment",
+      "sublabel": "go-live + comms",
+      "width": 128
+    },
+    {
+      "id": "hypercare",
+      "lane": "aidept",
+      "col": 5,
+      "type": "cloud",
+      "label": "10 Hypercare",
+      "sublabel": "30-day default",
+      "tag": "stamp end date",
+      "width": 128
+    },
+    {
+      "id": "closed_intake",
+      "lane": "closed",
+      "col": 1,
+      "type": "external",
+      "label": "Closed",
+      "sublabel": "denied at intake",
+      "width": 128
+    },
+    {
+      "id": "closed_it",
+      "lane": "closed",
+      "col": 3,
+      "type": "external",
+      "label": "Closed (Canceled)",
+      "sublabel": "written reason",
+      "width": 128
+    },
+    {
+      "id": "closed_ccb",
+      "lane": "closed",
+      "col": 4,
+      "type": "external",
+      "label": "Closed",
+      "sublabel": "declined, reason",
+      "width": 128
+    },
+    {
+      "id": "signoff",
+      "lane": "closed",
+      "col": 5,
+      "type": "external",
+      "label": "11 Sign-off",
+      "sublabel": "ticket closed",
+      "width": 128
+    }
+  ],
+  "edges": [
+    {
+      "from": "triage",
+      "to": "requests",
+      "label": "not an AI Project",
+      "variant": "dashed"
+    },
+    {
+      "from": "triage",
+      "to": "discovery",
+      "label": "AI Project",
+      "variant": "emphasis"
+    },
+    {
+      "from": "discovery",
+      "to": "intake",
+      "label": "notes complete"
+    },
+    {
+      "from": "intake",
+      "to": "routing",
+      "label": "approve",
+      "variant": "emphasis"
+    },
+    {
+      "from": "intake",
+      "to": "closed_intake",
+      "label": "deny / close",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "routing",
+      "to": "bu",
+      "label": "BU build"
+    },
+    {
+      "from": "routing",
+      "to": "feasibility",
+      "label": "in-house AI",
+      "variant": "emphasis"
+    },
+    {
+      "from": "feasibility",
+      "to": "itpanel",
+      "label": "package ready",
+      "variant": "emphasis"
+    },
+    {
+      "from": "itpanel",
+      "to": "building",
+      "label": "approve",
+      "variant": "emphasis"
+    },
+    {
+      "from": "itpanel",
+      "to": "feasibility",
+      "label": "hold + reason",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "from": "itpanel",
+      "to": "closed_it",
+      "label": "deny",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "building",
+      "to": "ccb",
+      "label": "gates passed",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ccb",
+      "to": "building",
+      "label": "hold",
+      "variant": "dashed",
+      "role": "return",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "from": "ccb",
+      "to": "closed_ccb",
+      "label": "decline",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "ccb",
+      "to": "deployment",
+      "label": "deploy",
+      "variant": "emphasis"
+    },
+    {
+      "from": "deployment",
+      "to": "hypercare",
+      "label": "live"
+    },
+    {
+      "from": "hypercare",
+      "to": "signoff",
+      "label": "30 days done"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Teams Notices",
+      "items": [
+        "Triage: Talena Adams, awareness only",
+        "Discovery: Roderick Moore on card move",
+        "Intake Review: AI Intake Review chat, Wednesdays ~4 pm"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Gates",
+      "items": [
+        "Intake: approve, hold, deny, close",
+        "IT Panel: hold returns to Feasibility, deny needs written reason",
+        "CCB: hold returns to Building, decline needs a reason"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Open Items",
+      "items": [
+        "Intake Review hold behavior is undefined",
+        "Tool and Connector/App tickets stop at the Requests page",
+        "AI Dept owner names still unconfirmed"
+      ]
+    }
+  ]
+}
