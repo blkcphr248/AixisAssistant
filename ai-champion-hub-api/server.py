@@ -45,6 +45,35 @@ def snow(method, path, body=None):
             return e.code, {}
 
 
+def snow_upload(table, sys_id, file_name, data, content_type):
+    """Attach a file to a record through the Attachment API. Returns (status, json)."""
+    import base64, urllib.error, urllib.request
+    from urllib.parse import quote
+    tok = base64.b64encode(("%s:%s" % (g.ENV["SNOW_USER"], g.ENV["SNOW_PASSWORD"])).encode()).decode()
+    url = SNOW_INSTANCE + "/api/now/attachment/file?table_name=%s&table_sys_id=%s&file_name=%s" % (table, sys_id, quote(file_name))
+    req = urllib.request.Request(url, method="POST", data=data, headers={"Authorization": "Basic " + tok, "Accept": "application/json", "Content-Type": content_type})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        return e.code, {}
+
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def discovery_for(b):
+    """The discovery session file to attach, or (None, reason). Never raises."""
+    if not b.get("attach_discovery"):
+        return None, None
+    names = [clean(n, 80) for n in (b.get("discovery_for") or []) if isinstance(n, str)][:6]
+    try:
+        f = g.find_discovery(names)
+    except Exception as e:
+        return None, "could not read the discovery folder (%s)" % str(e)[:60]
+    return (f, None) if f else (None, "no discovery session file matches " + (", ".join(names) or "this use case"))
+
+
 def snow_sys_id(table, field, value):
     key = (table, value)
     if key not in _snow_cache:
@@ -195,10 +224,11 @@ class H(BaseHTTPRequestHandler):
             fields = ticket_fields(b)
             caller = clean(b.get("caller"), 160)
             grp = fields.pop("_group")
-            preview = dict(fields, assignment_group=grp, caller=caller)
+            disc, disc_note = discovery_for(b)
+            preview = dict(fields, assignment_group=grp, caller=caller, attachment=disc["name"] if disc else None)
             if not SNOW_CREATE:
                 reason = "ServiceNow is not configured" if not SNOW_READY else "ticket creation is switched off"
-                return self.send_json(200, {"dry_run": True, "reason": reason, "ticket": preview})
+                return self.send_json(200, {"dry_run": True, "reason": reason, "ticket": preview, "attachment_note": disc_note})
             gid = snow_sys_id("sys_user_group", "name", grp)
             if not gid:
                 return self.send_json(422, {"error": "assignment_group_not_found", "group": grp})
@@ -207,7 +237,8 @@ class H(BaseHTTPRequestHandler):
             if b.get("preview") is True or str(b.get("preview")).lower() == "true":
                 return self.send_json(200, {"preview": True, "ticket": preview, "confirmation": conf,
                                             "caller_found": bool(user), "caller_match": user and user.get("name"),
-                                            "caller_note": None if user else (why + "; the name goes in the description instead")})
+                                            "caller_note": None if user else (why + "; the name goes in the description instead"),
+                                            "attachment_note": disc_note})
             if not hmac.compare_digest(str(b.get("confirmation") or ""), conf):
                 return self.send_json(409, {"error": "confirmation_mismatch", "reason": "preview again: the fields changed or the server restarted"})
             fields["assignment_group"] = gid
@@ -219,7 +250,16 @@ class H(BaseHTTPRequestHandler):
             if c not in (200, 201):
                 return self.send_json(502, {"error": "servicenow_rejected", "status": c})
             r = j.get("result", {})
-            return self.send_json(201, {"ok": True, "number": r.get("number"), "sys_id": r.get("sys_id"), "ticket": preview})
+            att = None
+            if disc and r.get("sys_id"):
+                # the incident exists either way; a failed attachment is reported, never rolled back
+                try:
+                    data = g.graph_bytes("/drives/%s/items/%s/content" % (disc["drive"], disc["id"]))
+                    ac, _ = snow_upload("incident", r["sys_id"], disc["name"], data, DOCX)
+                    att = {"name": disc["name"], "ok": ac in (200, 201), "status": ac}
+                except Exception as e:
+                    att = {"name": disc["name"], "ok": False, "reason": str(e)[:80]}
+            return self.send_json(201, {"ok": True, "number": r.get("number"), "sys_id": r.get("sys_id"), "ticket": preview, "attachment": att})
         except ValueError as e:
             return self.send_json(400, {"error": "bad_input", "reason": str(e)[:300]})
         except Exception as e:

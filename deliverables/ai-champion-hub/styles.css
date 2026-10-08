@@ -692,3 +692,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .tk-wait{display:flex;align-items:center;gap:8px;margin:3px 0 8px;font-size:13px;font-weight:600}
 .tk-spin{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--blue);animation:tkspin .8s linear infinite}
 @keyframes tkspin{to{transform:rotate(360deg)}}
+
+/* v14: attach the discovery session */
+.tk-check-row{display:flex!important;flex-direction:row;align-items:flex-start;gap:10px;font-weight:600}
+.tk-check-row input{margin-top:3px;width:16px;height:16px;accent-color:var(--blue)}
+.tk-check-row span{display:grid;gap:2px}

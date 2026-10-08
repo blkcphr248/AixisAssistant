@@ -83,6 +83,63 @@ def graph(method, path, body=None):
             return e.code, {}
 
 
+def graph_bytes(path, max_bytes=25 * 1024 * 1024):
+    """GET a file's bytes (Graph follows the download redirect). Raises on errors or files over max_bytes."""
+    url = path if path.startswith("https://graph.microsoft.com/") else "https://graph.microsoft.com/v1.0" + path
+    req = urllib.request.Request(url, method="GET", headers={"Authorization": "Bearer " + token()})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        raw = r.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise RuntimeError("file is over %d MB" % (max_bytes // (1024 * 1024)))
+    return raw
+
+
+DISCOVERY_FOLDER = "AI Champion Discovery Sessions"
+DISCOVERY_PREFIX = "AI_Champion_Discovery_Session_Template - "
+
+
+def discovery_files(refresh=False):
+    """The per-champion session files in the discovery folder: [{id, name, size, webUrl, drive}]. Cached."""
+    if "disc" in _cache and not refresh:
+        return _cache["disc"]
+    code, j = graph("GET", "/sites/%s/drive/root/search(q='%s')?$select=id,name,folder,parentReference" % (site_id(), DISCOVERY_FOLDER.replace(" ", "%20")))
+    folder = next((x for x in (j.get("value") or []) if x.get("folder") and x.get("name") == DISCOVERY_FOLDER), None) if code == 200 else None
+    if not folder:
+        raise RuntimeError("discovery folder not found")
+    drive = (folder.get("parentReference") or {}).get("driveId")
+    base = "/drives/%s/items/%s" % (drive, folder["id"]) if drive else "/sites/%s/drive/items/%s" % (site_id(), folder["id"])
+    code, j = graph("GET", base + "/children?$select=id,name,size,webUrl,file,parentReference&$top=200")
+    if code != 200:
+        raise RuntimeError("discovery folder listing failed: HTTP %s" % code)
+    files = [{"id": x["id"], "name": x["name"], "size": x.get("size", 0), "webUrl": x.get("webUrl", ""),
+              "drive": (x.get("parentReference") or {}).get("driveId") or drive}
+             for x in j.get("value", []) if x.get("file") and x["name"].startswith(DISCOVERY_PREFIX) and x["name"].lower().endswith(".docx")]
+    _cache["disc"] = files
+    return files
+
+
+def _norm(t):
+    import re as _re
+    return _re.sub(r"[^a-z]", "", t.lower())
+
+
+def find_discovery(names):
+    """The session file for a use case's champions: match on last name, else on first name as a whole word."""
+    import re as _re
+    files = discovery_files()
+    people = [n.strip() for n in names if n and n.strip()]
+    label = lambda f: f["name"][len(DISCOVERY_PREFIX):]
+    # the first champion listed owns the use case: last name, then first name, before trying the next person
+    for who in people:
+        last, first = _norm(who.split()[-1]), who.split()[0].lower()
+        hit = [f for f in files if last and last in _norm(label(f))]
+        if len(hit) != 1:
+            hit = [f for f in files if first and _re.search(r"\b%s\b" % _re.escape(first), label(f).lower())]
+        if len(hit) == 1:
+            return hit[0]
+    return None
+
+
 def site_id():
     if "site" not in _cache:
         code, j = graph("GET", "/sites/%s:%s" % (SITE_HOST, SITE_PATH))

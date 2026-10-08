@@ -1052,6 +1052,38 @@ async function openTicket(name, src) {
    the create call carries the confirmation the preview returned. Dry run until the proxy has ServiceNow credentials
    and SNOW_ALLOW_CREATE=1. */
 const INC_CAT = "Business Applications";
+// The original discovery session file for each champion (SharePoint, AI Champion Discovery Sessions folder).
+// The local hub attaches the file itself; the shared page can't upload files, so it links it in the description.
+const DISCOVERY = {
+  "Aftermarket - Brent Ferguson": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B3A83BD15-9293-44A8-93BB-7674383D1F1C%7D&file=AI_Champion_Discovery_Session_Template%20-%20Aftermarket%20-%20Brent%20Ferguson.docx&action=default&mobileredirect=true",
+  "Business Development - Ben Dollar": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B0B82491C-2027-49BC-9D0D-84D10819FDC5%7D&file=AI_Champion_Discovery_Session_Template%20-%20Business%20Development%20-%20Ben%20Dollar.docx&action=default&mobileredirect=true",
+  "Engineering - Nate Shopbell": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B44A07778-4E55-4638-AC85-820696AB3179%7D&file=AI_Champion_Discovery_Session_Template%20-%20Engineering%20-%20Nate%20Shopbell.docx&action=default&mobileredirect=true",
+  "Finance - Theo Kyprianides": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B0B80F555-82F4-4CCE-B1E4-3BD8546A9532%7D&file=AI_Champion_Discovery_Session_Template%20-%20Finance%20-%20Theo%20Kyprianides.docx&action=default&mobileredirect=true",
+  "HR - Brandon Schachowskoy": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7BB5375EB6-8246-4725-A342-3A53108A37FC%7D&file=AI_Champion_Discovery_Session_Template%20-%20HR%20-%20Brandon%20Schachowskoy.docx&action=default&mobileredirect=true",
+  "Health and Safety - Dominic - Sujeevan": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B5799CB11-1545-403B-BACF-84F525F9DA0B%7D&file=AI_Champion_Discovery_Session_Template%20-%20Health%20and%20Safety%20-%20Dominic%20-%20Sujeevan.docx&action=default&mobileredirect=true",
+  "Information Technology - Thomas Drawbaugh": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B2B1339D4-8A3A-4F94-8A2F-07EABCEB8D44%7D&file=AI_Champion_Discovery_Session_Template%20-%20Information%20Technology%20-%20Thomas%20Drawbaugh.docx&action=default&mobileredirect=true",
+  "LINE-X - Matt Walther": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B1FBA21B9-C5AA-48A7-8A83-6E1C63DDE162%7D&file=AI_Champion_Discovery_Session_Template%20-%20LINE-X%20-%20Matt%20Walther.docx&action=default&mobileredirect=true",
+  "Maintenance - Dave Smith": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B092C8009-B4DD-4AF3-B18B-7F403045CF2B%7D&file=AI_Champion_Discovery_Session_Template%20-%20Maintenance%20-%20Dave%20Smith.docx&action=default&mobileredirect=true",
+  "Mexico - Silvestre Lopez": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7BDA3EEE65-C6DC-4AC4-A4DC-713AFFEBCBDA%7D&file=AI_Champion_Discovery_Session_Template%20-%20Mexico%20-%20Silvestre%20Lopez.docx&action=default&mobileredirect=true",
+  "PMO - Andrew and Sarah": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7BE21D7EDB-DF2B-4A24-9F3F-F282246CB886%7D&file=AI_Champion_Discovery_Session_Template%20-%20PMO%20-%20Andrew%20and%20Sarah.docx&action=default&mobileredirect=true",
+  "Process Engineering Continuous Improvement - Sean OConnor": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B3D230E8C-CC5F-44B0-879A-BE88C3B07073%7D&file=AI_Champion_Discovery_Session_Template%20-%20Process%20Engineering%20Continuous%20Improvement%20-%20Sean%20OConnor.docx&action=default&mobileredirect=true",
+  "Program Management - Darcy Joudrey": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7BCBE56E5A-0979-4668-B4B5-FE473180F129%7D&file=AI_Champion_Discovery_Session_Template%20-%20Program%20Management%20-%20Darcy%20Joudrey.docx&action=default&mobileredirect=true",
+  "Quality - Lenar Markous": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B5F0FA382-FC9E-4A42-94AE-C0FF8CF194AC%7D&file=AI_Champion_Discovery_Session_Template%20-%20Quality%20-%20Lenar%20Markous.docx&action=default&mobileredirect=true",
+  "Supply Chain - Jason Chen": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B24FC32CB-42C1-4672-B4F8-D4A91EAAD012%7D&file=AI_Champion_Discovery_Session_Template%20-%20Supply%20Chain%20-%20Jason%20Chen.docx&action=default&mobileredirect=true",
+  "Ultimate Linings - Darren Hull - Regina Salmon": "https://11302018.sharepoint.com/sites/AIProject/_layouts/15/Doc.aspx?sourcedoc=%7B837C1170-CE40-4D37-AED0-F3EEE03B9DCC%7D&file=AI_Champion_Discovery_Session_Template%20-%20Ultimate%20Linings%20-%20Darren%20Hull%20-%20Regina%20Salmon.docx&action=default&mobileredirect=true"
+};
+const normName = t => t.toLowerCase().replace(/[^a-z]/g, "");
+function discoveryFor(r) {
+  const labels = Object.keys(DISCOVERY), people = champNames(r);
+  // the first champion listed owns the use case: last name, then first name, before trying the next person
+  for (const who of people) {
+    const last = normName(who.split(/\s+/).pop()), first = who.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, "");
+    let hit = labels.filter(l => last && normName(l).includes(last));
+    if (hit.length !== 1) hit = labels.filter(l => first && new RegExp("\\b" + first + "\\b").test(l.toLowerCase()));
+    if (hit.length === 1) return { label: hit[0], url: DISCOVERY[hit[0]] };
+  }
+  return null;
+}
 const SN_URL = "https://ixsihllc.service-now.com";
 // A new incident form in ServiceNow with the fields filled in. Reference fields (group, caller) may not take from a URL,
 // so the link step below sets the group through the connector once the incident exists.
@@ -1069,13 +1101,17 @@ function incCopyText() {
 }
 function incidentFields(r) {
   const base = ticketFields(r);
-  return { caller: base.requested_for, group: SN_AI_GROUP, subcategory: "Integration / Interface", impact: "3", urgency: riskBucket(r.r) === "High" ? "2" : "3",
+  return { attach: true, caller: base.requested_for, group: SN_AI_GROUP, subcategory: "Integration / Interface", impact: "3", urgency: riskBucket(r.r) === "High" ? "2" : "3",
     short_description: ("AI Champion use case: " + r.n).slice(0, 160), description: base.request_description };
 }
 function incInput() {
   const f = tkState.f;
+  const disc = discoveryFor(tkState.r), portal = tkState.mode === "portal";
+  const link = portal && f.attach && disc ? "\n\nOriginal discovery session (" + disc.label + "):\n" + disc.url : "";
   return { caller: f.caller.trim(), assignment_group: f.group, category: INC_CAT, subcategory: f.subcategory, impact: f.impact, urgency: f.urgency,
-    short_description: f.short_description.trim(), description: (tkState.mode === "portal" && f.caller.trim() ? "Caller (champion): " + f.caller.trim() + "\n" : "") + withGroup(f.description, f.group) };
+    short_description: f.short_description.trim(),
+    description: (portal && f.caller.trim() ? "Caller (champion): " + f.caller.trim() + "\n" : "") + withGroup(f.description, f.group) + link,
+    attach_discovery: !portal && !!f.attach, discovery_for: champNames(tkState.r) };
 }
 const LVL = [["1", "1 - High"], ["2", "2 - Medium"], ["3", "3 - Low"]];
 function paintIncident() {
@@ -1085,7 +1121,7 @@ function paintIncident() {
   const snow = SRC.snow || {};
   let foot;
   if (t.done) {
-    foot = `<div class="tk-done"><span class="tk-check" aria-hidden="true"></span><div><b>${esc(t.done.number || "Incident created")}</b><p>${t.mode === "portal" ? "Linked to this use case." : "Created in ServiceNow."} ${esc(INC_CAT)} / ${esc(f.subcategory)}, ${esc(f.group)}.</p></div></div>
+    foot = `<div class="tk-done"><span class="tk-check" aria-hidden="true"></span><div><b>${esc(t.done.number || "Incident created")}</b><p>${t.mode === "portal" ? "Linked to this use case." : "Created in ServiceNow."} ${esc(INC_CAT)} / ${esc(f.subcategory)}, ${esc(f.group)}.${t.done.att ? (t.done.att.ok ? " Attached " + esc(t.done.att.name) + "." : " The discovery file didn't attach (" + esc(t.done.att.reason || "HTTP " + t.done.att.status) + "); attach it by hand.") : ""}</p></div></div>
       ${t.linkMsg ? `<p class="tk-msg" role="status">${esc(t.linkMsg)}</p>` : ""}
       <div class="actions"><button class="btn ghost" id="tkClose2" type="button">Done</button></div>`;
   } else if (t.mode === "portal") {
@@ -1121,9 +1157,11 @@ function paintIncident() {
       </div>
       <label>Short description<input class="field" id="tkShort" maxlength="160" value="${esc(f.short_description)}"${dis}></label>
       <label>Description<textarea class="field" id="tkDesc" rows="8" maxlength="8000"${dis}>${esc(withGroup(f.description, f.group))}</textarea></label>
+      ${(() => { const d = discoveryFor(t.r); return `<label class="tk-check-row"><input type="checkbox" id="tkAttach"${f.attach && d ? " checked" : ""}${dis}${d ? "" : " disabled"}><span>${d ? (t.mode === "portal" ? "Link the original discovery session in the description" : "Attach the original discovery session") + `<small class="tk-hint">${esc(d.label)}.docx</small>` : "No discovery session file found for this champion"}</span></label>`; })()}
       <div class="tk-foot">${foot}</div>
     </div>`;
   const val = (id, k, ev = "input") => { const el = $("#" + id, m); if (el) el.addEventListener(ev, () => { t.f[k] = el.value; }); };
+  { const a = $("#tkAttach", m); if (a) a.addEventListener("change", () => { t.f.attach = a.checked; const o = $("#tkOpen", m); if (o && t.f.subcategory) o.href = incidentFormUrl(); }); }
   val("tkFor", "caller"); val("tkShort", "short_description"); val("tkSub", "subcategory", "change"); val("tkImp", "impact", "change"); val("tkUrg", "urgency", "change");
   { const d = $("#tkDesc", m); if (d) d.addEventListener("input", () => { t.f.description = d.value.split(t.f.group).join(ROUTE_TOKEN); }); }
   { const g = $("#tkGrp", m); if (g) g.addEventListener("change", () => { t.f.group = g.value; const d = $("#tkDesc", m); if (d) d.value = withGroup(t.f.description, t.f.group); }); }
@@ -1256,6 +1294,7 @@ async function incPreview() {
     const r = await api("POST", "/api/ticket", Object.assign({}, b, { preview: true }));
     const k = r.ticket || {};
     const rows = [["Category", k.category + " / " + k.subcategory], ["Assignment group", k.assignment_group], ["Impact / urgency", k.impact + " / " + k.urgency], ["Short description", k.short_description]];
+    if (b.attach_discovery) rows.push(["Attachment", k.attachment || "None. " + (r.attachment_note || ""), !k.attachment]);
     if (r.dry_run) t.preview = { dry: true, reason: r.reason, rows: rows.concat([["Caller", k.caller || "(none)"]]) };
     else {
       rows.push(["Caller", r.caller_found ? r.caller_match : (k.caller || "(none)") + ". " + (r.caller_note || ""), !r.caller_found]);
@@ -1271,7 +1310,7 @@ async function incCreate() {
   t.busy = true; t.err = null; paintIncident();
   try {
     const r = await api("POST", "/api/ticket", Object.assign({}, b, { confirmation: t.confirmation }));
-    t.done = { number: r.number };
+    t.done = { number: r.number, att: r.attachment };
     TICKETS[t.r.n] = { inc: r.number, group: t.f.group, at: new Date().toISOString().slice(0, 10) };
     store.set("hub.tickets", TICKETS);
     toast("Created " + (r.number || "the incident"));
