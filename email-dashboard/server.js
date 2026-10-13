@@ -34,6 +34,7 @@ function loadKey() {
 const DEFAULTS = {
   emails: {
     model: "jev-latest", workers: 10, retries: 4, delayMs: 0, about: "", inboxGuide: "",
+    myAddresses: "awashington@gfxsolutions.com, awashington@ixscoatings.com", // board only; never sent to Jev
     questions: [
       {
         id: "category", kind: "choice", title: "Category of email",
@@ -407,6 +408,25 @@ async function pullEmails(body) {
   });
 }
 
+// ---------- triage board (lanes, notes, done) — local only, nothing goes back to Outlook ----------
+const boardFile = path.join(DATA, "board.json");
+const LANES = ["act", "reply", "waiting", "later", "fyi"];
+function updateBoard(b) {
+  const key = String(b.key || "");
+  if (!/^[0-9a-f]{16}$/.test(key)) return { ok: false, error: "bad key" };
+  const board = readJson(boardFile, {});
+  const cur = { ...(board[key] || {}) };
+  if ("lane" in b) { if (b.lane === null) delete cur.lane; else if (LANES.includes(b.lane)) cur.lane = b.lane; else return { ok: false, error: "bad lane" }; }
+  if ("note" in b) { const n = String(b.note || "").slice(0, 2000); if (n.trim()) cur.note = n; else delete cur.note; }
+  if ("done" in b) { if (b.done) cur.done = true; else delete cur.done; }
+  if (b.from) cur.from = String(b.from).slice(0, 200).toLowerCase(); // lets the board learn per-sender lanes
+  if (cur.lane || cur.note || cur.done) { cur.at = Date.now(); board[key] = cur; } else delete board[key];
+  const tmp = boardFile + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(board));
+  fs.renameSync(tmp, boardFile);
+  return { ok: true, card: board[key] || null };
+}
+
 // ---------- http ----------
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 function send(res, code, obj) { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(obj)); }
@@ -428,12 +448,16 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/outlook/folders") return send(res, 200, await listFolders(url.searchParams.get("refresh") === "1"));
     if (url.pathname === "/api/outlook/selection") return send(res, 200, readJson(selectionFile, {}));
     if (url.pathname === "/api/outlook/pull" && req.method === "POST") return send(res, 200, await pullEmails(await readBody(req)));
+    if (url.pathname === "/api/board") {
+      if (req.method === "PUT") return send(res, 200, updateBoard(await readBody(req)));
+      return send(res, 200, { ok: true, cards: readJson(boardFile, {}) });
+    }
     if (url.pathname.startsWith("/api/") && url.pathname !== "/api/run") hydrate(mode);
     if (url.pathname === "/api/emails") {
       const { items, source } = loadItems(mode);
       return send(res, 200, {
         mode, source, hasKey: !!loadKey(),
-        emails: items.map((e) => ({ id: e.id, from: e.from, subject: e.subject, url: e.url, received: e.received, folder: e.folder, preview: (e.preview || e.body || "").replace(/\s+/g, " ").slice(0, 160) })),
+        emails: items.map((e) => ({ id: e.id, key: itemKey(mode, e), from: e.from, subject: e.subject, url: e.url, received: e.received, folder: e.folder, preview: (e.preview || e.body || "").replace(/\s+/g, " ").slice(0, 160) })),
       });
     }
     if (url.pathname === "/api/settings") {

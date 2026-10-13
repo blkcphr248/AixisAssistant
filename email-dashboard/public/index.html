@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inbox x Jev</title>
+<title>Email Triage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap">
@@ -18,9 +18,13 @@
   <aside class="side">
     <div class="brand">
       <div class="logo" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="brand-txt"><b>Inbox × Jev</b><span>triage by TypeSafe</span></div>
+      <div class="brand-txt"><b>Email Triage</b><span>scored by Jev</span></div>
     </div>
     <nav class="nav" aria-label="Views">
+      <button class="nav-item" data-mode="board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>
+        <span>Triage board</span><em id="count-board"></em>
+      </button>
       <button class="nav-item" data-mode="emails">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z M4 7l8 6 8-6"/></svg>
         <span>Emails</span><em id="count-emails"></em>
@@ -61,6 +65,15 @@
     <div class="banner" id="banner" hidden></div>
 
     <section class="bento" id="cards"></section>
+
+    <section class="board" id="board" hidden>
+      <div class="board-bar">
+        <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="boardSearch" type="search" placeholder="Search subject or sender" aria-label="Search the board"></div>
+        <label class="toggle"><input type="checkbox" id="hideDone" checked> Hide done</label>
+        <div class="board-stats" id="boardStats"></div>
+      </div>
+      <div class="lanes" id="lanes"></div>
+    </section>
 
     <section class="panel table-panel">
       <div class="table-head">
@@ -138,5 +151,6 @@
 </aside>
 
 <script src="/app.js"></script>
+<script src="/board.js"></script>
 </body>
 </html>

@@ -16,10 +16,12 @@ let results = {}, cursor = 0, state = { status: "idle" };
 let draft = null, poll = null, filter = "", chip = null, selected = null;
 const counts = {};
 
-let mode = (() => { try { return localStorage.getItem("mode") === "links" ? "links" : "emails"; } catch { return "emails"; } })();
+// Views: "board" (triage lanes) and "emails" both read the email data; "links" reads Outlook Notes links.
+let mode = (() => { try { const m = localStorage.getItem("mode"); return ["board", "emails", "links"].includes(m) ? m : "board"; } catch { return "board"; } })();
+const dataMode = () => (mode === "links" ? "links" : "emails");
 
 async function api(path, opts) {
-  const p = path + (path.includes("?") ? "&" : "?") + "mode=" + mode;
+  const p = path + (path.includes("?") ? "&" : "?") + "mode=" + dataMode();
   const r = await fetch(p, opts && { ...opts, headers: { "content-type": "application/json" }, body: opts.body && JSON.stringify(opts.body) });
   return r.json();
 }
@@ -28,12 +30,14 @@ async function load() {
   const [e, s] = await Promise.all([api("/api/emails"), api("/api/settings")]);
   emails = e.emails; source = e.source; hasKey = e.hasKey;
   settings = s.settings; defaults = s.defaults;
-  counts[mode] = emails.length;
+  counts[dataMode()] = emails.length;
   results = {}; cursor = 0; cardsSig = ""; headSig = ""; rowsSig = ""; chipsSig = ""; state = { status: "idle" };
   chip = null; selected = null; closeDetail();
   document.querySelectorAll(".nav-item[data-mode]").forEach((t) => t.classList.toggle("on", t.dataset.mode === mode));
-  const label = mode === "links" ? "Links" : "Emails";
-  $("#title").textContent = label;
+  $("#title").textContent = mode === "links" ? "Links" : mode === "board" ? "Triage board" : "Emails";
+  const onBoard = mode === "board";
+  $("#cards").hidden = onBoard; $(".table-panel").hidden = onBoard; $("#board").hidden = !onBoard;
+  if (onBoard && typeof loadBoard === "function") await loadBoard();
   $("#listTitle").textContent = mode === "links" ? "Saved links" : "Inbox";
   $("#search").placeholder = mode === "links" ? "Search link, site or note" : "Search subject or sender";
   $("#detailKicker").textContent = mode === "links" ? "Link" : "Email";
@@ -43,7 +47,7 @@ async function load() {
 
 async function init() {
   // Prime both nav counts once.
-  const other = mode === "emails" ? "links" : "emails";
+  const other = dataMode() === "emails" ? "links" : "emails";
   fetch(`/api/emails?mode=${other}`).then((r) => r.json()).then((j) => { counts[other] = j.emails.length; renderCounts(); }).catch(() => {});
   await load();
   poll = setInterval(tick, 500);
@@ -65,8 +69,7 @@ async function tick() {
   cursor = st.version;
   state = st;
   renderHeader();
-  renderCards();
-  renderRows();
+  renderView();
   if (selected && st.results[selected]) renderDetail();
 }
 
@@ -86,6 +89,7 @@ const shortLevel = (t, i) => `${i + 1} · ${String(t).split(/[.;,—(]/)[0].trim
 
 function renderCounts() {
   for (const m of ["emails", "links"]) { const el = $(`#count-${m}`); if (el) el.textContent = counts[m] ?? ""; }
+  const b = $("#count-board"); if (b) b.textContent = counts.emails ?? "";
 }
 
 // ---------- header ----------
@@ -272,7 +276,7 @@ function rowFlags(r) {
   if (!r?.answers) return "";
   const sq = firstOf("score"), nq = firstOf("noul");
   if (sq && r.answers[sq.id] && scoreLevel(sq, r.answers[sq.id]).idx >= sq.levels.length - 2) return "hot";
-  if (mode === "emails" && nq && r.answers[nq.id]?.noul > 0.5) return "warm";
+  if (mode !== "links" && nq && r.answers[nq.id]?.noul > 0.5) return "warm";
   return "";
 }
 
@@ -318,7 +322,8 @@ function renderRows() {
   if (out !== rowsSig) { $("#table tbody").innerHTML = out; rowsSig = out; }
 }
 
-function render() { renderHeader(); renderCards(); renderRows(); }
+function renderView() { if (mode === "board") { if (typeof renderBoard === "function") renderBoard(); } else { renderCards(); renderRows(); } }
+function render() { renderHeader(); renderView(); }
 
 // ---------- detail panel ----------
 $("#table tbody").addEventListener("click", (e) => {
@@ -330,12 +335,12 @@ $("#table tbody").addEventListener("click", (e) => {
   rowsSig = ""; renderRows();
 });
 function closeDetail() { $("#detail").hidden = true; }
-$("#detailClose").onclick = () => { selected = null; closeDetail(); rowsSig = ""; renderRows(); };
+$("#detailClose").onclick = () => { selected = null; closeDetail(); rowsSig = ""; renderView(); };
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (!$("#pullDrawer").hidden) return closePull();
   if (!$("#drawer").hidden) return closeDrawer();
-  if (selected) { selected = null; closeDetail(); rowsSig = ""; renderRows(); }
+  if (selected) { selected = null; closeDetail(); rowsSig = ""; renderView(); }
 });
 
 function distRows(entries, topKey) {
@@ -373,6 +378,7 @@ function renderDetail() {
     body += `<div class="ans"><div class="ans-head"><span><span class="tag ${q.kind}">${q.kind.toUpperCase()}</span>${esc(q.title)}</span><b>${val}<span class="muted" style="font-size:11.5px">${conf}</span></b></div>${dist}</div>`;
   }
   $("#detailBody").innerHTML = head + body;
+  if (mode === "board" && typeof boardDetailExtras === "function") boardDetailExtras(e);
   $("#detail").hidden = false;
 }
 
@@ -400,7 +406,7 @@ $("#search").oninput = (e) => { filter = e.target.value; renderRows(); };
 // ---------- pull from Outlook ----------
 let pullFolders = [], pullSel = new Set();
 function syncPullButton() {
-  $("#btnPull").hidden = mode !== "emails";
+  $("#btnPull").hidden = mode === "links";
   const n = Math.max(1, Math.min(2000, Math.round(+$("#pullCount").value || 0)));
   $("#pullGo").textContent = `Pull ${n.toLocaleString()} email${n === 1 ? "" : "s"}`;
   $("#pullGo").disabled = !pullSel.size;
@@ -535,7 +541,8 @@ function renderDrawer() {
     <div><label class="f">Retry attempts</label><input type="number" min="0" max="10" data-s="retries" value="${d.retries}"></div><div><label class="f">Delay between items (ms)</label><input type="number" min="0" data-s="delayMs" value="${d.delayMs}"><div class="hint">Per worker. Add a pause to slow the animation.</div></div></div>
     <div class="sec">Profile</div>
     <label class="f">${mode === "links" ? "About the company" : "About you"}</label><textarea data-s="about" rows="4" placeholder="Role, company, priorities, who matters.">${esc(d.about)}</textarea><div class="hint">Sent with every item as <code>about_recipient</code>. Questions can reference it with backticks.</div>
-    ${mode === "emails" ? `<label class="f">Inbox guide</label><textarea data-s="inboxGuide" rows="3" placeholder="Which of your addresses or folders means what.">${esc(d.inboxGuide)}</textarea><div class="hint">Sent as <code>inbox_guide</code>.</div>` : ""}
+    ${mode !== "links" ? `<label class="f">My addresses</label><input data-s="myAddresses" value="${esc(d.myAddresses || "")}" placeholder="you@company.com, you@other.com"><div class="hint">Comma-separated. Emails from these addresses land in Waiting on others on the board. Not sent to Jev.</div>
+    <label class="f">Inbox guide</label><textarea data-s="inboxGuide" rows="3" placeholder="Which of your addresses or folders means what.">${esc(d.inboxGuide)}</textarea><div class="hint">Sent as <code>inbox_guide</code>.</div>` : ""}
     <div class="hint" style="margin-top:14px">Changing questions, model or profile invalidates cached results for this view; the next Run rescans everything.</div>`;
 }
 
