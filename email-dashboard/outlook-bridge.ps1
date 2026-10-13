@@ -1,11 +1,13 @@
 # Local bridge between the dashboard and classic Outlook (COM). Read-only: never sends, moves, or deletes.
 #   List mail folders:  outlook-bridge.ps1 -Action folders -Out folders.json
 #   Pull emails:        outlook-bridge.ps1 -Action fetch -FolderIds "<id>,<id>" -Count 100 -Out emails.json
+#   Pull a time window: outlook-bridge.ps1 -Action fetch -FolderIds "<id>" -Days 30 -Count 5000 -Out emails.json
 # Output is written to -Out as UTF-8 JSON (avoids console code-page mangling).
 param(
   [ValidateSet("folders", "fetch")][string]$Action = "folders",
   [string]$FolderIds = "",
-  [ValidateRange(1, 2000)][int]$Count = 100,
+  [ValidateRange(1, 20000)][int]$Count = 100,
+  [ValidateRange(0, 3650)][int]$Days = 0,
   [Parameter(Mandatory = $true)][string]$Out
 )
 $ErrorActionPreference = "Stop"
@@ -56,7 +58,8 @@ if ($Action -eq "folders") {
   exit 0
 }
 
-# ---- fetch: newest $Count mail items across the selected folders ----
+# ---- fetch: newest $Count mail items across the selected folders (optionally only the last $Days days) ----
+$since = if ($Days -gt 0) { (Get-Date).AddDays(-$Days) } else { $null }
 $ids = @($FolderIds -split "," | Where-Object { $_ -match "^[0-9A-Fa-f]+$" } | ForEach-Object { [string]$_ })
 if (-not $ids) { Write-Json @{ ok = $false; error = "No valid folders selected." }; exit 0 }
 
@@ -68,11 +71,16 @@ foreach ($fid in $ids) {
   # Cast: pipeline output is PSObject-wrapped, and passing that to COM stalls Outlook.
   try { $folder = $ns.GetFolderFromID([string]$fid) } catch { continue }
   $items = $folder.Items
+  if ($since) {
+    # Restrict filters inside Outlook (fast); dates must be in the user's locale short format.
+    $items = $items.Restrict("[ReceivedTime] >= '" + $since.ToString("g") + "'")
+  }
   $items.Sort("[ReceivedTime]", $true)  # newest first
   $taken = 0
   # GetFirst/GetNext streams items; PowerShell's foreach over Outlook Items can materialize the whole folder and stall.
   for ($m = $items.GetFirst(); $m -ne $null -and $taken -lt $Count; $m = $items.GetNext()) {
     if ($m.Class -ne 43) { continue }   # 43 = olMail; skip meeting requests, reports, etc.
+    if ($since -and ([datetime]$m.ReceivedTime) -lt $since) { break }  # sorted newest first, so the rest are older
     $taken++
     $from = ""
     # Internal senders come back as Exchange DNs (/O=...); PR_SENDER_SMTP_ADDRESS has the real address.

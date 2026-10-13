@@ -368,12 +368,12 @@ function runBridge(args) {
   const out = path.join(DATA, `bridge-${process.pid}-${Date.now()}.json`);
   return new Promise((resolve) => {
     execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", BRIDGE, ...args, "-Out", out],
-      { timeout: 5 * 60 * 1000, windowsHide: true },
+      { timeout: 20 * 60 * 1000, windowsHide: true },
       (err) => {
         const result = readJson(out, null);
         try { fs.unlinkSync(out); } catch {}
         if (result) return resolve(result);
-        resolve({ ok: false, error: err?.killed ? "Outlook took longer than 5 minutes. Try fewer emails or folders." : `Outlook bridge failed: ${String(err?.message || "no output").slice(0, 200)}` });
+        resolve({ ok: false, error: err?.killed ? "Outlook took longer than 20 minutes. Try a shorter time range or fewer folders." : `Outlook bridge failed: ${String(err?.message || "no output").slice(0, 200)}` });
       });
   });
 }
@@ -394,17 +394,19 @@ async function listFolders(refresh) {
 }
 async function pullEmails(body) {
   const folderIds = (Array.isArray(body.folderIds) ? body.folderIds : []).filter((x) => /^[0-9A-Fa-f]+$/.test(String(x))).slice(0, 50);
-  const count = Math.max(1, Math.min(2000, Math.round(Number(body.count) || 100)));
+  const DAY_OPTIONS = [7, 15, 30, 60, 90, 365];
+  const days = DAY_OPTIONS.includes(Number(body.days)) ? Number(body.days) : 0; // 0 = newest N, no date limit
+  const count = Math.max(1, Math.min(20000, Math.round(Number(body.count) || (days ? 5000 : 100))));
   if (!folderIds.length) return { ok: false, error: "Pick at least one folder." };
   if (runs.emails.status === "running") return { ok: false, error: "Stop the current run before pulling new emails." };
   return withBridge(async () => {
-    const r = await runBridge(["-Action", "fetch", "-FolderIds", folderIds.join(","), "-Count", String(count)]);
+    const r = await runBridge(["-Action", "fetch", "-FolderIds", folderIds.join(","), "-Count", String(count), "-Days", String(days)]);
     if (!r.ok) return r;
     const emails = r.emails || [];
     fs.writeFileSync(path.join(DATA, "emails.json"), JSON.stringify(emails));
-    fs.writeFileSync(selectionFile, JSON.stringify({ folderIds, count, pulledAt: Date.now(), pulled: emails.length }));
+    fs.writeFileSync(selectionFile, JSON.stringify({ folderIds, count, days, pulledAt: Date.now(), pulled: emails.length }));
     Object.assign(runs.emails, fresh()); // rebuild the view; cached results re-attach, new emails wait for Run
-    return { ok: true, pulled: emails.length };
+    return { ok: true, pulled: emails.length, capped: emails.length >= count, days };
   });
 }
 

@@ -404,13 +404,24 @@ $("#btnClear").onclick = async () => {
 $("#search").oninput = (e) => { filter = e.target.value; renderRows(); };
 
 // ---------- pull from Outlook ----------
-let pullFolders = [], pullSel = new Set();
+let pullFolders = [], pullSel = new Set(), pullDays = 30;
 function syncPullButton() {
   $("#btnPull").hidden = mode === "links";
-  const n = Math.max(1, Math.min(2000, Math.round(+$("#pullCount").value || 0)));
-  $("#pullGo").textContent = `Pull ${n.toLocaleString()} email${n === 1 ? "" : "s"}`;
+  const n = Math.max(1, Math.min(20000, Math.round(+$("#pullCount").value || 0)));
+  $("#pullGo").textContent = pullDays ? `Pull last ${pullDays} days` : `Pull newest ${n.toLocaleString()}`;
   $("#pullGo").disabled = !pullSel.size;
-  document.querySelectorAll("#pullPresets .chip").forEach((c) => c.classList.toggle("on", +c.dataset.n === n));
+  document.querySelectorAll("#pullDays .chip").forEach((c) => c.classList.toggle("on", +c.dataset.days === pullDays));
+  $("#pullCountLabel").textContent = pullDays ? "Max emails" : "How many";
+  $("#pullHint").textContent = pullDays
+    ? "Every email received in the window, newest first, up to the max. Already-scored emails are not sent to Jev again."
+    : "Newest first, across all selected folders combined. Already-scored emails are not sent to Jev again.";
+  // Run button: say how many unscored emails it would send.
+  const run = $("#btnRun");
+  if (state.status !== "running" && mode !== "links") {
+    const fresh = Math.max(0, (state.total || 0) - (state.cached || 0) - (state.done > state.cached ? state.done - state.cached : 0));
+    run.textContent = fresh ? `Run · ${fresh.toLocaleString()} new` : "Run";
+    run.title = fresh ? `Score ${fresh.toLocaleString()} emails that haven't been scored before` : "Everything loaded is already scored";
+  }
 }
 function renderPullFolders() {
   if (!pullFolders.length) { $("#pullFolders").innerHTML = `<div class="empty">No mail folders found.</div>`; return; }
@@ -437,6 +448,7 @@ async function loadPullFolders(refresh) {
 async function openPull() {
   $("#pullDrawer").hidden = false;
   const sel = await fetch("/api/outlook/selection").then((x) => x.json()).catch(() => ({}));
+  if (typeof sel.days === "number") pullDays = sel.days;
   if (sel.count) $("#pullCount").value = sel.count;
   if (Array.isArray(sel.folderIds) && !pullSel.size) pullSel = new Set(sel.folderIds);
   syncPullButton();
@@ -449,7 +461,15 @@ $("#btnPull").onclick = openPull;
 $("#pullScrim").onclick = closePull; $("#pullCloseX").onclick = closePull; $("#pullCancel").onclick = closePull;
 $("#pullRefresh").onclick = () => loadPullFolders(true);
 $("#pullCount").addEventListener("input", syncPullButton);
-$("#pullPresets").addEventListener("click", (e) => { const c = e.target.closest("[data-n]"); if (c) { $("#pullCount").value = c.dataset.n; syncPullButton(); } });
+$("#pullDays").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-days]");
+  if (!c) return;
+  const before = pullDays;
+  pullDays = +c.dataset.days;
+  // Swap sensible defaults when switching between a date window and newest-N.
+  if (!before !== !pullDays) $("#pullCount").value = pullDays ? 5000 : 100;
+  syncPullButton();
+});
 $("#pullFolders").addEventListener("change", (e) => {
   const cb = e.target.closest("input[data-fid]");
   if (!cb) return;
@@ -457,18 +477,20 @@ $("#pullFolders").addEventListener("change", (e) => {
   syncPullButton();
 });
 $("#pullGo").onclick = async () => {
-  const count = Math.max(1, Math.min(2000, Math.round(+$("#pullCount").value || 100)));
+  const count = Math.max(1, Math.min(20000, Math.round(+$("#pullCount").value || 100)));
   const go = $("#pullGo");
   go.disabled = true; go.textContent = "Pulling…";
   $("#pullStatus").textContent = "Reading emails from Outlook…";
-  const r = await fetch("/api/outlook/pull", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ folderIds: [...pullSel], count }) })
+  const r = await fetch("/api/outlook/pull", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ folderIds: [...pullSel], count, days: pullDays }) })
     .then((x) => x.json()).catch((e) => ({ ok: false, error: String(e) }));
   syncPullButton();
   if (!r.ok) { $("#pullStatus").textContent = r.error; return; }
   closePull();
   await load();
   const cached = state.cached || 0;
-  showNotice(`Pulled ${r.pulled} emails. ${cached ? `${cached} were scanned before; ` : ""}${r.pulled - cached} new. Press Run to classify the new ones.`);
+  const range = r.days ? ` from the last ${r.days} days` : "";
+  const cap = r.capped ? ` Hit the ${count.toLocaleString()} max, so older emails in the window were left out.` : "";
+  showNotice(`Pulled ${r.pulled.toLocaleString()} emails${range}. ${cached.toLocaleString()} already scored, ${(r.pulled - cached).toLocaleString()} new. Press Run to score the new ones.${cap}`);
 };
 function showNotice(msg) {
   const b = $("#banner");
