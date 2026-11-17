@@ -44,6 +44,19 @@ module.exports = {
   // ---------- Phase 1 and 2 ----------
   model: "sonnet",
   // First one that registers wins. Ctrl+Alt+Space is already owned by another app on this laptop (Phase 1 finding).
+  // ---------- Listen mode: live meeting captions, Claude judges what is actionable for you ----------
+  // Meeting words go to Claude only (your approved platform), never to Jev. Nothing is recorded or saved.
+  listenPerson: "Anson Washington, IT Manager, AI & Innovations at IXS Coatings. Owns Claude, Copilot, M365, Entra, Intune, and AI governance approvals.",
+  listenNames: ["Anson", "Ansen", "Ansin", "Anson Washington"],   // captions misspell names, list the variants you see
+  listenModel: "haiku",
+  listenEffort: "low",          // judging a few sentences does not need deep reasoning; measured faster (see SPEC)
+  listenMinWords: 25,           // new words needed before a check
+  listenMinGapMs: 15000,        // minimum time between checks
+  listenContextWords: 220,      // earlier words sent as context so a check understands what it is reading
+  listenThreshold: 0.6,         // items below this confidence stay hidden
+  listenTimeoutMs: 45000,
+  listenHotkey: "Control+Alt+L",        // start or stop listening
+  badgeHideHotkey: "Control+Alt+H",     // hide or show the action badge (use before you share your screen)
   // ---------- Spike: mail, Teams chats, meeting chats (read-only, through the M365 connector) ----------
   warmMessages: true,       // keep one spare claude process waiting so the connector is connected when a search arrives
   screenshotHotkeys: ["Control+Alt+S", "Control+Alt+Shift+S"],

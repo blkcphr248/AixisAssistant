@@ -11,13 +11,15 @@ const router = require("./router");
 const finder = require("./finder");
 const { isDenied } = require("./finder/deny");
 const messages = require("./messages");
+const { ListenSession } = require("./listen");
 
 const SMOKE = process.argv.includes("--smoke");
 const NOKEY = process.argv.includes("--smoke-nokey");
 const VERIFY = process.argv.includes("--smoke-verify");
 const SHOTMODE = process.argv.includes("--smoke-shot");
 const MSGMODE = process.argv.includes("--smoke-msg");
-const ANY_SMOKE = SMOKE || NOKEY || VERIFY || SHOTMODE || MSGMODE;
+const LISTENMODE = process.argv.includes("--smoke-listen");
+const ANY_SMOKE = SMOKE || NOKEY || VERIFY || SHOTMODE || MSGMODE || LISTENMODE;
 if (ANY_SMOKE) app.setPath("userData", path.join(__dirname, "smoke-out", "userdata"));
 else if (!app.requestSingleInstanceLock()) app.quit();
 if (NOKEY) delete process.env.TYPESAFE_API_KEY;
@@ -137,6 +139,65 @@ async function runFind(p, { share = false } = {}) {
   } finally { current = null; finish(); }
 }
 
+// ---------- Listen mode (live meeting captions, Claude judges what is actionable for you) ----------
+// Quiet by design: nothing appears unless something is actionable. The badge never takes focus.
+let listen = null, badge = null, badgeHidden = false, quitting = false;
+let badgeItems = [], badgeQueue = [], allActions = [];
+const BADGE_W = 390, MAX_BADGE = 3;
+function createBadge() {
+  if (badge && !badge.isDestroyed()) return badge;
+  badge = new BrowserWindow({
+    width: BADGE_W, height: 120, frame: false, transparent: true, alwaysOnTop: true, focusable: false, skipTaskbar: true,
+    resizable: false, show: false, hasShadow: false, backgroundColor: "#00000000",
+    webPreferences: { preload: path.join(__dirname, "badge-preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true }
+  });
+  badge.setAlwaysOnTop(true, "screen-saver");
+  badge.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  badge.webContents.on("will-navigate", (e) => e.preventDefault());
+  badge.loadFile(path.join(__dirname, "badge.html"));
+  badge.webContents.once("did-finish-load", pushBadge);
+  return badge;
+}
+const pubItem = (i) => ({ id: i.id, at: i.at, type: i.type, action: i.action, detail: i.detail, quote: i.quote });
+function pushBadge() { if (badge && !badge.isDestroyed()) badge.webContents.send("badge:items", { items: badgeItems.map(pubItem), hidden: badgeQueue.length }); }
+function showBadge() {
+  if (badgeHidden || !badgeItems.length) return;
+  createBadge();
+  const wa = workArea(); badge.setPosition(wa.x + wa.width - BADGE_W - 16, wa.y + 16);
+  pushBadge(); badge.showInactive();
+}
+function hideBadge() { if (badge && !badge.isDestroyed()) badge.hide(); }
+function addAction(item) { allActions.push(item); if (badgeItems.length < MAX_BADGE) badgeItems.push(item); else badgeQueue.push(item); showBadge(); console.log(`[listen] action ${item.type} conf=${item.confidence.toFixed(2)}`); }
+function toggleBadge() { badgeHidden = !badgeHidden; if (badgeHidden) hideBadge(); else showBadge(); }
+ipcMain.handle("badge:dismiss", (_e, id) => {
+  badgeItems = badgeItems.filter((i) => i.id !== id);
+  while (badgeItems.length < MAX_BADGE && badgeQueue.length) badgeItems.push(badgeQueue.shift());
+  if (!badgeItems.length) hideBadge(); else pushBadge();
+  return true;
+});
+ipcMain.handle("badge:copy", (_e, id) => { const i = allActions.find((x) => x.id === id); if (i) clipboard.writeText(i.action + (i.detail ? " - " + i.detail : "")); return !!i; });
+ipcMain.on("badge:height", (_e, h) => { if (badge && !badge.isDestroyed()) badge.setContentSize(BADGE_W, Math.max(60, Math.min(Math.round(Number(h) || 120), 620))); });
+
+function onListenStatus(s) {
+  emit({ type: "listen-status", ...s });
+  if (win && !win.isDestroyed()) win.setTitle(["starting", "needs-consent", "listening", "stopping"].includes(s.state) ? "Jev Overlay (listening)" : "Jev Overlay");
+}
+async function toggleListen() {
+  if (listen && listen.state !== "idle") { const l = listen; await l.stop(); return { listening: false }; }
+  badgeItems = []; badgeQueue = []; allActions = []; hideBadge();
+  listen = new ListenSession({ noReader: LISTENMODE, ...(LISTENMODE ? { minWords: 10, minGapMs: 1500 } : {}) });
+  listen.on("status", onListenStatus);
+  listen.on("action", addAction);
+  listen.on("ended", (actions) => {
+    emit({ type: "listen-ended", actions: actions.map(pubItem) });
+    if (!ANY_SMOKE) showWin();          // you ended the session, so show the summary
+  });
+  listen.start();
+  return { listening: true };
+}
+ipcMain.handle("listen:toggle", () => toggleListen());
+ipcMain.handle("listen:copyAll", () => { if (!allActions.length) return false; clipboard.writeText(allActions.map((i, n) => `${n + 1}. ${i.action}${i.detail ? " - " + i.detail : ""}`).join("\n")); return true; });
+
 // ---------- Mail, Teams chats, meeting chats (spike, read-only) ----------
 const msgMap = new Map();   // result id -> https link. The renderer only sends the id.
 async function runMessages(p) {
@@ -251,11 +312,32 @@ ipcMain.handle("history:deleteAll", () => { db.deleteAll(); pending = null; retu
 // ---------- smoke harness (electron . --smoke | --smoke-nokey | --smoke-verify) ----------
 async function smoke() {
   const out = path.join(__dirname, "smoke-out"); fs.mkdirSync(out, { recursive: true });
-  const tag = VERIFY ? "verify" : NOKEY ? "nokey" : SHOTMODE ? "shot" : MSGMODE ? "msg" : "smoke";
+  const tag = VERIFY ? "verify" : NOKEY ? "nokey" : SHOTMODE ? "shot" : MSGMODE ? "msg" : LISTENMODE ? "listen" : "smoke";
   const res = { mode: tag, hotkey: shortcutOk, alwaysOnTop: win.isAlwaysOnTop(), keyPresent: !!process.env.TYPESAFE_API_KEY };
   const js = (c) => win.webContents.executeJavaScript(c);
   try {
-    if (MSGMODE) {
+    if (LISTENMODE) {
+      // Scripted meeting fed as rolling caption windows, the way Live Captions shows text. No audio, no real meeting content.
+      const meeting = "Okay everyone thanks for joining. Today we cover the Copilot rollout and the Intune kiosk migration. Sarah has the plant four update ready and the migration is at eighty percent. " +
+        "Anson can you send the Copilot usage report to Claudia by Friday. Claudia will book the room for next week. The budget sheet is with Sarah. " +
+        "That was a great game last night. Moving on, the agent governance review is Thursday and Francis wants a short summary before then.";
+      const words = meeting.split(/\s+/), WIN = 28, STEP = 5;
+      res.start = await toggleListen();
+      for (let end = STEP; end < words.length + STEP; end += STEP) {
+        const e = Math.min(end, words.length);
+        listen.feed(words.slice(Math.max(0, e - WIN), e).join(" "));
+        await sleep(700);
+      }
+      for (let i = 0; i < 45 && listen.judging; i++) await sleep(1000);
+      await sleep(1500);
+      res.statusBeforeStop = listen.status();
+      res.badgeItems = badgeItems.map((i) => ({ type: i.type, action: i.action, detail: i.detail, quote: i.quote.slice(0, 80), conf: i.confidence }));
+      if (badge && !badge.isDestroyed()) { await sleep(600); fs.writeFileSync(path.join(out, "listen-badge.png"), (await badge.webContents.capturePage()).toPNG()); }
+      res.stop = await toggleListen();
+      res.transcriptWordsAfterStop = listen.transcript.total;
+      res.allActions = allActions.map((i) => ({ type: i.type, action: i.action, conf: i.confidence }));
+      res.titleAfter = win.getTitle();
+    } else if (MSGMODE) {
       await sleep(20000);   // let the spare claude process connect to the Microsoft 365 connector
       res.q1 = await js(`window.__smoke("Find the email about Copilot adoption")`);
       res.open = await js(`window.__smokeMsgAction(0, "open")`);
@@ -325,9 +407,16 @@ app.whenReady().then(() => {
       try { const r = await captureScreen(); win.webContents.send("shot:ready", r); } catch (e) { win.webContents.send("shot:ready", { error: String(e.message || e) }); }
     })) { console.log(`[hotkey] screenshot ${k}`); break; }
   }
+  if (!ANY_SMOKE) {
+    if (globalShortcut.register(cfg.listenHotkey, () => { toggleListen(); })) console.log(`[hotkey] listen ${cfg.listenHotkey}`);
+    if (globalShortcut.register(cfg.badgeHideHotkey, toggleBadge)) console.log(`[hotkey] hide/show action badge ${cfg.badgeHideHotkey}`);
+  }
   if (!NOKEY) router.route("warm up", { timeoutMs: cfg.jevWarmupMs }).then((r) => console.log(`[jev] warm-up ${r.error ? "failed: " + r.error : r.ms + "ms"}`));
   if (ANY_SMOKE) win.webContents.once("did-finish-load", () => setTimeout(smoke, 500));
 });
 app.on("second-instance", () => { if (win) showWin(); });
 app.on("window-all-closed", () => app.quit());
+app.on("before-quit", (e) => {   // end an active listening session cleanly (closes Live Captions if we opened it, wipes the transcript)
+  if (listen && listen.state !== "idle" && !quitting) { e.preventDefault(); quitting = true; listen.stop().catch(() => {}).finally(() => app.quit()); }
+});
 app.on("will-quit", () => { try { if (shot) fs.rmSync(shot.path, { force: true }); fs.rmSync(SHOT_DIR, { recursive: true, force: true }); } catch {} globalShortcut.unregisterAll(); try { finder.stop(); } catch {} try { messages.stopWarm(); } catch {} try { db?.close(); } catch {} });

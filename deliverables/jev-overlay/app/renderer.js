@@ -220,8 +220,34 @@
     clearInterval(timer); streaming = false; busy = false; setStatus(`Done in ${(e.ms / 1000).toFixed(1)} s`);
   }
 
+  // ---------- listen mode ----------
+  const listenChip = $("listen-chip");
+  function onListenStatus(s) {
+    const on = ["starting", "needs-consent", "listening", "stopping"].includes(s.state);
+    $("btn-listen").textContent = on ? "Stop listening" : "Listen";
+    listenChip.hidden = !on;
+    const msg = { starting: "Starting Live Captions…", "needs-consent": "Live Captions is asking for consent. Accept its prompt once, yourself.", listening: `Listening · ${s.words} words · ${s.actions} action${s.actions === 1 ? "" : "s"}${s.judging ? " · checking" : ""}${s.lastErr ? " · last check failed" : ""}`, stopping: "Wrapping up…" }[s.state] || "";
+    listenChip.textContent = msg;
+    reportHeight();
+  }
+  function onListenEnded(e) {
+    const wrap = document.createElement("div"); wrap.className = "summary";
+    const h = document.createElement("h3"); h.textContent = e.actions.length ? `Meeting actions for you (${e.actions.length})` : "Nothing actionable for you this meeting"; wrap.append(h);
+    if (e.actions.length) {
+      const ol = document.createElement("ol");
+      for (const a of e.actions) { const li = document.createElement("li"); li.textContent = a.action + (a.detail ? ` (${a.detail})` : ""); ol.append(li); }
+      wrap.append(ol);
+      wrap.append(button("Copy list", async (b) => { const ok = await window.overlay.listenCopyAll(); b.textContent = ok ? "Copied" : "Nothing to copy"; setTimeout(() => { b.textContent = "Copy list"; }, 1800); }));
+    }
+    const s = document.createElement("div"); s.className = "sub"; s.textContent = "The transcript was kept in memory only and is now discarded. Nothing was recorded or saved."; wrap.append(s);
+    showView("chat"); thread.appendChild(wrap); scrollEnd();
+  }
+  $("btn-listen").addEventListener("click", () => window.overlay.listenToggle());
+
   window.overlay.onEvent((e) => {
-    if (e.type === "msg-start") {
+    if (e.type === "listen-status") onListenStatus(e);
+    else if (e.type === "listen-ended") onListenEnded(e);
+    else if (e.type === "msg-start") {
       busy = true; streaming = true; t0 = Date.now(); clearInterval(timer);
       const upd = (what) => setStatus(`Searching ${what || "mail and chats"}… ${((Date.now() - t0) / 1000).toFixed(0)} s  (Esc to stop)`);
       let what = ""; window.__msgWhat = (w) => { what = w; }; upd("");

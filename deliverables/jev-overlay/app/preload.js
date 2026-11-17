@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld("overlay", {
   clearShot: () => ipcRenderer.invoke("shot:clear"),
   injectShot: (dataUrl) => ipcRenderer.invoke("shot:inject", dataUrl),   // only has a handler in test mode
   onShotReady: (fn) => { const l = (_e, d) => fn(d); ipcRenderer.on("shot:ready", l); return () => ipcRenderer.removeListener("shot:ready", l); },
+  listenToggle: () => ipcRenderer.invoke("listen:toggle"),
+  listenCopyAll: () => ipcRenderer.invoke("listen:copyAll"),
   msgAction: (id, action) => ipcRenderer.invoke("msg:action", { id, action }),
   fileAction: (id, action) => ipcRenderer.invoke("file:action", { id, action }),
   dragFile: (id) => ipcRenderer.send("file:drag", id),
