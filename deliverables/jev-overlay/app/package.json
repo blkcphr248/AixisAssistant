@@ -1,0 +1,14 @@
+{
+  "name": "jev-overlay",
+  "version": "0.1.0",
+  "description": "Personal overlay assistant: Claude answers, Jev routes (Phase 1: shell, hotkey, streamed answers, SQLite history)",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke"
+  },
+  "devDependencies": {
+    "electron": "45.3.3"
+  }
+}
