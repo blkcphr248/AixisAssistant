@@ -63,7 +63,10 @@ async function copyText(text) {
     document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); document.body.removeChild(ta); return ok;
   } catch(e) { return false; }
 }
-function pearson(a, b) {
+function pearson(a0, b0) {
+  const idx = a0.map((_, i) => i).filter(i => a0[i] != null && b0[i] != null);
+  const a = idx.map(i => a0[i]), b = idx.map(i => b0[i]);
+  if (a.length < 3) return 0;
   const n = a.length, ma = a.reduce((s,x)=>s+x,0)/n, mb = b.reduce((s,x)=>s+x,0)/n;
   let num = 0, da = 0, db = 0;
   for (let i = 0; i < n; i++) { num += (a[i]-ma)*(b[i]-mb); da += (a[i]-ma)**2; db += (b[i]-mb)**2; }
@@ -232,15 +235,15 @@ const govScore = (agents, alerts) => {
 function computeMetrics(d, now, T0) {
   const { approaching, breached } = ticketsAtRisk(d.tickets, now, T0);
   const resp = d.trend[d.trend.length-1].response;
-  const cap = d.capacity.reduce((s,p)=>s+p.bau+p.ai,0) / d.capacity.length;
+  const cap = d.override?.cap ?? (d.capacity.length ? d.capacity.reduce((s,p)=>s+p.bau+p.ai,0) / d.capacity.length : 0);
   const over95 = d.capacity.filter(p => p.bau + p.ai > 95);
   const activeAgents = d.agents.filter(a => a.status === 'Active').length;
   const activeVx = d.vertex.filter(v => v.status === 'Active').length;
   const vxSpend = d.vertex.reduce((s,v)=>s+v.spend,0);
   const spend = d.azure.spend + vxSpend + d.licenseCost;
-  const savings = d.roi.hoursSaved * d.roi.rate;
+  const savings = d.override?.savings ?? d.roi.hoursSaved * d.roi.rate;
   return {
-    approaching, breached, resp,
+    approaching: d.override?.atRisk ?? approaching, breached, resp,
     sla: d.sla.base - breached * 0.5,
     cap, over95,
     activeFleet: activeAgents + activeVx, totalFleet: d.agents.length + d.vertex.length,
@@ -249,6 +252,91 @@ function computeMetrics(d, now, T0) {
   };
 }
 const toneFor = (v, good, warn, higherBetter = true) => higherBetter ? (v >= good ? 'ok' : v >= warn ? 'warn' : 'bad') : (v <= good ? 'ok' : v <= warn ? 'warn' : 'bad');
+
+/* ───────────────────────── Local API payload mapper ─────────────────────────
+   Accepts the nested payload (kpis, microsoftStack, googleStack, projectManagement,
+   itsm, commsTriage, vendorsAndRoi) and maps each section it contains onto the
+   dashboard's internal shape. Sections missing from the payload keep their current
+   (simulated) values. Assumptions where the payload has no field:
+   - burnoutRisk Low/Medium/High -> 2 / 5.5 / 8 after-hours hours
+   - count-only fields (shadowAiAlerts, driveDlpFlags, appsScriptAutomations) become placeholder rows
+   - calendar: 1 hr per exec sync; meeting and deep-work hours spread evenly Mon-Fri
+   - vendor score (0-100) fills all four scorecard criteria as score/10
+   - ticket SLA total: P1 60 min, P2 120 min, else 240 min
+   - ticket / message clocks restart from the value in each poll */
+function mapPayload(j, d, T0) {
+  const f = Date.now(), out = { ...d }, ov = { ...(d.override || {}) };
+  const k = j.kpis || {}, ms = j.microsoftStack || {}, gs = j.googleStack || {}, pm = j.projectManagement || {}, it = j.itsm || {}, cm = j.commsTriage || {};
+  const arr = x => Array.isArray(x) ? x : null;
+  const prevStatus = list => Object.fromEntries((list || []).map(x => [x.id, x.status]));
+
+  if (k.slaCompliancePct != null) out.sla = { base: k.slaCompliancePct };
+  if (k.teamCapacityPct != null) ov.cap = k.teamCapacityPct;
+  if (k.ticketsAtRisk != null) ov.atRisk = k.ticketsAtRisk;
+  if (k.mtdRoiSavings != null) ov.savings = k.mtdRoiSavings;
+
+  if (arr(ms.agent365)) out.agents = ms.agent365.map(a => ({ id:a.id, name:a.name, platform:a.platform || 'Agent 365', owner:a.owner || 'Unassigned', risk:a.risk || 'Medium', ca:a.caPolicy || 'Not covered', cost:a.mtdCost || 0, status:a.status || 'Active' }));
+  const sq = ms.vivaInsights && arr(ms.vivaInsights.squads);
+  if (sq) out.squads = sq.map(q => ({ name:q.name, focus:q.focusHrs || 0, meetings:q.meetingHrs || 0, afterHours:q.afterHours ?? ({ Low:2, Medium:5.5, High:8 }[q.burnoutRisk] ?? 3), saved:q.copilotHrsSaved || 0 }));
+  if (ms.azureAiSpend != null) out.azure = { ...d.azure, spend: ms.azureAiSpend };
+  if (ms.shadowAiAlerts != null) {
+    const ps = prevStatus(d.alerts);
+    out.alerts = Array.from({ length: ms.shadowAiAlerts }, (_, i) => ({ id:'api-sh' + i, kind:'Shadow AI OAuth grant', detail:'Flagged by the API. Detail is not in the payload.', sev:'Medium', status: ps['api-sh' + i] || 'open' }));
+  }
+
+  if (arr(gs.vertexEndpoints)) {
+    const ps = prevStatus(d.vertex);
+    out.vertex = gs.vertexEndpoints.map(v => ({ id:v.id, name:v.model, kind:'Vertex endpoint', useCase:v.useCase || '', latency:v.latencyMs || 0, spend:v.mtdCost || 0, dlp:v.dlpStatus || 'Review needed', status: v.status || ps[v.id] || 'Active' }));
+  }
+  if (gs.workspaceAi) {
+    const w = gs.workspaceAi;
+    out.gws = { licensed: w.totalLicensedSeats ?? d.gws.licensed, active: w.geminiActiveSeats ?? d.gws.active };
+    if (w.driveDlpFlags != null) out.driveFlags = Array.from({ length: w.driveDlpFlags }, (_, i) => ({ id:'api-d' + i, item:'Flagged item ' + (i + 1), owner:'Not in payload', issue:'Reported by the API as a Drive DLP flag', sev:'High' }));
+    if (w.appsScriptAutomations != null) {
+      const ps = prevStatus(d.automations);
+      out.automations = Array.from({ length: w.appsScriptAutomations }, (_, i) => ({ id:'api-s' + i, name:'Automation #' + (i + 1), type:'Apps Script', owner:'Not in payload', runs:0, scopes:'Not in payload', status: ps['api-s' + i] || 'Unreviewed' }));
+    }
+  }
+
+  if (arr(pm.platformSummary)) {
+    out.platformOnTrack = {}; out.platformUnits = {}; out.platformBlocked = {};
+    pm.platformSummary.forEach(p => { out.platformOnTrack[p.platform] = p.onTrackPct; out.platformUnits[p.platform] = p.activeSprints + ' sprints'; out.platformBlocked[p.platform] = p.blockedItems; });
+  }
+  if (arr(pm.teamCapacity)) out.capacity = pm.teamCapacity.map(p => ({ name:p.name, bau:p.bauPct || 0, ai:p.innovationPct || 0 }));
+  if (arr(pm.blockers)) out.blockers = pm.blockers.map(b => ({ id:b.id, platform:b.platform, title:b.title, owner:b.owner, days:b.daysBlocked || 0, escalated: (d.blockers.find(x => x.id === b.id) || {}).escalated }));
+
+  if (arr(it.slaTrend)) {
+    out.trend = it.slaTrend.map(t => ({ day:t.day, response:t.responseMins, sla:t.slaPct, velocity: t.velocity ?? null }));
+    out.deflection = it.slaTrend.map(t => ({ day:t.day, deflected:t.aiDeflected ?? 0, escalated: t.humanEscalated ?? null }));
+  }
+  if (k.avgResponseTimeMins != null) out.trend = out.trend.map((t, i, a) => i === a.length - 1 ? { ...t, response: k.avgResponseTimeMins } : t);
+  if (arr(it.atRiskTickets)) out.tickets = it.atRiskTickets.map(t => ({ id:t.id, pri:t.priority, title:t.title, assignee:t.assignee || 'Unassigned', remaining: t.minsRemaining + (f - T0) / 60000, total: ({ P1:60, P2:120 })[t.priority] || 240, state: t.state || 'Open' }));
+
+  if (arr(cm.pendingMessages)) {
+    const key = m => m.source + '|' + m.sender + '|' + m.subject;
+    const done = Object.fromEntries((d.stake || []).map(s => [s.key || '', s.done]));
+    out.stake = cm.pendingMessages.map((m, i) => ({ id:'p' + i, key:key(m), ch:m.source, from:m.sender, role:m.role || '', subject:m.subject, wait: m.waitHours * 60 - (f - T0) / 60000, pri: m.urgency === 'High' ? 'High' : 'Medium', done: !!done[key(m)] }));
+  }
+  if (cm.calendarAudit) {
+    const c = cm.calendarAudit, exec = c.execSyncs || 0, other = Math.max(0, (c.meetingHours || 0) - exec), days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const keep = Object.fromEntries((d.blocks || []).map(b => [b.id, b.protectedBlock]));
+    out.cal = days.map(day => ({ day, exec: exec / 5, other: other / 5 }));
+    out.blocks = days.map((day, i) => ({ id:'api-f' + i, day, time:'API aggregate', title:'Deep work (spread evenly)', hrs:(c.deepWorkHours || 0) / 5, protectedBlock: keep['api-f' + i] !== false }));
+  }
+  if (cm.executiveBrief) out.apiBrief = cm.executiveBrief;
+
+  if (arr(j.vendorsAndRoi)) {
+    out.vendors = j.vendorsAndRoi.map((v, i) => { const s = (v.score || 0) / 10; return { id:'apiv' + i, name:v.vendor, cap:s, sec:s, integ:s, cost:s, monthly:v.cost || 0, stage:v.stage }; });
+    const hrs = j.vendorsAndRoi.reduce((s, v) => s + (v.hoursSaved || 0), 0);
+    if (hrs) out.roi = { ...d.roi, hoursSaved: hrs };
+  }
+  if (k.mtdAiSpend != null) {
+    const vx = out.vertex.reduce((s, v) => s + v.spend, 0);
+    out.licenseCost = Math.max(0, k.mtdAiSpend - out.azure.spend - vx);
+  }
+  out.override = ov;
+  return out;
+}
 
 /* ───────────────────────── contexts ───────────────────────── */
 const DCtx = createContext(null);
@@ -353,7 +441,7 @@ function buildBrief(d, m) {
     { area:'Comms & calendar', tone: waiting > 2 ? 'warn' : 'ok', text:`${waiting} high-priority message(s) waiting${oldest ? `, oldest from ${oldest.from} (${oldest.role})` : ''}.` }
   ];
 }
-const briefText = (d, m) => '**AI Morning Executive Brief**\n' + buildBrief(d, m).map(b => `• **${b.area}:** ${b.text}`).join('\n');
+const briefText = (d, m) => '**AI Morning Executive Brief**\n' + (d.apiBrief ? d.apiBrief + '\n' : '') + buildBrief(d, m).map(b => `• **${b.area}:** ${b.text}`).join('\n');
 
 function buildReport(d, m, calc) {
   const mon = new Date(); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
@@ -382,7 +470,7 @@ ${br.map(b => `- **${b.area}:** ${b.text}`).join('\n')}
 
 ## 1. Executive Overview & ROI
 - Response time vs. sprint velocity correlation (7 days): r = ${calc.corr.toFixed(2)}
-- Realized savings: ${d.roi.hoursSaved.toLocaleString()} hrs at ${money(d.roi.rate)}/hr = ${money(m.savings)} per month
+- Realized savings: ${money(m.savings)} per month (${d.roi.hoursSaved.toLocaleString()} hrs saved)
 - AI spend: Azure ${money(d.azure.spend)}, Vertex ${money(m.vxSpend)}, licenses ${money(d.licenseCost)}
 
 ## 2. Microsoft 365, Entra ID & Agent 365
@@ -405,7 +493,7 @@ ${Object.keys(d.platformOnTrack).map(p => `- ${p}: ${d.platformUnits[p]}, ${byPl
 
 ## 5. ITSM & Escalations
 - P1/P2 under watch: ${d.tickets.length}; ${m.breached} breached, ${m.approaching} approaching
-- 7-day AI deflection: ${defl} deflected vs ${esc} escalated (${Math.round(defl / (defl + esc) * 100)}% deflection)
+- AI deflection (${d.deflection.length}d): ${defl} deflected${d.deflection.every(x => x.escalated != null) ? ` vs ${esc} escalated (${Math.round(defl / (defl + esc) * 100)}% deflection)` : ' (escalation counts not in feed)'}
 - Open escalations: ${open.length} (${open.filter(e => e.pri === 'P1').length} P1)
 
 ## 6. Comms & Calendar
@@ -504,6 +592,7 @@ function Overview({ metrics: m }) {
       </Card>
 
       <Card title="AI Morning Executive Brief" icon="Sparkles" right={<CopyBtn getText={() => briefText(d, m)} label="Copy Brief for Teams" />}>
+        {d.apiBrief && <p className="mb-3 rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-[13px] text-slate-300"><span className="mr-1.5 text-[11px] font-semibold uppercase tracking-wider text-cyan-400">From API</span>{d.apiBrief}</p>}
         <ul className="space-y-2.5">
           {brief.map(b => (
             <li key={b.area} className="flex gap-2.5">
@@ -602,7 +691,7 @@ function M365() {
                 <Td className="text-slate-400">{a.platform}</Td>
                 <Td className={a.owner === 'Unassigned' ? 'font-medium text-rose-300' : 'text-slate-300'}>{a.owner}</Td>
                 <Td><Badge tone={sevTone(a.risk)}>{a.risk}</Badge></Td>
-                <Td><Badge tone={ca[a.ca]}>{a.ca}</Badge></Td>
+                <Td><Badge tone={ca[a.ca] || 'mute'}>{a.ca}</Badge></Td>
                 <Td className="tnum text-slate-300">{money(a.cost)}</Td>
                 <Td><Badge tone={a.status === 'Active' ? 'ok' : 'bad'}>{a.status}</Badge></Td>
                 <Td className="text-right">{a.status === 'Active' ? <Btn v="bad" icon="Ban" onClick={() => toggleAgent(a.id)}>Quarantine</Btn> : <Btn v="ok" icon="Play" onClick={() => toggleAgent(a.id)}>Enable</Btn>}</Td>
@@ -677,7 +766,7 @@ function Google({ metrics: m }) {
                 <Td className="text-slate-400">{v.useCase}</Td>
                 <Td className={'tnum ' + (v.latency > 2000 ? 'text-rose-300' : v.latency > 1000 ? 'text-amber-300' : 'text-slate-300')}>{v.latency.toLocaleString()} ms</Td>
                 <Td className="tnum text-slate-300">{money(v.spend)}</Td>
-                <Td><Badge tone={dlpTone[v.dlp]}>{v.dlp}</Badge></Td>
+                <Td><Badge tone={dlpTone[v.dlp] || 'mute'}>{v.dlp}</Badge></Td>
                 <Td><Badge tone={v.status === 'Active' ? 'ok' : 'mute'}>{v.status}</Badge></Td>
                 <Td className="text-right"><div className="flex justify-end"><Switch on={v.status === 'Active'} onClick={() => toggleV(v.id)} label={'Toggle ' + v.name} /></div></Td>
               </tr>
@@ -751,7 +840,7 @@ function Projects({ metrics: m }) {
     <div className="grid gap-4 xl:grid-cols-3">
       <div className="grid gap-4 sm:grid-cols-2 xl:col-span-3 xl:grid-cols-4">
         {plats.map(p => {
-          const blocked = d.blockers.filter(b => b.platform === p).length, ot = d.platformOnTrack[p];
+          const blocked = d.platformBlocked?.[p] ?? d.blockers.filter(b => b.platform === p).length, ot = d.platformOnTrack[p];
           return (
             <Card key={p}>
               <div className="flex items-center justify-between"><div className="flex items-center gap-2 text-sm font-semibold text-slate-100"><Ic n={icons[p]} size={16} className="text-cyan-400" />{p}</div><Badge tone={toneFor(ot, 80, 70)}>{ot}% on track</Badge></div>
@@ -844,9 +933,11 @@ function ITSM({ T0 }) {
   const { data: d, set } = useD();
   const [pri, setPri] = useState('All');
   const [st, setSt] = useState('All');
-  const chart = d.deflection.map((x, i) => ({ ...x, response: d.trend[i].response }));
-  const dTot = chart.reduce((s, x) => s + x.deflected, 0), eTot = chart.reduce((s, x) => s + x.escalated, 0);
-  const rate = Math.round(dTot / (dTot + eTot) * 100);
+  const chart = d.deflection.map((x, i) => ({ ...x, response: d.trend[i]?.response }));
+  const last = d.trend[d.trend.length - 1];
+  const dTot = chart.reduce((s, x) => s + x.deflected, 0), eTot = chart.reduce((s, x) => s + (x.escalated || 0), 0);
+  const hasEsc = chart.every(x => x.escalated != null);
+  const rate = hasEsc && dTot + eTot ? Math.round(dTot / (dTot + eTot) * 100) : null;
   const rows = d.escalations.filter(e => (pri === 'All' || e.pri === pri) && (st === 'All' || e.status === st));
   const resolve = id => set('escalations', a => a.map(x => x.id === id ? { ...x, status: 'Resolved' } : x));
   const stTone = { Open:'bad', Assigned:'info', 'Pending Vendor':'warn', 'Awaiting Approval':'warn', Resolved:'ok' };
@@ -857,7 +948,7 @@ function ITSM({ T0 }) {
       </Card>
 
       <Card className="xl:col-span-2" title="AI ticket deflection & response-time trend" icon="Bot"
-        right={<div className="flex gap-1.5"><Badge tone="ok">{rate}% deflected (7d)</Badge><Badge tone="info">{dTot} AI · {eTot} human</Badge></div>}>
+        right={<div className="flex gap-1.5"><Badge tone={rate == null ? 'mute' : 'ok'}>{rate == null ? 'Deflection rate n/a' : rate + '% deflected (' + chart.length + 'd)'}</Badge><Badge tone="info">{dTot} AI{hasEsc ? ' · ' + eTot + ' human' : ''}</Badge></div>}>
         <ChartBox h="h-72">
           <ComposedChart data={chart} margin={{ top:8, right:8, left:-8, bottom:0 }}>
             <CartesianGrid stroke="#1e293b" vertical={false} />
@@ -875,11 +966,11 @@ function ITSM({ T0 }) {
 
       <Card title="MTTR snapshot" icon="Gauge">
         <div className="space-y-3 text-[13px]">
-          {[['Mean response now', d.trend[6].response.toFixed(1) + ' min', toneFor(d.trend[6].response, 30, 33, false)],
-            ['7-day average', (d.trend.reduce((s, x) => s + x.response, 0) / 7).toFixed(1) + ' min', 'info'],
+          {[['Mean response now', last.response.toFixed(1) + ' min', toneFor(last.response, 30, 33, false)],
+            [d.trend.length + '-day average', (d.trend.reduce((s, x) => s + x.response, 0) / d.trend.length).toFixed(1) + ' min', 'info'],
             ['Worst day', Math.max(...d.trend.map(x => x.response)).toFixed(1) + ' min', 'warn'],
-            ['Deflection rate', rate + '%', toneFor(rate, 65, 50)],
-            ['Days over SLA target', d.trend.filter(x => x.response > SLA_TARGET_MIN).length + ' of 7', 'warn']].map(([k, v, t]) => (
+            ['Deflection rate', rate == null ? 'n/a' : rate + '%', rate == null ? 'mute' : toneFor(rate, 65, 50)],
+            ['Days over SLA target', d.trend.filter(x => x.response > SLA_TARGET_MIN).length + ' of ' + d.trend.length, 'warn']].map(([k, v, t]) => (
             <div key={k} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"><span className="text-slate-400">{k}</span><Badge tone={t}>{v}</Badge></div>
           ))}
         </div>
@@ -1061,7 +1152,7 @@ function App() {
         const r = await fetch(API_URL, { signal: ctrl.signal }); clearTimeout(to);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json(); if (dead) return;
-        setData(d => ({ ...d, ...j })); setApiState('connected'); setLastSync(new Date());
+        setData(d => (j && (j.kpis || j.microsoftStack || j.googleStack || j.projectManagement || j.itsm || j.commsTriage || j.vendorsAndRoi) ? mapPayload(j, d, T0) : { ...d, ...j })); setApiState('connected'); setLastSync(new Date());
       } catch (e) { clearTimeout(to); if (!dead) setApiState('fallback'); }
       if (!dead) timer = setTimeout(load, 15000);
     };
