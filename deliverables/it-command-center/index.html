@@ -1,0 +1,1138 @@
+<title>IT Command Center</title>
+<style>
+  :root { color-scheme: dark; --bg:#020617; --fg:#e2e8f0; }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--fg); font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 14px; overflow: hidden; }
+  #root { height: 100%; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+  input[type=range] { accent-color: #22d3ee; }
+  @keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  .live-dot { animation: pulse-dot 2s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prop-types/15.8.1/prop-types.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-is@18.3.1/umd/react-is.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/recharts@2.12.7/umd/Recharts.js"></script>
+<script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
+
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useMemo, useEffect, useRef, useContext, createContext } = React;
+const { ResponsiveContainer, ComposedChart, BarChart, Bar, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine } = Recharts;
+const LU = window.lucideReact || {};
+
+/* ───────────────────────── constants & helpers ───────────────────────── */
+const API_URL = 'http://localhost:8000/api/dashboard';
+const SLA_TARGET_MIN = 30;
+const C = { cyan:'#22d3ee', emerald:'#34d399', amber:'#fbbf24', rose:'#fb7185', violet:'#a78bfa', sky:'#38bdf8', slate:'#64748b' };
+const AX = { tick:{ fill:'#94a3b8', fontSize:11 }, stroke:'#334155' };
+const TT = { contentStyle:{ background:'#0f172a', border:'1px solid #334155', borderRadius:8, fontSize:12 }, labelStyle:{ color:'#cbd5e1' }, itemStyle:{ color:'#e2e8f0' }, cursor:{ fill:'rgba(148,163,184,.08)' } };
+const TONES = {
+  ok:'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30',
+  warn:'bg-amber-500/15 text-amber-300 ring-amber-500/30',
+  bad:'bg-rose-500/15 text-rose-300 ring-rose-500/30',
+  info:'bg-sky-500/15 text-sky-300 ring-sky-500/30',
+  mute:'bg-slate-700/40 text-slate-300 ring-slate-600/40'
+};
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const moneyK = n => n >= 1000 ? '$' + (n/1000).toFixed(1) + 'k' : '$' + Math.round(n);
+const NAV = [
+  { id:'overview', label:'Executive Overview', icon:'LayoutDashboard' },
+  { id:'m365',     label:'M365 · Entra · Agent 365', icon:'Shield' },
+  { id:'google',   label:'Google & Vertex AI', icon:'Cloud' },
+  { id:'projects', label:'Project Delivery', icon:'Kanban' },
+  { id:'itsm',     label:'ITSM · ServiceNow', icon:'Ticket' },
+  { id:'comms',    label:'Comms & Calendar', icon:'Mail' }
+];
+const pageFromHash = () => { try { const h = location.hash.replace('#',''); return NAV.some(n => n.id === h) ? h : 'overview'; } catch(e) { return 'overview'; } };
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch(e) {}
+  try {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); document.body.removeChild(ta); return ok;
+  } catch(e) { return false; }
+}
+function pearson(a, b) {
+  const n = a.length, ma = a.reduce((s,x)=>s+x,0)/n, mb = b.reduce((s,x)=>s+x,0)/n;
+  let num = 0, da = 0, db = 0;
+  for (let i = 0; i < n; i++) { num += (a[i]-ma)*(b[i]-mb); da += (a[i]-ma)**2; db += (b[i]-mb)**2; }
+  return da && db ? num / Math.sqrt(da*db) : 0;
+}
+const fmtWait = m => { m = Math.round(m); return m >= 60 ? Math.floor(m/60) + 'h ' + String(m%60).padStart(2,'0') + 'm' : m + 'm'; };
+
+/* ───────────────────────── simulated telemetry ───────────────────────── */
+function makeSim(T0) {
+  const days = [];
+  for (let i = 6; i >= 0; i--) days.push(new Date(T0 - i*864e5).toLocaleDateString('en-US', { weekday:'short' }));
+  const resp = [27.4,29.8,33.6,31.2,26.9,28.4,28.1], vel = [46,43,38,41,48,45,47], sla = [95.8,94.9,92.1,93.7,96.2,95.1,94.6];
+  const defl = [118,131,142,127,150,162,171], esc = [64,71,88,79,58,52,49];
+  return {
+    trend: days.map((d,i) => ({ day:d, response:resp[i], velocity:vel[i], sla:sla[i] })),
+    sla: { base: 94.6 },
+    licenseCost: 22400,
+    roi: { hoursSaved: 2840, rate: 64 },
+    agents: [
+      { id:'a1', name:'HR Policy Copilot', platform:'Copilot Studio', owner:'Joanna Pike (HR)', risk:'Low', ca:'Enforced', cost:1240, status:'Active' },
+      { id:'a2', name:'IT Helpdesk Agent', platform:'Copilot Studio', owner:'Priya Raman', risk:'Medium', ca:'Enforced', cost:3860, status:'Active' },
+      { id:'a3', name:'Foundry RAG · Quality Docs', platform:'Azure AI Foundry', owner:'Tomás Weber', risk:'Medium', ca:'Enforced', cost:6420, status:'Active' },
+      { id:'a4', name:'Contract Review Agent', platform:'Azure AI Foundry', owner:'Unassigned', risk:'High', ca:'Report-only', cost:4980, status:'Active' },
+      { id:'a5', name:'Sales Quote Assistant', platform:'Copilot Studio', owner:'Nadia Rahman (Sales Ops)', risk:'High', ca:'Not covered', cost:2150, status:'Active' },
+      { id:'a6', name:'Meeting Recap Agent', platform:'M365 Agent', owner:'Hannah Cho', risk:'Low', ca:'Enforced', cost:890, status:'Active' },
+      { id:'a7', name:'Epicor Order Status Agent', platform:'Azure AI Foundry', owner:'Marcus Bell', risk:'Critical', ca:'Report-only', cost:5310, status:'Active' },
+      { id:'a8', name:'Finance Close Analyst', platform:'M365 Agent', owner:'Dana Nakamura (Finance)', risk:'High', ca:'Enforced', cost:3720, status:'Active' },
+      { id:'a9', name:'Plant Safety Q&A', platform:'Copilot Studio', owner:'Omar Haddad (EHS)', risk:'Medium', ca:'Enforced', cost:1030, status:'Quarantined' }
+    ],
+    squads: [
+      { name:'Platform Eng', focus:14.2, meetings:11.5, afterHours:3.1, saved:46 },
+      { name:'Service Desk', focus:9.8, meetings:14.1, afterHours:7.8, saved:38 },
+      { name:'Data & BI', focus:18.4, meetings:8.2, afterHours:2.2, saved:61 },
+      { name:'Security Ops', focus:11.6, meetings:10.9, afterHours:5.4, saved:29 },
+      { name:'Apps & ERP', focus:12.9, meetings:13.6, afterHours:6.9, saved:35 },
+      { name:'Infrastructure', focus:10.4, meetings:12.2, afterHours:8.6, saved:24 }
+    ],
+    azure: { budget: 42000, spend: 31850 },
+    alerts: [
+      { id:'g1', kind:'Shadow AI OAuth grant', detail:'Finance user granted Files.Read.All to "NotesGPT" (unverified publisher).', sev:'High', status:'open' },
+      { id:'g2', kind:'Unassigned agent owner', detail:'Contract Review Agent has no owner in the Agent 365 registry.', sev:'High', status:'open' },
+      { id:'g3', kind:'Token cap approaching', detail:'Foundry deployment "gpt-4o-eng" at 88% of its monthly token cap.', sev:'Medium', status:'open' },
+      { id:'g4', kind:'Shadow AI OAuth grant', detail:'Meeting-bot app requests Calendars.ReadWrite for 14 users.', sev:'Medium', status:'open' },
+      { id:'g5', kind:'Conditional Access gap', detail:'Sales Quote Assistant is outside every CA policy.', sev:'High', status:'open' }
+    ],
+    vertex: [
+      { id:'v1', name:'gemini-1.5-pro', kind:'Gemini endpoint', useCase:'Executive document summarization', latency:820, spend:2140, dlp:'Compliant', status:'Active' },
+      { id:'v2', name:'gemini-1.5-flash', kind:'Gemini endpoint', useCase:'Helpdesk ticket triage classifier', latency:240, spend:780, dlp:'Compliant', status:'Active' },
+      { id:'v3', name:'rag-sop-pipeline', kind:'RAG pipeline', useCase:'SOP knowledge retrieval (Vertex AI Search)', latency:610, spend:1920, dlp:'Compliant', status:'Active' },
+      { id:'v4', name:'text-embedding-docs', kind:'Embedding model', useCase:'Nightly embedding index refresh', latency:130, spend:340, dlp:'Compliant', status:'Active' },
+      { id:'v5', name:'imagen-3', kind:'Model Garden', useCase:'Marketing asset generation', latency:2950, spend:1260, dlp:'Review needed', status:'Paused' },
+      { id:'v6', name:'automl-demand-forecast', kind:'AutoML', useCase:'Demand forecasting for planning', latency:410, spend:2380, dlp:'Compliant', status:'Active' },
+      { id:'v7', name:'gemini-ocr-invoices', kind:'Gemini endpoint', useCase:'Invoice field extraction', latency:1080, spend:1640, dlp:'DLP gap', status:'Active' }
+    ],
+    gws: { licensed:1180, active:742 },
+    driveFlags: [
+      { id:'d1', item:'Q4 pricing deck', owner:'Sales', issue:'Public link, no expiry', sev:'High' },
+      { id:'d2', item:'Supplier banking details.xlsx', owner:'Finance', issue:'Shared with 3 external domains', sev:'High' },
+      { id:'d3', item:'Plant 2 SOP folder', owner:'Operations', issue:'"Anyone in org" edit access', sev:'Medium' },
+      { id:'d4', item:'Candidate pipeline sheet', owner:'HR', issue:'External editor, 90+ days stale', sev:'Medium' },
+      { id:'d5', item:'Brand asset library', owner:'Marketing', issue:'Agency access not reviewed', sev:'Low' }
+    ],
+    automations: [
+      { id:'s1', name:'PO approval router', type:'Apps Script', owner:'Procurement', runs:4120, scopes:'Gmail, Sheets', status:'Reviewed' },
+      { id:'s2', name:'Safety walk-through app', type:'AppSheet', owner:'EHS', runs:980, scopes:'Drive, Sheets', status:'Reviewed' },
+      { id:'s3', name:'Lead scoring sync', type:'Apps Script', owner:'Sales Ops', runs:7310, scopes:'Gmail, Calendar, external API', status:'Unreviewed' },
+      { id:'s4', name:'Timesheet reminder bot', type:'Apps Script', owner:'HR', runs:2210, scopes:'Gmail', status:'Unreviewed' },
+      { id:'s5', name:'Inventory count app', type:'AppSheet', owner:'Warehouse', runs:1540, scopes:'Sheets', status:'Reviewed' },
+      { id:'s6', name:'Legacy onboarding script', type:'Apps Script', owner:'Unknown', runs:90, scopes:'Drive (full)', status:'Deprecated' }
+    ],
+    cloud: [
+      { m:'Jun', az:18.2, vx:4.1, azLat:640, vxLat:780 }, { m:'Jul', az:21.4, vx:5.2, azLat:610, vxLat:760 },
+      { m:'Aug', az:24.9, vx:6.8, azLat:585, vxLat:730 }, { m:'Sep', az:27.8, vx:8.1, azLat:560, vxLat:710 },
+      { m:'Oct', az:29.6, vx:9.4, azLat:540, vxLat:690 }, { m:'Nov', az:31.85, vx:10.46, azLat:525, vxLat:670 }
+    ],
+    platformOnTrack: { 'Azure DevOps':78, 'Jira':71, 'Asana':84, 'Planner':67 },
+    platformUnits: { 'Azure DevOps':'4 sprints', 'Jira':'6 sprints', 'Asana':'9 projects', 'Planner':'12 plans' },
+    capacity: [
+      { name:'Priya Raman', bau:38, ai:52 }, { name:'Diego Alvarez', bau:61, ai:39 }, { name:'Tomás Weber', bau:45, ai:44 },
+      { name:'Hannah Cho', bau:30, ai:55 }, { name:'Marcus Bell', bau:66, ai:31 }, { name:'Sofia Petrov', bau:40, ai:38 },
+      { name:'Lena Fischer', bau:52, ai:36 }, { name:'Raj Menon', bau:35, ai:50 }
+    ],
+    blockers: [
+      { id:'b1', platform:'Azure DevOps', title:'Agent 365 registry sync pipeline', owner:'Tomás Weber', days:6 },
+      { id:'b2', platform:'Azure DevOps', title:'Foundry private endpoint approval', owner:'Raj Menon', days:4 },
+      { id:'b3', platform:'Azure DevOps', title:'Key Vault rotation for RAG service', owner:'Priya Raman', days:2 },
+      { id:'b4', platform:'Jira', title:'ServiceNow Now Assist rollout — CAB slot', owner:'Diego Alvarez', days:9 },
+      { id:'b5', platform:'Jira', title:'Epicor connector test data', owner:'Marcus Bell', days:7 },
+      { id:'b6', platform:'Jira', title:'UKG API rate-limit exception', owner:'Sofia Petrov', days:5 },
+      { id:'b7', platform:'Jira', title:'Helpdesk deflection model labels', owner:'Hannah Cho', days:3 },
+      { id:'b8', platform:'Jira', title:'Security review: Vertex DLP policy', owner:'Lena Fischer', days:2 },
+      { id:'b9', platform:'Asana', title:'Copilot champions training calendar', owner:'Hannah Cho', days:8 },
+      { id:'b10', platform:'Asana', title:'Comms plan for agent policy', owner:'Priya Raman', days:3 },
+      { id:'b11', platform:'Planner', title:'Plant 3 tablet rollout', owner:'Raj Menon', days:11 },
+      { id:'b12', platform:'Planner', title:'Intune compliance baseline v3', owner:'Lena Fischer', days:6 },
+      { id:'b13', platform:'Planner', title:'Shared mailbox migration wave 4', owner:'Diego Alvarez', days:4 },
+      { id:'b14', platform:'Planner', title:'Retire legacy VPN profiles', owner:'Sofia Petrov', days:1 }
+    ],
+    tickets: [
+      { id:'INC0048213', pri:'P1', title:'Epicor ERP login latency, Plant 3 shop floor', assignee:'Marcus Bell', remaining:11, total:60, state:'In Progress' },
+      { id:'INC0048220', pri:'P1', title:'VPN concentrator dropping sessions (West)', assignee:'Raj Menon', remaining:24, total:60, state:'In Progress' },
+      { id:'INC0048179', pri:'P2', title:'Veeam backup failures on file tier', assignee:'Diego Alvarez', remaining:-6, total:120, state:'In Progress' },
+      { id:'INC0048240', pri:'P1', title:'Copilot Studio agent returning stale HR answers', assignee:'Hannah Cho', remaining:33, total:60, state:'Assigned' },
+      { id:'INC0048197', pri:'P2', title:'Exchange mail delays to external domains', assignee:'Lena Fischer', remaining:47, total:120, state:'Pending Vendor' },
+      { id:'INC0048231', pri:'P2', title:'UKG timeclock sync failing at 2 sites', assignee:'Sofia Petrov', remaining:78, total:240, state:'Assigned' },
+      { id:'INC0048244', pri:'P2', title:'Intune Autopilot batch stuck "Not evaluated"', assignee:'Unassigned', remaining:95, total:240, state:'New' }
+    ],
+    deflection: days.map((d,i) => ({ day:d, deflected:defl[i], escalated:esc[i] })),
+    escalations: [
+      { id:'ESC-2201', pri:'P1', title:'Plant 3 ERP latency — vendor engaged', status:'Open', owner:'Marcus Bell', age:'1h 20m' },
+      { id:'ESC-2198', pri:'P1', title:'West-region VPN instability', status:'Assigned', owner:'Raj Menon', age:'2h 05m' },
+      { id:'ESC-2190', pri:'P2', title:'Backup window overrun on file tier', status:'Open', owner:'Diego Alvarez', age:'3h 40m' },
+      { id:'ESC-2187', pri:'P2', title:'Exchange external delivery delay', status:'Pending Vendor', owner:'Lena Fischer', age:'5h 15m' },
+      { id:'ESC-2181', pri:'P2', title:'Entra sync conflict, 14 users', status:'Awaiting Approval', owner:'Priya Raman', age:'7h 30m' },
+      { id:'ESC-2176', pri:'P3', title:'Teams Rooms firmware rollout stalled', status:'Assigned', owner:'Raj Menon', age:'1d 2h' },
+      { id:'ESC-2170', pri:'P3', title:'SharePoint permission cleanup, HR site', status:'Open', owner:'Sofia Petrov', age:'1d 6h' },
+      { id:'ESC-2164', pri:'P2', title:'Copilot license reassignment backlog', status:'Awaiting Approval', owner:'Hannah Cho', age:'2d 1h' },
+      { id:'ESC-2159', pri:'P3', title:'Printer fleet driver update', status:'Pending Vendor', owner:'Tomás Weber', age:'2d 9h' }
+    ],
+    stake: [
+      { id:'m1', ch:'Outlook', from:'Elaine Marsh', role:'CFO', subject:'AI spend vs. ROI. Need numbers before Thursday board prep', wait:186, pri:'High', done:false },
+      { id:'m2', ch:'Teams', from:'Greg Tillman', role:'VP Operations', subject:'Plant 3 ERP slowness. Is the AI agent involved?', wait:74, pri:'High', done:false },
+      { id:'m3', ch:'Slack', from:'Nadia Rahman', role:'Dir. Sales Ops', subject:'Quote assistant blocked by Conditional Access. Need unblock ETA', wait:52, pri:'High', done:false },
+      { id:'m4', ch:'Outlook', from:'Walter Brandt', role:'Office of the CIO', subject:'Weekly AI governance summary for exec staff', wait:41, pri:'High', done:false },
+      { id:'m5', ch:'Teams', from:'Joanna Pike', role:'Dir. HR', subject:'Can HR Policy Copilot answer PTO accrual questions?', wait:33, pri:'Medium', done:false },
+      { id:'m6', ch:'Slack', from:'Omar Haddad', role:'Head of EHS', subject:'Plant Safety Q&A is quarantined. When does it come back?', wait:27, pri:'High', done:false },
+      { id:'m7', ch:'Outlook', from:'Colleen Frey', role:'Dir. Procurement', subject:'Gemini seat renewal: 1,180 licensed, 742 active', wait:19, pri:'Medium', done:false },
+      { id:'m8', ch:'Teams', from:'Ivan Soto', role:'Dir. Quality', subject:'RAG pipeline citation accuracy question', wait:11, pri:'Medium', done:false }
+    ],
+    cal: [
+      { day:'Mon', exec:3.5, other:2.5 }, { day:'Tue', exec:2.0, other:2.0 }, { day:'Wed', exec:4.5, other:3.0 },
+      { day:'Thu', exec:1.5, other:1.5 }, { day:'Fri', exec:2.5, other:2.0 }
+    ],
+    blocks: [
+      { id:'f1', day:'Mon', time:'1:00–3:00 PM', title:'Vendor evaluation deep-work', hrs:2, protectedBlock:true },
+      { id:'f2', day:'Tue', time:'9:00–12:30 PM', title:'AI strategy and roadmap', hrs:3.5, protectedBlock:true },
+      { id:'f3', day:'Wed', time:'8:00–9:00 AM', title:'Agent 365 policy drafting', hrs:1, protectedBlock:true },
+      { id:'f4', day:'Thu', time:'1:00–5:00 PM', title:'Innovation sprint build time', hrs:4, protectedBlock:true },
+      { id:'f5', day:'Fri', time:'9:00–12:00 PM', title:'Quarterly planning prep', hrs:3, protectedBlock:true }
+    ],
+    vendors: [
+      { id:'ven1', name:'Microsoft 365 Copilot', cap:8.5, sec:9.0, integ:9.5, cost:6.5, monthly:28500 },
+      { id:'ven2', name:'Google Gemini for Workspace', cap:8.0, sec:7.5, integ:6.0, cost:7.0, monthly:14200 },
+      { id:'ven3', name:'Azure AI Foundry', cap:9.0, sec:9.0, integ:8.5, cost:7.5, monthly:31850 },
+      { id:'ven4', name:'Claude Team', cap:9.0, sec:8.0, integ:7.0, cost:8.0, monthly:6000 },
+      { id:'ven5', name:'ServiceNow Now Assist', cap:7.5, sec:8.5, integ:8.0, cost:5.5, monthly:18000 }
+    ]
+  };
+}
+
+/* ───────────────────────── derived metrics ───────────────────────── */
+const ticketsAtRisk = (tickets, now, T0) => {
+  let approaching = 0, breached = 0;
+  tickets.forEach(t => { const r = t.remaining - (now - T0)/60000; if (r <= 0) breached++; else if (r <= SLA_TARGET_MIN) approaching++; });
+  return { approaching, breached };
+};
+const govScore = (agents, alerts) => {
+  let s = 100;
+  alerts.forEach(a => { if (a.status === 'open') s -= 2; });
+  agents.filter(a => a.status === 'Active').forEach(a => {
+    if (a.ca === 'Not covered') s -= 4; if (a.ca === 'Report-only') s -= 1.5;
+    if (a.owner === 'Unassigned') s -= 5; if (a.risk === 'Critical') s -= 3;
+  });
+  return Math.max(0, Math.round(s));
+};
+function computeMetrics(d, now, T0) {
+  const { approaching, breached } = ticketsAtRisk(d.tickets, now, T0);
+  const resp = d.trend[d.trend.length-1].response;
+  const cap = d.capacity.reduce((s,p)=>s+p.bau+p.ai,0) / d.capacity.length;
+  const over95 = d.capacity.filter(p => p.bau + p.ai > 95);
+  const activeAgents = d.agents.filter(a => a.status === 'Active').length;
+  const activeVx = d.vertex.filter(v => v.status === 'Active').length;
+  const vxSpend = d.vertex.reduce((s,v)=>s+v.spend,0);
+  const spend = d.azure.spend + vxSpend + d.licenseCost;
+  const savings = d.roi.hoursSaved * d.roi.rate;
+  return {
+    approaching, breached, resp,
+    sla: d.sla.base - breached * 0.5,
+    cap, over95,
+    activeFleet: activeAgents + activeVx, totalFleet: d.agents.length + d.vertex.length,
+    gov: govScore(d.agents, d.alerts),
+    spend, savings, roiX: savings / spend, vxSpend
+  };
+}
+const toneFor = (v, good, warn, higherBetter = true) => higherBetter ? (v >= good ? 'ok' : v >= warn ? 'warn' : 'bad') : (v <= good ? 'ok' : v <= warn ? 'warn' : 'bad');
+
+/* ───────────────────────── contexts ───────────────────────── */
+const DCtx = createContext(null);
+const useD = () => useContext(DCtx);
+const NowCtx = createContext(Date.now());
+const useNow = () => useContext(NowCtx);
+function NowProvider({ children }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  return <NowCtx.Provider value={now}>{children}</NowCtx.Provider>;
+}
+
+/* ───────────────────────── UI primitives ───────────────────────── */
+const Ic = ({ n, size = 16, className = '' }) => { const I = LU[n]; return I ? <I size={size} className={className} /> : <span style={{ width:size, height:size }} className={'inline-block ' + className} />; };
+function Card({ title, icon, right, children, className = '' }) {
+  return (
+    <section className={'min-w-0 rounded-xl border border-slate-800 bg-slate-900 ' + className}>
+      {(title || right) && (
+        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3.5 pb-2">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-100">{icon && <Ic n={icon} size={16} className="text-cyan-400" />}{title}</h3>
+          {right}
+        </header>
+      )}
+      <div className="px-4 pb-4 pt-1">{children}</div>
+    </section>
+  );
+}
+const Badge = ({ tone = 'mute', children }) => <span className={'inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ' + TONES[tone]}>{children}</span>;
+const BTN = {
+  primary:'bg-cyan-500 text-slate-950 hover:bg-cyan-400',
+  ok:'bg-emerald-500/15 text-emerald-300 ring-1 ring-inset ring-emerald-500/30 hover:bg-emerald-500/25',
+  bad:'bg-rose-500/15 text-rose-300 ring-1 ring-inset ring-rose-500/30 hover:bg-rose-500/25',
+  ghost:'bg-slate-800 text-slate-200 ring-1 ring-inset ring-slate-700 hover:bg-slate-700'
+};
+const Btn = ({ v = 'ghost', onClick, children, icon, disabled, className = '' }) => (
+  <button onClick={onClick} disabled={disabled} className={'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-40 ' + BTN[v] + ' ' + className}>
+    {icon && <Ic n={icon} size={13} />}{children}
+  </button>
+);
+function Seg({ options, value, onChange }) {
+  return (
+    <div className="flex flex-wrap gap-1" role="group">
+      {options.map(o => (
+        <button key={o} onClick={() => onChange(o)} aria-pressed={value === o}
+          className={'rounded-md px-2.5 py-1 text-xs font-medium transition-colors ring-1 ring-inset ' + (value === o ? 'bg-cyan-500/15 text-cyan-300 ring-cyan-500/40' : 'bg-slate-800 text-slate-400 ring-slate-700 hover:text-slate-200')}>{o}</button>
+      ))}
+    </div>
+  );
+}
+const Progress = ({ pct, tone = 'ok' }) => (
+  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+    <div className={'h-full rounded-full ' + ({ ok:'bg-emerald-400', warn:'bg-amber-400', bad:'bg-rose-400', info:'bg-sky-400' }[tone])} style={{ width: Math.max(0, Math.min(100, pct)) + '%' }} />
+  </div>
+);
+const Switch = ({ on, onClick, label }) => (
+  <button onClick={onClick} role="switch" aria-checked={on} aria-label={label} className={'relative h-5 w-9 shrink-0 rounded-full transition-colors ' + (on ? 'bg-emerald-500' : 'bg-slate-600')}>
+    <span className={'absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ' + (on ? 'left-[18px]' : 'left-0.5')} />
+  </button>
+);
+const Th = ({ children, className = '' }) => <th className={'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 ' + className}>{children}</th>;
+const Td = ({ children, className = '' }) => <td className={'px-3 py-2.5 align-middle ' + className}>{children}</td>;
+const TableWrap = ({ children, min = 720 }) => <div className="overflow-x-auto"><table className="w-full text-[13px]" style={{ minWidth: min }}>{children}</table></div>;
+const ChartBox = ({ h = 'h-64', children }) => <div className={h + ' w-full'}><ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer></div>;
+function CopyBtn({ getText, label = 'Copy' }) {
+  const [s, setS] = useState('idle');
+  const go = async () => { const ok = await copyText(getText()); setS(ok ? 'ok' : 'fail'); setTimeout(() => setS('idle'), 2200); };
+  return <Btn v={s === 'ok' ? 'ok' : 'ghost'} icon={s === 'ok' ? 'Check' : 'Copy'} onClick={go}>{s === 'ok' ? 'Copied' : s === 'fail' ? 'Select text and copy' : label}</Btn>;
+}
+function Modal({ title, onClose, children, wide }) {
+  useEffect(() => { const h = e => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, []);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()} className={'flex max-h-[88vh] w-full flex-col rounded-xl border border-slate-700 bg-slate-900 shadow-2xl ' + (wide ? 'max-w-3xl' : 'max-w-xl')}>
+        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+          <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
+          <button onClick={onClose} aria-label="Close" className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"><Ic n="X" size={16} /></button>
+        </div>
+        <div className="overflow-y-auto p-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+const sevTone = s => ({ Critical:'bad', High:'bad', Medium:'warn', Low:'ok' }[s] || 'mute');
+
+/* ───────────────────────── report + brief builders ───────────────────────── */
+function buildBrief(d, m) {
+  const openAlerts = d.alerts.filter(a => a.status === 'open').length;
+  const quar = d.agents.filter(a => a.status === 'Quarantined').length;
+  const unowned = d.agents.filter(a => a.owner === 'Unassigned' && a.status === 'Active').length;
+  const seatPct = Math.round(d.gws.active / d.gws.licensed * 100);
+  const flagsHigh = d.driveFlags.filter(f => f.sev === 'High').length;
+  const unrev = d.automations.filter(a => a.status === 'Unreviewed').length;
+  const paused = d.vertex.filter(v => v.status === 'Paused').length;
+  const dlpGap = d.vertex.filter(v => v.dlp !== 'Compliant' && v.status === 'Active').length;
+  const waiting = d.stake.filter(s => !s.done && s.pri === 'High').length;
+  const oldest = d.stake.filter(s => !s.done).sort((a,b) => b.wait - a.wait)[0];
+  return [
+    { area:'Microsoft 365 / Entra', tone: openAlerts > 3 ? 'bad' : openAlerts ? 'warn' : 'ok', text:`${openAlerts} open governance alerts, ${unowned} active agent(s) with no owner, ${quar} agent(s) quarantined. Governance score ${m.gov}/100.` },
+    { area:'Google Workspace / Vertex', tone: dlpGap || flagsHigh ? 'warn' : 'ok', text:`Gemini seats ${seatPct}% active (${d.gws.active.toLocaleString()} of ${d.gws.licensed.toLocaleString()}). ${flagsHigh} high-severity Drive sharing flags, ${dlpGap} live Vertex endpoint(s) with a DLP gap, ${paused} paused, ${unrev} unreviewed automations.` },
+    { area:'ITSM / ServiceNow', tone: m.breached ? 'bad' : m.approaching ? 'warn' : 'ok', text:`SLA compliance ${m.sla.toFixed(1)}%. ${m.breached} breached and ${m.approaching} ticket(s) within ${SLA_TARGET_MIN} min of breach. Mean response ${m.resp.toFixed(1)} min against a ${SLA_TARGET_MIN} min target.` },
+    { area:'Project delivery', tone: d.blockers.length > 10 ? 'warn' : 'ok', text:`${d.blockers.length} blocked items across four PM tools. ${m.over95.length} engineer(s) over 95% allocation (${m.over95.map(p => p.name.split(' ')[0]).join(', ') || 'none'}). Team average ${Math.round(m.cap)}%.` },
+    { area:'Comms & calendar', tone: waiting > 2 ? 'warn' : 'ok', text:`${waiting} high-priority message(s) waiting${oldest ? `, oldest from ${oldest.from} (${oldest.role})` : ''}.` }
+  ];
+}
+const briefText = (d, m) => '**AI Morning Executive Brief**\n' + buildBrief(d, m).map(b => `• **${b.area}:** ${b.text}`).join('\n');
+
+function buildReport(d, m, calc) {
+  const mon = new Date(); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  const wk = mon.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+  const br = buildBrief(d, m);
+  const agents = d.agents, act = agents.filter(a => a.status === 'Active');
+  const defl = d.deflection.reduce((s,x)=>s+x.deflected,0), esc = d.deflection.reduce((s,x)=>s+x.escalated,0);
+  const byPlat = p => d.blockers.filter(b => b.platform === p).length;
+  const open = d.escalations.filter(e => e.status !== 'Resolved');
+  const waiting = d.stake.filter(s => !s.done);
+  const focus = calc.focusTotal, exec = calc.execTotal;
+  return `# Weekly Executive Status Report: IT, AI & Innovations
+**Week of ${wk}** · Generated ${new Date().toLocaleString('en-US')} · Source: ${calc.source}
+
+## Headline KPIs
+| Metric | Value | Target / Context |
+|---|---|---|
+| ServiceNow SLA compliance | ${m.sla.toFixed(1)}% | ${m.approaching} approaching breach, ${m.breached} breached |
+| Mean response time | ${m.resp.toFixed(1)} min | Target ${SLA_TARGET_MIN} min |
+| Team capacity utilization | ${Math.round(m.cap)}% | ${m.over95.length} over 95% |
+| Active AI fleet | ${m.activeFleet} of ${m.totalFleet} | Governance score ${m.gov}/100 |
+| Monthly AI spend | ${money(m.spend)} | Realized savings ${money(m.savings)} (${m.roiX.toFixed(1)}x ROI) |
+
+## Top Risks
+${br.map(b => `- **${b.area}:** ${b.text}`).join('\n')}
+
+## 1. Executive Overview & ROI
+- Response time vs. sprint velocity correlation (7 days): r = ${calc.corr.toFixed(2)}
+- Realized savings: ${d.roi.hoursSaved.toLocaleString()} hrs at ${money(d.roi.rate)}/hr = ${money(m.savings)} per month
+- AI spend: Azure ${money(d.azure.spend)}, Vertex ${money(m.vxSpend)}, licenses ${money(d.licenseCost)}
+
+## 2. Microsoft 365, Entra ID & Agent 365
+- Registry: ${agents.length} agents, ${act.length} active, ${agents.length - act.length} quarantined
+- High/Critical risk active agents: ${act.filter(a => a.risk === 'High' || a.risk === 'Critical').map(a => a.name).join(', ') || 'none'}
+- Azure token spend: ${money(d.azure.spend)} of ${money(d.azure.budget)} cap (${Math.round(d.azure.spend / d.azure.budget * 100)}%)
+- Alerts: ${d.alerts.filter(a => a.status === 'open').length} open, ${d.alerts.filter(a => a.status === 'approved').length} approved, ${d.alerts.filter(a => a.status === 'blocked').length} blocked
+- Copilot hours saved this week: ${d.squads.reduce((s,q)=>s+q.saved,0)}
+
+## 3. Google Workspace & Vertex AI
+- Gemini seats: ${d.gws.active.toLocaleString()} active of ${d.gws.licensed.toLocaleString()} licensed (${Math.round(d.gws.active / d.gws.licensed * 100)}%)
+- Vertex endpoints: ${d.vertex.filter(v => v.status === 'Active').length} active, ${d.vertex.filter(v => v.status === 'Paused').length} paused, MTD spend ${money(m.vxSpend)}
+- Drive flags: ${d.driveFlags.length} (${d.driveFlags.filter(f => f.sev === 'High').length} high)
+- Automations awaiting review: ${d.automations.filter(a => a.status === 'Unreviewed').length}
+
+## 4. Project Delivery
+${Object.keys(d.platformOnTrack).map(p => `- ${p}: ${d.platformUnits[p]}, ${byPlat(p)} blocked, ${d.platformOnTrack[p]}% on track`).join('\n')}
+- Over 95% capacity: ${m.over95.map(p => `${p.name} (${p.bau + p.ai}%)`).join(', ') || 'none'}
+- Longest blocker: ${[...d.blockers].sort((a,b) => b.days - a.days)[0].title} (${[...d.blockers].sort((a,b) => b.days - a.days)[0].days} days)
+
+## 5. ITSM & Escalations
+- P1/P2 under watch: ${d.tickets.length}; ${m.breached} breached, ${m.approaching} approaching
+- 7-day AI deflection: ${defl} deflected vs ${esc} escalated (${Math.round(defl / (defl + esc) * 100)}% deflection)
+- Open escalations: ${open.length} (${open.filter(e => e.pri === 'P1').length} P1)
+
+## 6. Comms & Calendar
+- Waiting on a response: ${waiting.length} (${waiting.filter(s => s.pri === 'High').length} high priority)
+- Calendar: ${exec.toFixed(1)} hrs executive syncs vs ${focus.toFixed(1)} hrs protected focus this week
+`;
+}
+
+/* ───────────────────────── header ───────────────────────── */
+function KPI({ icon, label, value, sub, tone }) {
+  const bar = { ok:'bg-emerald-400', warn:'bg-amber-400', bad:'bg-rose-400' }[tone];
+  const txt = { ok:'text-emerald-300', warn:'text-amber-300', bad:'text-rose-300' }[tone];
+  return (
+    <div className="relative min-w-[200px] flex-1 overflow-hidden rounded-lg border border-slate-800 bg-slate-900 px-3 py-2">
+      <span className={'absolute inset-y-0 left-0 w-1 ' + bar} />
+      <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400"><Ic n={icon} size={13} />{label}</div>
+      <div className={'tnum mt-0.5 text-xl font-semibold leading-tight ' + txt}>{value}</div>
+      <div className="tnum truncate text-[11px] text-slate-400">{sub}</div>
+    </div>
+  );
+}
+function Header({ mode, setMode, apiState, lastSync, T0 }) {
+  const { data } = useD();
+  const now = useNow();
+  const m = computeMetrics(data, now, T0);
+  const status = mode === 'sim' ? { t:'Simulated telemetry', tone:'info' } :
+    apiState === 'connected' ? { t:'Local API connected', tone:'ok' } :
+    apiState === 'checking' ? { t:'Connecting to localhost…', tone:'warn' } :
+    { t:'Local API offline, using simulated data', tone:'warn' };
+  return (
+    <header className="shrink-0 border-b border-slate-800 bg-slate-950">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
+        <div className="min-w-0">
+          <h1 className="truncate text-[15px] font-semibold text-slate-50">IT Command Center — AI &amp; Innovations</h1>
+          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
+            <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span className="tnum">Live sync {lastSync.toLocaleTimeString('en-US')}</span>
+            <Badge tone={status.tone}>{status.t}</Badge>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="hidden text-[11px] font-medium uppercase tracking-wider text-slate-500 sm:inline">Data source</span>
+          <div className="flex rounded-lg bg-slate-900 p-0.5 ring-1 ring-inset ring-slate-800" role="group" aria-label="Data source mode">
+            {[['sim','Simulated Live Telemetry','Activity'],['api','Local API :8000','Server']].map(([k, t, ic]) => (
+              <button key={k} onClick={() => setMode(k)} aria-pressed={mode === k} title={k === 'api' ? API_URL : 'Pre-loaded realistic data with live jitter'}
+                className={'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ' + (mode === k ? 'bg-cyan-500/15 text-cyan-300' : 'text-slate-400 hover:text-slate-200')}>
+                <Ic n={ic} size={13} /><span className="hidden md:inline">{t}</span><span className="md:hidden">{k === 'sim' ? 'Sim' : 'API'}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="flex gap-2 overflow-x-auto px-4 pb-3">
+        <KPI icon="ShieldCheck" label="ServiceNow SLA compliance" value={m.sla.toFixed(1) + '%'} sub={`${m.approaching} approaching breach · ${m.breached} breached`} tone={m.breached ? 'bad' : toneFor(m.sla, 95, 92)} />
+        <KPI icon="Timer" label="Mean response time" value={m.resp.toFixed(1) + ' min'} sub={`vs ${SLA_TARGET_MIN} min target (${m.resp <= SLA_TARGET_MIN ? '−' : '+'}${Math.abs(m.resp - SLA_TARGET_MIN).toFixed(1)})`} tone={toneFor(m.resp, 30, 33, false)} />
+        <KPI icon="Users" label="Team capacity utilization" value={Math.round(m.cap) + '%'} sub={`${m.over95.length} engineer(s) over 95%`} tone={toneFor(m.cap, 85, 92, false)} />
+        <KPI icon="Bot" label="Active AI fleet · governance" value={`${m.activeFleet}/${m.totalFleet} · ${m.gov}`} sub="Agent 365 + Vertex AI · score /100" tone={toneFor(m.gov, 85, 70)} />
+        <KPI icon="DollarSign" label="AI spend vs realized ROI" value={moneyK(m.spend) + ' → ' + moneyK(m.savings)} sub={`${m.roiX.toFixed(1)}x ROI · monthly`} tone={toneFor(m.roiX, 3, 1.5)} />
+      </div>
+    </header>
+  );
+}
+
+/* ───────────────────────── PAGE 1: overview ───────────────────────── */
+function Overview({ metrics: m }) {
+  const { data: d } = useD();
+  const corr = pearson(d.trend.map(t => t.response), d.trend.map(t => t.velocity));
+  const brief = buildBrief(d, m);
+  const [hours, setHours] = useState(d.roi.hoursSaved);
+  const [rate, setRate] = useState(d.roi.rate);
+  const [lic, setLic] = useState(28500);
+  const [vendor, setVendor] = useState('ven1');
+  const gross = hours * rate, net = gross - lic, setup = lic * 2;
+  const paybackMo = net > 0 ? setup / net : Infinity;
+  const payback = !isFinite(paybackMo) ? 'No payback' : paybackMo < 1 ? Math.max(1, Math.round(paybackMo * 30.4)) + ' days' : paybackMo.toFixed(1) + ' months';
+  const score = v => v.cap * .35 + v.sec * .25 + v.integ * .25 + v.cost * .15;
+  const vendors = [...d.vendors].sort((a, b) => score(b) - score(a));
+  const pick = v => { setVendor(v.id); setLic(v.monthly); };
+  return (
+    <div className="grid gap-4 xl:grid-cols-3">
+      <Card className="xl:col-span-2" title="ServiceNow response time vs. sprint velocity (7 days)" icon="TrendingUp"
+        right={<Badge tone={corr < -0.5 ? 'warn' : 'mute'}>r = {corr.toFixed(2)} {corr < -0.5 ? '· slower tickets, slower sprints' : ''}</Badge>}>
+        <ChartBox h="h-72">
+          <ComposedChart data={d.trend} margin={{ top:8, right:8, left:-8, bottom:0 }}>
+            <CartesianGrid stroke="#1e293b" vertical={false} />
+            <XAxis dataKey="day" {...AX} />
+            <YAxis yAxisId="l" {...AX} domain={[20, 40]} unit="m" />
+            <YAxis yAxisId="r" orientation="right" {...AX} domain={[0, 60]} />
+            <Tooltip {...TT} />
+            <Legend wrapperStyle={{ fontSize:12, color:'#94a3b8' }} />
+            <ReferenceLine yAxisId="l" y={SLA_TARGET_MIN} stroke={C.amber} strokeDasharray="4 4" label={{ value:'30m SLA', fill:C.amber, fontSize:10, position:'insideTopLeft' }} />
+            <Bar yAxisId="r" dataKey="velocity" name="Sprint velocity (pts)" fill={C.violet} fillOpacity={.55} radius={[4,4,0,0]} barSize={28} isAnimationActive={false} />
+            <Line yAxisId="l" dataKey="response" name="Mean response (min)" stroke={C.cyan} strokeWidth={2.5} dot={{ r:3, fill:C.cyan }} isAnimationActive={false} />
+          </ComposedChart>
+        </ChartBox>
+      </Card>
+
+      <Card title="AI Morning Executive Brief" icon="Sparkles" right={<CopyBtn getText={() => briefText(d, m)} label="Copy Brief for Teams" />}>
+        <ul className="space-y-2.5">
+          {brief.map(b => (
+            <li key={b.area} className="flex gap-2.5">
+              <span className={'mt-1.5 h-2 w-2 shrink-0 rounded-full ' + ({ ok:'bg-emerald-400', warn:'bg-amber-400', bad:'bg-rose-400' }[b.tone])} />
+              <div className="min-w-0"><div className="text-xs font-semibold text-slate-200">{b.area}</div><div className="text-[13px] leading-snug text-slate-400">{b.text}</div></div>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[11px] text-slate-500">Built from live page data. Copying does not post anything to Teams.</p>
+      </Card>
+
+      <Card className="xl:col-span-2" title="Vendor Evaluation & ROI Simulator" icon="Calculator">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="space-y-4">
+            {[
+              ['Monthly hours saved', hours, setHours, 0, 6000, 50, v => v.toLocaleString() + ' hrs', 'sl-hours'],
+              ['Blended hourly rate', rate, setRate, 30, 150, 1, v => '$' + v + '/hr', 'sl-rate'],
+              ['Total AI license cost / month', lic, setLic, 2000, 150000, 500, v => money(v), 'sl-lic']
+            ].map(([lbl, val, set, min, max, step, f, id]) => (
+              <div key={id}>
+                <div className="mb-1 flex items-center justify-between text-xs"><label htmlFor={id} className="text-slate-400">{lbl}</label><span className="tnum font-semibold text-slate-100">{f(val)}</span></div>
+                <input id={id} type="range" min={min} max={max} step={step} value={val} onChange={e => set(+e.target.value)} className="w-full" />
+              </div>
+            ))}
+            <p className="text-[11px] text-slate-500">Payback assumes one-time setup equal to 2 months of license cost.</p>
+          </div>
+          <div className="grid grid-cols-2 content-start gap-2">
+            {[
+              ['Gross monthly value', money(gross), 'mute'],
+              ['Net monthly savings', (net < 0 ? '−' : '') + money(Math.abs(net)), net >= 0 ? 'ok' : 'bad'],
+              ['Payback period', payback, !isFinite(paybackMo) ? 'bad' : paybackMo <= 3 ? 'ok' : 'warn'],
+              ['ROI multiple', (lic ? gross / lic : 0).toFixed(1) + 'x', gross / lic >= 3 ? 'ok' : gross / lic >= 1.5 ? 'warn' : 'bad'],
+              ['Annualized net', (net < 0 ? '−' : '') + money(Math.abs(net) * 12), net >= 0 ? 'ok' : 'bad'],
+              ['Break-even hours', Math.ceil(lic / rate).toLocaleString() + ' hrs', 'info']
+            ].map(([k, v, t]) => (
+              <div key={k} className="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5">
+                <div className="text-[11px] text-slate-400">{k}</div>
+                <div className={'tnum text-lg font-semibold ' + ({ ok:'text-emerald-300', warn:'text-amber-300', bad:'text-rose-300', info:'text-sky-300', mute:'text-slate-100' }[t])}>{v}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="mt-5">
+          <div className="mb-2 flex items-center justify-between"><h4 className="text-xs font-semibold text-slate-300">Vendor scorecard</h4><span className="text-[11px] text-slate-500">Weights: capability 35 · security 25 · integration 25 · cost fit 15. Scores are illustrative. Click a row to load its monthly cost.</span></div>
+          <TableWrap min={640}>
+            <thead className="border-b border-slate-800"><tr><Th>Vendor</Th><Th>Capability</Th><Th>Security</Th><Th>Integration</Th><Th>Cost fit</Th><Th>Weighted</Th><Th>Monthly</Th></tr></thead>
+            <tbody className="divide-y divide-slate-800">
+              {vendors.map(v => (
+                <tr key={v.id} onClick={() => pick(v)} className={'cursor-pointer hover:bg-slate-800/50 ' + (vendor === v.id ? 'bg-cyan-500/5' : '')}>
+                  <Td className="font-medium text-slate-100">{v.name}</Td>
+                  {[v.cap, v.sec, v.integ, v.cost].map((x, i) => <Td key={i} className="tnum text-slate-300">{x.toFixed(1)}</Td>)}
+                  <Td><Badge tone={toneFor(score(v), 8.2, 7.5)}>{score(v).toFixed(2)}</Badge></Td>
+                  <Td className="tnum text-slate-300">{money(v.monthly)}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </TableWrap>
+        </div>
+      </Card>
+
+      <Card title="Spend vs. savings (this month)" icon="Wallet">
+        <div className="space-y-3 text-[13px]">
+          {[['Azure AI (Foundry, tokens)', d.azure.spend], ['Vertex AI endpoints', m.vxSpend], ['Licenses (Copilot, Gemini, Claude)', d.licenseCost]].map(([k, v]) => (
+            <div key={k}><div className="mb-1 flex justify-between"><span className="text-slate-400">{k}</span><span className="tnum text-slate-100">{money(v)}</span></div><Progress pct={v / m.spend * 100} tone="info" /></div>
+          ))}
+          <div className="flex justify-between border-t border-slate-800 pt-3"><span className="text-slate-400">Total AI spend</span><span className="tnum font-semibold text-slate-100">{money(m.spend)}</span></div>
+          <div className="flex justify-between"><span className="text-slate-400">Realized savings</span><span className="tnum font-semibold text-emerald-300">{money(m.savings)}</span></div>
+          <div className="flex justify-between"><span className="text-slate-400">ROI multiple</span><span className="tnum font-semibold text-emerald-300">{m.roiX.toFixed(2)}x</span></div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ───────────────────────── PAGE 2: M365 ───────────────────────── */
+function M365() {
+  const { data: d, set } = useD();
+  const toggleAgent = id => set('agents', a => a.map(x => x.id === id ? { ...x, status: x.status === 'Active' ? 'Quarantined' : 'Active' } : x));
+  const decide = (id, status) => set('alerts', a => a.map(x => x.id === id ? { ...x, status } : x));
+  const burn = h => h >= 7 ? ['bad', 'High'] : h >= 5 ? ['warn', 'Medium'] : ['ok', 'Low'];
+  const pct = d.azure.spend / d.azure.budget * 100;
+  const dim = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate(), dom = new Date().getDate();
+  const proj = d.azure.spend / dom * dim;
+  const ca = { Enforced:'ok', 'Report-only':'warn', 'Not covered':'bad' };
+  const totalSaved = d.squads.reduce((s, q) => s + q.saved, 0);
+  return (
+    <div className="grid gap-4 xl:grid-cols-3">
+      <Card className="xl:col-span-3" title="Agent 365 fleet & policy registry" icon="Bot"
+        right={<span className="text-[11px] text-slate-500">{d.agents.filter(a => a.status === 'Active').length} active · {d.agents.filter(a => a.status !== 'Active').length} quarantined</span>}>
+        <TableWrap min={880}>
+          <thead className="border-b border-slate-800"><tr><Th>Agent</Th><Th>Platform</Th><Th>Owner</Th><Th>Risk tier</Th><Th>Entra Conditional Access</Th><Th>MTD cost</Th><Th>Status</Th><Th className="text-right">Action</Th></tr></thead>
+          <tbody className="divide-y divide-slate-800">
+            {d.agents.map(a => (
+              <tr key={a.id} className={a.status === 'Quarantined' ? 'opacity-60' : ''}>
+                <Td className="font-medium text-slate-100">{a.name}</Td>
+                <Td className="text-slate-400">{a.platform}</Td>
+                <Td className={a.owner === 'Unassigned' ? 'font-medium text-rose-300' : 'text-slate-300'}>{a.owner}</Td>
+                <Td><Badge tone={sevTone(a.risk)}>{a.risk}</Badge></Td>
+                <Td><Badge tone={ca[a.ca]}>{a.ca}</Badge></Td>
+                <Td className="tnum text-slate-300">{money(a.cost)}</Td>
+                <Td><Badge tone={a.status === 'Active' ? 'ok' : 'bad'}>{a.status}</Badge></Td>
+                <Td className="text-right">{a.status === 'Active' ? <Btn v="bad" icon="Ban" onClick={() => toggleAgent(a.id)}>Quarantine</Btn> : <Btn v="ok" icon="Play" onClick={() => toggleAgent(a.id)}>Enable</Btn>}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      </Card>
+
+      <Card className="xl:col-span-2" title="Viva Insights & Copilot adoption" icon="Activity" right={<Badge tone="ok">{totalSaved} hrs saved by Copilot this week</Badge>}>
+        <ChartBox h="h-64">
+          <BarChart data={d.squads} margin={{ top:8, right:8, left:-12, bottom:0 }}>
+            <CartesianGrid stroke="#1e293b" vertical={false} />
+            <XAxis dataKey="name" {...AX} /><YAxis {...AX} unit="h" />
+            <Tooltip {...TT} /><Legend wrapperStyle={{ fontSize:12, color:'#94a3b8' }} />
+            <Bar dataKey="focus" name="Weekly focus hours" fill={C.emerald} radius={[4,4,0,0]} isAnimationActive={false} />
+            <Bar dataKey="meetings" name="Meeting hours" fill={C.amber} radius={[4,4,0,0]} isAnimationActive={false} />
+          </BarChart>
+        </ChartBox>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {d.squads.map(q => { const [t, l] = burn(q.afterHours); return (
+            <div key={q.name} className="rounded-lg border border-slate-800 bg-slate-950/50 p-2">
+              <div className="truncate text-[11px] font-medium text-slate-300">{q.name}</div>
+              <div className="mt-1 flex items-center justify-between"><Badge tone={t}>{l} burnout</Badge></div>
+              <div className="tnum mt-1 text-[11px] text-slate-400">{q.afterHours}h after-hours</div>
+              <div className="tnum text-[11px] text-sky-300">{q.saved}h Copilot saved</div>
+            </div>); })}
+        </div>
+      </Card>
+
+      <Card title="Entra ID & Azure AI governance" icon="KeyRound">
+        <div className="mb-4">
+          <div className="mb-1 flex justify-between text-xs"><span className="text-slate-400">Token spend vs. monthly cap</span><span className="tnum font-semibold text-slate-100">{money(d.azure.spend)} / {money(d.azure.budget)}</span></div>
+          <Progress pct={pct} tone={pct > 90 ? 'bad' : pct > 75 ? 'warn' : 'ok'} />
+          <div className="tnum mt-1 text-[11px] text-slate-500">{Math.round(pct)}% used · projected {money(proj)} by month end {proj > d.azure.budget ? '(over cap)' : '(under cap)'}</div>
+        </div>
+        <ul className="space-y-2">
+          {d.alerts.map(a => (
+            <li key={a.id} className="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5">
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-200">{a.kind}</span><Badge tone={sevTone(a.sev)}>{a.sev}</Badge></div>
+              <p className="mt-1 text-[12px] leading-snug text-slate-400">{a.detail}</p>
+              <div className="mt-2 flex items-center gap-2">
+                {a.status === 'open' ? <><Btn v="ok" icon="Check" onClick={() => decide(a.id, 'approved')}>Approve</Btn><Btn v="bad" icon="Ban" onClick={() => decide(a.id, 'blocked')}>Block</Btn></> :
+                  <><Badge tone={a.status === 'approved' ? 'ok' : 'bad'}>{a.status === 'approved' ? 'Approved' : 'Blocked'}</Badge><button className="text-[11px] text-slate-500 underline hover:text-slate-300" onClick={() => decide(a.id, 'open')}>Undo</button></>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+/* ───────────────────────── PAGE 3: Google ───────────────────────── */
+function Google({ metrics: m }) {
+  const { data: d, set } = useD();
+  const toggleV = id => set('vertex', a => a.map(x => x.id === id ? { ...x, status: x.status === 'Active' ? 'Paused' : 'Active' } : x));
+  const review = id => set('automations', a => a.map(x => x.id === id ? { ...x, status: 'Reviewed' } : x));
+  const seat = d.gws.active / d.gws.licensed * 100;
+  const dlpTone = { Compliant:'ok', 'Review needed':'warn', 'DLP gap':'bad' };
+  const stTone = { Reviewed:'ok', Unreviewed:'warn', Deprecated:'mute' };
+  return (
+    <div className="grid gap-4 xl:grid-cols-3">
+      <Card className="xl:col-span-3" title="Vertex AI endpoints & Model Garden" icon="Cpu"
+        right={<span className="tnum text-[11px] text-slate-500">MTD spend {money(m.vxSpend)}</span>}>
+        <TableWrap min={860}>
+          <thead className="border-b border-slate-800"><tr><Th>Model / endpoint</Th><Th>Use case</Th><Th>Avg latency</Th><Th>MTD spend</Th><Th>DLP compliance</Th><Th>State</Th><Th className="text-right">Active</Th></tr></thead>
+          <tbody className="divide-y divide-slate-800">
+            {d.vertex.map(v => (
+              <tr key={v.id} className={v.status === 'Paused' ? 'opacity-60' : ''}>
+                <Td><div className="font-medium text-slate-100">{v.name}</div><div className="text-[11px] text-slate-500">{v.kind}</div></Td>
+                <Td className="text-slate-400">{v.useCase}</Td>
+                <Td className={'tnum ' + (v.latency > 2000 ? 'text-rose-300' : v.latency > 1000 ? 'text-amber-300' : 'text-slate-300')}>{v.latency.toLocaleString()} ms</Td>
+                <Td className="tnum text-slate-300">{money(v.spend)}</Td>
+                <Td><Badge tone={dlpTone[v.dlp]}>{v.dlp}</Badge></Td>
+                <Td><Badge tone={v.status === 'Active' ? 'ok' : 'mute'}>{v.status}</Badge></Td>
+                <Td className="text-right"><div className="flex justify-end"><Switch on={v.status === 'Active'} onClick={() => toggleV(v.id)} label={'Toggle ' + v.name} /></div></Td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      </Card>
+
+      <Card title="Gemini for Workspace adoption" icon="Sparkles">
+        <div className="tnum text-3xl font-semibold text-slate-50">{Math.round(seat)}%</div>
+        <div className="mb-2 text-xs text-slate-400">{d.gws.active.toLocaleString()} active of {d.gws.licensed.toLocaleString()} licensed seats</div>
+        <Progress pct={seat} tone={seat >= 75 ? 'ok' : seat >= 55 ? 'warn' : 'bad'} />
+        <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-[12px] text-slate-400">
+          <span className="tnum font-semibold text-amber-300">{(d.gws.licensed - d.gws.active).toLocaleString()}</span> idle seats. Reclaiming them at a typical $30/seat is <span className="tnum font-semibold text-slate-100">{money((d.gws.licensed - d.gws.active) * 30)}</span> a month.
+        </div>
+      </Card>
+
+      <Card title="Drive DLP & external sharing flags" icon="FolderLock" right={<Badge tone="bad">{d.driveFlags.filter(f => f.sev === 'High').length} high</Badge>}>
+        <ul className="space-y-2">
+          {d.driveFlags.map(f => (
+            <li key={f.id} className="flex items-start justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 p-2.5">
+              <div className="min-w-0"><div className="truncate text-xs font-semibold text-slate-200">{f.item}</div><div className="text-[12px] text-slate-400">{f.issue} · {f.owner}</div></div>
+              <Badge tone={sevTone(f.sev)}>{f.sev}</Badge>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card title="Apps Script & AppSheet tracker" icon="Code2">
+        <ul className="space-y-2">
+          {d.automations.map(a => (
+            <li key={a.id} className="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5">
+              <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold text-slate-200">{a.name}</span><Badge tone={stTone[a.status]}>{a.status}</Badge></div>
+              <div className="mt-0.5 text-[11px] text-slate-500">{a.type} · {a.owner} · <span className="tnum">{a.runs.toLocaleString()}</span> runs/mo</div>
+              <div className="text-[11px] text-slate-500">Scopes: {a.scopes}</div>
+              {a.status === 'Unreviewed' && <div className="mt-1.5"><Btn v="ok" icon="Check" onClick={() => review(a.id)}>Mark reviewed</Btn></div>}
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card className="xl:col-span-3" title="Multi-cloud AI comparison: Azure AI vs. Vertex AI" icon="GitCompare">
+        <ChartBox h="h-72">
+          <ComposedChart data={d.cloud} margin={{ top:8, right:8, left:-4, bottom:0 }}>
+            <CartesianGrid stroke="#1e293b" vertical={false} />
+            <XAxis dataKey="m" {...AX} />
+            <YAxis yAxisId="l" {...AX} tickFormatter={v => '$' + v + 'k'} />
+            <YAxis yAxisId="r" orientation="right" {...AX} domain={[400, 900]} tickFormatter={v => v + 'ms'} />
+            <Tooltip {...TT} /><Legend wrapperStyle={{ fontSize:12, color:'#94a3b8' }} />
+            <Bar yAxisId="l" dataKey="az" name="Azure AI spend ($k)" fill={C.sky} radius={[4,4,0,0]} isAnimationActive={false} />
+            <Bar yAxisId="l" dataKey="vx" name="Vertex AI spend ($k)" fill={C.violet} radius={[4,4,0,0]} isAnimationActive={false} />
+            <Line yAxisId="r" dataKey="azLat" name="Azure latency (ms)" stroke={C.cyan} strokeWidth={2} dot={{ r:3 }} isAnimationActive={false} />
+            <Line yAxisId="r" dataKey="vxLat" name="Vertex latency (ms)" stroke={C.amber} strokeWidth={2} strokeDasharray="5 3" dot={{ r:3 }} isAnimationActive={false} />
+          </ComposedChart>
+        </ChartBox>
+      </Card>
+    </div>
+  );
+}
+
+/* ───────────────────────── PAGE 4: projects ───────────────────────── */
+function Projects({ metrics: m }) {
+  const { data: d, set } = useD();
+  const [plat, setPlat] = useState('All');
+  const plats = ['Azure DevOps', 'Jira', 'Asana', 'Planner'];
+  const icons = { 'Azure DevOps':'GitBranch', Jira:'Bug', Asana:'CheckCircle2', Planner:'LayoutList' };
+  const rows = d.blockers.filter(b => plat === 'All' || b.platform === plat).sort((a, b) => b.days - a.days);
+  const esc = id => set('blockers', a => a.map(x => x.id === id ? { ...x, escalated: !x.escalated } : x));
+  const cap = d.capacity.map(p => ({ ...p, total: p.bau + p.ai }));
+  return (
+    <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:col-span-3 xl:grid-cols-4">
+        {plats.map(p => {
+          const blocked = d.blockers.filter(b => b.platform === p).length, ot = d.platformOnTrack[p];
+          return (
+            <Card key={p}>
+              <div className="flex items-center justify-between"><div className="flex items-center gap-2 text-sm font-semibold text-slate-100"><Ic n={icons[p]} size={16} className="text-cyan-400" />{p}</div><Badge tone={toneFor(ot, 80, 70)}>{ot}% on track</Badge></div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <div><div className="text-[11px] text-slate-400">Active</div><div className="tnum text-sm font-semibold text-slate-100">{d.platformUnits[p]}</div></div>
+                <div><div className="text-[11px] text-slate-400">Blocked items</div><div className={'tnum text-sm font-semibold ' + (blocked > 3 ? 'text-rose-300' : 'text-amber-300')}>{blocked}</div></div>
+              </div>
+              <div className="mt-3"><Progress pct={ot} tone={toneFor(ot, 80, 70)} /></div>
+            </Card>
+          );
+        })}
+      </div>
+
+      <Card className="xl:col-span-2" title="Unified team capacity matrix" icon="BarChart3" right={<span className="text-[11px] text-slate-500">All PM tools · % of 40-hr week</span>}>
+        <ChartBox h="h-80">
+          <BarChart data={cap} layout="vertical" margin={{ top:4, right:24, left:8, bottom:0 }}>
+            <CartesianGrid stroke="#1e293b" horizontal={false} />
+            <XAxis type="number" domain={[0, 110]} {...AX} unit="%" />
+            <YAxis type="category" dataKey="name" width={96} {...AX} />
+            <Tooltip {...TT} /><Legend wrapperStyle={{ fontSize:12, color:'#94a3b8' }} />
+            <ReferenceLine x={95} stroke={C.rose} strokeDasharray="4 4" label={{ value:'95%', fill:C.rose, fontSize:10, position:'top' }} />
+            <Bar dataKey="bau" stackId="a" name="BAU / ticket firefighting" fill={C.amber} isAnimationActive={false} />
+            <Bar dataKey="ai" stackId="a" name="AI & Innovation sprints" fill={C.cyan} radius={[0,4,4,0]} isAnimationActive={false} />
+          </BarChart>
+        </ChartBox>
+      </Card>
+
+      <Card title="Over-allocation flags" icon="AlertTriangle" right={<Badge tone={m.over95.length ? 'bad' : 'ok'}>{m.over95.length} over 95%</Badge>}>
+        {m.over95.length === 0 ? <p className="text-sm text-slate-400">Nobody is over 95%.</p> :
+          <ul className="space-y-2">{m.over95.map(p => (
+            <li key={p.name} className="rounded-lg border border-rose-500/30 bg-rose-500/5 p-2.5">
+              <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-100">{p.name}</span><span className="tnum text-sm font-semibold text-rose-300">{p.bau + p.ai}%</span></div>
+              <div className="tnum mt-0.5 text-[11px] text-slate-400">{p.bau}% BAU · {p.ai}% AI sprints. Move {p.bau + p.ai - 90} pts of BAU to cover.</div>
+            </li>))}</ul>}
+        <div className="mt-3 text-[11px] text-slate-500">Team average {Math.round(m.cap)}%. The 95% line marks the point where sick days and incidents break the sprint.</div>
+      </Card>
+
+      <Card className="xl:col-span-3" title="Cross-platform blocker & escalation queue" icon="OctagonAlert" right={<Seg options={['All', ...plats]} value={plat} onChange={setPlat} />}>
+        <TableWrap min={720}>
+          <thead className="border-b border-slate-800"><tr><Th>Platform</Th><Th>Stalled deliverable</Th><Th>Owner</Th><Th>Days blocked</Th><Th className="text-right">Action</Th></tr></thead>
+          <tbody className="divide-y divide-slate-800">
+            {rows.map(b => (
+              <tr key={b.id}>
+                <Td><Badge tone="info">{b.platform}</Badge></Td>
+                <Td className="font-medium text-slate-100">{b.title}</Td>
+                <Td className="text-slate-300">{b.owner}</Td>
+                <Td><span className={'tnum font-semibold ' + (b.days >= 7 ? 'text-rose-300' : b.days >= 4 ? 'text-amber-300' : 'text-slate-300')}>{b.days}d</span></Td>
+                <Td className="text-right">{b.escalated ? <Btn v="ok" icon="Check" onClick={() => esc(b.id)}>Escalated</Btn> : <Btn v="ghost" icon="ArrowUpRight" onClick={() => esc(b.id)}>Escalate</Btn>}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+        <div className="mt-2 text-[11px] text-slate-500">{rows.length} item(s) shown, longest blocked first.</div>
+      </Card>
+    </div>
+  );
+}
+
+/* ───────────────────────── PAGE 5: ITSM ───────────────────────── */
+function SlaWatchdog({ T0 }) {
+  const { data: d } = useD();
+  const now = useNow();
+  const rows = d.tickets.map(t => ({ ...t, left: t.remaining - (now - T0) / 60000 })).sort((a, b) => a.left - b.left);
+  const fmt = l => { const s = Math.abs(Math.round(l * 60)); const mm = Math.floor(s / 60), ss = s % 60; return (l < 0 ? '−' : '') + mm + 'm ' + String(ss).padStart(2, '0') + 's'; };
+  return (
+    <TableWrap min={900}>
+      <thead className="border-b border-slate-800"><tr><Th>Ticket</Th><Th>Priority</Th><Th>Summary</Th><Th>Assignee</Th><Th>State</Th><Th className="w-56">SLA countdown</Th></tr></thead>
+      <tbody className="divide-y divide-slate-800">
+        {rows.map(t => {
+          const pct = t.left / t.total * 100, tone = t.left <= 0 ? 'bad' : t.left <= SLA_TARGET_MIN ? 'bad' : pct < 40 ? 'warn' : 'ok';
+          return (
+            <tr key={t.id}>
+              <Td className="tnum font-mono text-xs text-slate-300">{t.id}</Td>
+              <Td><Badge tone={t.pri === 'P1' ? 'bad' : 'warn'}>{t.pri}</Badge></Td>
+              <Td className="font-medium text-slate-100">{t.title}</Td>
+              <Td className={t.assignee === 'Unassigned' ? 'font-medium text-rose-300' : 'text-slate-300'}>{t.assignee}</Td>
+              <Td><Badge tone="mute">{t.state}</Badge></Td>
+              <Td>
+                <div className="mb-1 flex items-center justify-between text-[11px]"><span className={'tnum font-semibold ' + ({ bad:'text-rose-300', warn:'text-amber-300', ok:'text-emerald-300' }[tone])}>{t.left <= 0 ? 'BREACHED ' + fmt(t.left) : fmt(t.left)}</span><span className="tnum text-slate-500">{t.total}m SLA</span></div>
+                <Progress pct={Math.max(0, pct)} tone={tone} />
+              </Td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </TableWrap>
+  );
+}
+function ITSM({ T0 }) {
+  const { data: d, set } = useD();
+  const [pri, setPri] = useState('All');
+  const [st, setSt] = useState('All');
+  const chart = d.deflection.map((x, i) => ({ ...x, response: d.trend[i].response }));
+  const dTot = chart.reduce((s, x) => s + x.deflected, 0), eTot = chart.reduce((s, x) => s + x.escalated, 0);
+  const rate = Math.round(dTot / (dTot + eTot) * 100);
+  const rows = d.escalations.filter(e => (pri === 'All' || e.pri === pri) && (st === 'All' || e.status === st));
+  const resolve = id => set('escalations', a => a.map(x => x.id === id ? { ...x, status: 'Resolved' } : x));
+  const stTone = { Open:'bad', Assigned:'info', 'Pending Vendor':'warn', 'Awaiting Approval':'warn', Resolved:'ok' };
+  return (
+    <div className="grid gap-4 xl:grid-cols-3">
+      <Card className="xl:col-span-3" title="Active SLA watchdog: P1 / P2 nearing breach" icon="Timer" right={<span className="text-[11px] text-slate-500">Countdowns tick live. Red = inside {SLA_TARGET_MIN} min.</span>}>
+        <SlaWatchdog T0={T0} />
+      </Card>
+
+      <Card className="xl:col-span-2" title="AI ticket deflection & response-time trend" icon="Bot"
+        right={<div className="flex gap-1.5"><Badge tone="ok">{rate}% deflected (7d)</Badge><Badge tone="info">{dTot} AI · {eTot} human</Badge></div>}>
+        <ChartBox h="h-72">
+          <ComposedChart data={chart} margin={{ top:8, right:8, left:-8, bottom:0 }}>
+            <CartesianGrid stroke="#1e293b" vertical={false} />
+            <XAxis dataKey="day" {...AX} />
+            <YAxis yAxisId="l" {...AX} />
+            <YAxis yAxisId="r" orientation="right" {...AX} domain={[20, 45]} unit="m" />
+            <Tooltip {...TT} /><Legend wrapperStyle={{ fontSize:12, color:'#94a3b8' }} />
+            <ReferenceLine yAxisId="r" y={SLA_TARGET_MIN} stroke={C.amber} strokeDasharray="4 4" label={{ value:'30m SLA target', fill:C.amber, fontSize:10, position:'insideTopRight' }} />
+            <Area yAxisId="l" type="monotone" dataKey="deflected" stackId="t" name="AI-deflected" stroke={C.emerald} fill={C.emerald} fillOpacity={.35} isAnimationActive={false} />
+            <Area yAxisId="l" type="monotone" dataKey="escalated" stackId="t" name="Human-escalated" stroke={C.rose} fill={C.rose} fillOpacity={.3} isAnimationActive={false} />
+            <Line yAxisId="r" type="monotone" dataKey="response" name="Mean response (min)" stroke={C.cyan} strokeWidth={2.5} dot={{ r:3 }} isAnimationActive={false} />
+          </ComposedChart>
+        </ChartBox>
+      </Card>
+
+      <Card title="MTTR snapshot" icon="Gauge">
+        <div className="space-y-3 text-[13px]">
+          {[['Mean response now', d.trend[6].response.toFixed(1) + ' min', toneFor(d.trend[6].response, 30, 33, false)],
+            ['7-day average', (d.trend.reduce((s, x) => s + x.response, 0) / 7).toFixed(1) + ' min', 'info'],
+            ['Worst day', Math.max(...d.trend.map(x => x.response)).toFixed(1) + ' min', 'warn'],
+            ['Deflection rate', rate + '%', toneFor(rate, 65, 50)],
+            ['Days over SLA target', d.trend.filter(x => x.response > SLA_TARGET_MIN).length + ' of 7', 'warn']].map(([k, v, t]) => (
+            <div key={k} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"><span className="text-slate-400">{k}</span><Badge tone={t}>{v}</Badge></div>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="xl:col-span-3" title="Escalation queue" icon="ArrowUpRight"
+        right={<div className="flex flex-wrap items-center gap-3"><Seg options={['All', 'P1', 'P2', 'P3']} value={pri} onChange={setPri} /><Seg options={['All', 'Open', 'Assigned', 'Pending Vendor', 'Awaiting Approval', 'Resolved']} value={st} onChange={setSt} /></div>}>
+        <TableWrap min={760}>
+          <thead className="border-b border-slate-800"><tr><Th>ID</Th><Th>Priority</Th><Th>Escalation</Th><Th>Status</Th><Th>Owner</Th><Th>Age</Th><Th className="text-right">Action</Th></tr></thead>
+          <tbody className="divide-y divide-slate-800">
+            {rows.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">No escalations match these filters.</td></tr>}
+            {rows.map(e => (
+              <tr key={e.id}>
+                <Td className="font-mono text-xs text-slate-300">{e.id}</Td>
+                <Td><Badge tone={e.pri === 'P1' ? 'bad' : e.pri === 'P2' ? 'warn' : 'mute'}>{e.pri}</Badge></Td>
+                <Td className="font-medium text-slate-100">{e.title}</Td>
+                <Td><Badge tone={stTone[e.status]}>{e.status}</Badge></Td>
+                <Td className="text-slate-300">{e.owner}</Td>
+                <Td className="tnum text-slate-400">{e.age}</Td>
+                <Td className="text-right">{e.status !== 'Resolved' && <Btn v="ok" icon="Check" onClick={() => resolve(e.id)}>Resolve</Btn>}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      </Card>
+    </div>
+  );
+}
+
+/* ───────────────────────── PAGE 6: comms ───────────────────────── */
+function StakeRow({ s, T0, onDraft, onDone }) {
+  const now = useNow();
+  const wait = s.wait + (now - T0) / 60000;
+  const chTone = { Outlook:'info', Teams:'mute', Slack:'warn' }[s.ch];
+  const chIcon = { Outlook:'Mail', Teams:'MessageSquare', Slack:'Hash' }[s.ch];
+  return (
+    <tr className={s.done ? 'opacity-45' : ''}>
+      <Td><Badge tone={chTone}>{s.ch}</Badge></Td>
+      <Td><div className="font-medium text-slate-100">{s.from}</div><div className="text-[11px] text-slate-500">{s.role}</div></Td>
+      <Td className="text-slate-300">{s.subject}</Td>
+      <Td><Badge tone={s.pri === 'High' ? 'bad' : 'warn'}>{s.pri}</Badge></Td>
+      <Td><span className={'tnum font-semibold ' + (s.done ? 'text-emerald-300' : wait > 120 ? 'text-rose-300' : wait > 45 ? 'text-amber-300' : 'text-slate-300')}>{s.done ? 'Responded' : fmtWait(wait)}</span></Td>
+      <Td className="text-right"><div className="flex justify-end gap-1.5">
+        {!s.done && <Btn v="ghost" icon="Sparkles" onClick={() => onDraft(s)}>Draft AI Reply</Btn>}
+        <Btn v={s.done ? 'ghost' : 'ok'} icon={s.done ? 'Undo2' : 'Check'} onClick={() => onDone(s.id)}>{s.done ? 'Reopen' : 'Mark Responded'}</Btn>
+      </div></Td>
+    </tr>
+  );
+}
+function draftFor(s) {
+  const first = s.from.split(' ')[0];
+  const open = s.ch === 'Outlook' ? `Hi ${first},\n\n` : `Hi ${first}, `;
+  const close = s.ch === 'Outlook' ? `\n\nThanks,\nAnson` : '';
+  const urgent = s.pri === 'High' ? `I know this is time-sensitive, so I'm putting it at the top of my list.` : `I'll get to it this week.`;
+  return `${open}thanks for the note on "${s.subject}". ${urgent} I'll send you a status with owners and dates by end of day. If this blocks you before then, tell me and I'll pull it forward.${close}`;
+}
+function Comms({ metrics: m, T0, openReport }) {
+  const { data: d, set } = useD();
+  const [draft, setDraft] = useState(null);
+  const [text, setText] = useState('');
+  const open = s => { setDraft(s); setText(draftFor(s)); };
+  const done = id => set('stake', a => a.map(x => x.id === id ? { ...x, done: !x.done } : x));
+  const toggleBlock = id => set('blocks', a => a.map(x => x.id === id ? { ...x, protectedBlock: !x.protectedBlock } : x));
+  const rows = [...d.stake].sort((a, b) => (a.done - b.done) || (b.wait - a.wait));
+  const cal = calendarCalc(d);
+  const focusPct = Math.round(cal.focusTotal / 40 * 100);
+  return (
+    <div className="grid gap-4 xl:grid-cols-3">
+      <Card className="xl:col-span-3" title="Stakeholder radar: Outlook · Teams · Slack" icon="Radar"
+        right={<div className="flex items-center gap-2"><Badge tone="bad">{d.stake.filter(s => !s.done && s.pri === 'High').length} high waiting</Badge><Btn v="primary" icon="FileText" onClick={openReport}>Generate Weekly Executive Status Report</Btn></div>}>
+        <TableWrap min={980}>
+          <thead className="border-b border-slate-800"><tr><Th>Channel</Th><Th>From</Th><Th>Subject</Th><Th>Priority</Th><Th>Waiting</Th><Th className="text-right">Actions</Th></tr></thead>
+          <tbody className="divide-y divide-slate-800">{rows.map(s => <StakeRow key={s.id} s={s} T0={T0} onDraft={open} onDone={done} />)}</tbody>
+        </TableWrap>
+        <p className="mt-2 text-[11px] text-slate-500">Sorted by wait time. Marking a message responded only updates this board. Nothing is sent from here.</p>
+      </Card>
+
+      <Card className="xl:col-span-2" title="Leadership calendar & deep-work audit" icon="CalendarDays"
+        right={<Badge tone={toneFor(focusPct, 30, 20)}>{cal.focusTotal.toFixed(1)}h protected focus · {focusPct}% of week</Badge>}>
+        <ChartBox h="h-64">
+          <BarChart data={cal.days} margin={{ top:8, right:8, left:-12, bottom:0 }}>
+            <CartesianGrid stroke="#1e293b" vertical={false} />
+            <XAxis dataKey="day" {...AX} /><YAxis {...AX} unit="h" />
+            <Tooltip {...TT} /><Legend wrapperStyle={{ fontSize:12, color:'#94a3b8' }} />
+            <Bar dataKey="exec" stackId="c" name="Executive syncs" fill={C.amber} isAnimationActive={false} />
+            <Bar dataKey="other" stackId="c" name="Other meetings" fill={C.slate} isAnimationActive={false} />
+            <Bar dataKey="focus" stackId="c" name="Protected innovation / strategy focus" fill={C.emerald} radius={[4,4,0,0]} isAnimationActive={false} />
+          </BarChart>
+        </ChartBox>
+        <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+          {[['Exec syncs', cal.execTotal, 'text-amber-300'], ['Other meetings', cal.otherTotal, 'text-slate-300'], ['Focus', cal.focusTotal, 'text-emerald-300']].map(([k, v, c]) => (
+            <div key={k} className="rounded-lg border border-slate-800 bg-slate-950/50 p-2"><div className="text-[11px] text-slate-400">{k}</div><div className={'tnum text-lg font-semibold ' + c}>{v.toFixed(1)}h</div></div>
+          ))}
+        </div>
+      </Card>
+
+      <Card title="Protected focus blocks" icon="ShieldCheck">
+        <ul className="space-y-2">
+          {d.blocks.map(b => (
+            <li key={b.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 p-2.5">
+              <div className="min-w-0"><div className="truncate text-xs font-semibold text-slate-200">{b.title}</div><div className="tnum text-[11px] text-slate-500">{b.day} · {b.time} · {b.hrs}h</div></div>
+              <Btn v={b.protectedBlock ? 'ok' : 'ghost'} icon={b.protectedBlock ? 'Lock' : 'Unlock'} onClick={() => toggleBlock(b.id)}>{b.protectedBlock ? 'Protected' : 'Released'}</Btn>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[11px] text-slate-500">Releasing a block moves its hours into other meetings in the chart.</p>
+      </Card>
+
+      {draft && (
+        <Modal title={`Draft reply to ${draft.from} (${draft.ch})`} onClose={() => setDraft(null)}>
+          <div className="mb-2 text-[12px] text-slate-400">Re: {draft.subject}</div>
+          <textarea id="draft-text" value={text} onChange={e => setText(e.target.value)} rows={9} className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-[13px] leading-relaxed text-slate-100" />
+          <p className="mt-2 text-[11px] text-slate-500">Template draft built from the message. Edit it, copy it, and send it from {draft.ch} yourself. This page never sends.</p>
+          <div className="mt-3 flex flex-wrap justify-end gap-2">
+            <CopyBtn getText={() => text} label="Copy draft" />
+            <Btn v="ok" icon="Check" onClick={() => { done(draft.id); setDraft(null); }}>Mark Responded</Btn>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+function calendarCalc(d) {
+  const days = d.cal.map(c => {
+    const focus = d.blocks.filter(b => b.day === c.day && b.protectedBlock).reduce((s, b) => s + b.hrs, 0);
+    const released = d.blocks.filter(b => b.day === c.day && !b.protectedBlock).reduce((s, b) => s + b.hrs, 0);
+    return { day: c.day, exec: c.exec, other: c.other + released, focus };
+  });
+  return { days, focusTotal: days.reduce((s, x) => s + x.focus, 0), execTotal: days.reduce((s, x) => s + x.exec, 0), otherTotal: days.reduce((s, x) => s + x.other, 0) };
+}
+
+/* ───────────────────────── report modal ───────────────────────── */
+function ReportModal({ onClose, metrics, source }) {
+  const { data } = useD();
+  const [md] = useState(() => {
+    const cal = calendarCalc(data);
+    return buildReport(data, metrics, { corr: pearson(data.trend.map(t => t.response), data.trend.map(t => t.velocity)), focusTotal: cal.focusTotal, execTotal: cal.execTotal, source });
+  });
+  const [text, setText] = useState(md);
+  return (
+    <Modal title="Weekly Executive Status Report" onClose={onClose} wide>
+      <p className="mb-2 text-[12px] text-slate-400">Compiled from the live KPIs on all six pages. Edit before copying if needed.</p>
+      <textarea id="report-text" value={text} onChange={e => setText(e.target.value)} rows={20} className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-[12px] leading-relaxed text-slate-100" />
+      <div className="mt-3 flex justify-end gap-2"><Btn onClick={() => setText(md)} icon="RotateCcw">Reset</Btn><CopyBtn getText={() => text} label="Copy Markdown" /></div>
+    </Modal>
+  );
+}
+
+/* ───────────────────────── app shell ───────────────────────── */
+class Boundary extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  render() { return this.state.err ? <div className="m-6 rounded-lg border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200">Page error: {String(this.state.err.message || this.state.err)}</div> : this.props.children; }
+}
+
+function App() {
+  const T0 = useRef(Date.now()).current;
+  const [data, setData] = useState(() => makeSim(T0));
+  const [page, setPage] = useState(pageFromHash);
+  const [collapsed, setCollapsed] = useState(() => window.innerWidth < 900);
+  const [mode, setMode] = useState('sim');
+  const [apiState, setApiState] = useState('idle');
+  const [lastSync, setLastSync] = useState(new Date());
+  const [report, setReport] = useState(false);
+  const mainRef = useRef(null);
+
+  useEffect(() => { const h = () => setPage(pageFromHash()); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
+  const go = id => { setPage(id); try { location.hash = id; } catch (e) {} if (mainRef.current) mainRef.current.scrollTop = 0; };
+  const set = (key, fn) => setData(d => ({ ...d, [key]: fn(d[key]) }));
+
+  // API mode: try localhost, fall back to simulated data.
+  useEffect(() => {
+    if (mode !== 'api') { setApiState('idle'); return; }
+    let dead = false, timer;
+    const load = async () => {
+      setApiState(s => s === 'connected' ? s : 'checking');
+      const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 2500);
+      try {
+        const r = await fetch(API_URL, { signal: ctrl.signal }); clearTimeout(to);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json(); if (dead) return;
+        setData(d => ({ ...d, ...j })); setApiState('connected'); setLastSync(new Date());
+      } catch (e) { clearTimeout(to); if (!dead) setApiState('fallback'); }
+      if (!dead) timer = setTimeout(load, 15000);
+    };
+    load();
+    return () => { dead = true; clearTimeout(timer); };
+  }, [mode]);
+
+  // Simulated live jitter (also runs when the API is offline).
+  const simLive = mode === 'sim' || apiState !== 'connected';
+  useEffect(() => {
+    if (!simLive) return;
+    const t = setInterval(() => {
+      setData(d => {
+        const tr = [...d.trend]; const l = { ...tr[tr.length - 1] };
+        l.response = +Math.max(20, Math.min(42, l.response + (Math.random() - .5) * 2.2)).toFixed(1);
+        tr[tr.length - 1] = l; return { ...d, trend: tr };
+      });
+      setLastSync(new Date());
+    }, 6000);
+    return () => clearInterval(t);
+  }, [simLive]);
+
+  const sourceLabel = mode === 'sim' ? 'Simulated Live Telemetry' : apiState === 'connected' ? 'Local API' : 'Simulated (Local API offline)';
+  const ctx = useMemo(() => ({ data, set }), [data]);
+  const Page = { overview: Overview, m365: M365, google: Google, projects: Projects, itsm: ITSM, comms: Comms }[page];
+
+  return (
+    <DCtx.Provider value={ctx}>
+      <NowProvider>
+        <PageShell {...{ data, T0, page, go, collapsed, setCollapsed, mode, setMode, apiState, lastSync, mainRef, Page, report, setReport, sourceLabel }} />
+      </NowProvider>
+    </DCtx.Provider>
+  );
+}
+
+function PageShell({ data, T0, page, go, collapsed, setCollapsed, mode, setMode, apiState, lastSync, mainRef, Page, report, setReport, sourceLabel }) {
+  const now = useNow();
+  const metrics = computeMetrics(data, now, T0);
+  return (
+    <div className="flex h-full bg-slate-950 text-slate-200">
+      <nav aria-label="Primary" className={'flex shrink-0 flex-col border-r border-slate-800 bg-slate-950 transition-[width] duration-200 ' + (collapsed ? 'w-14' : 'w-60')}>
+        <div className="flex h-12 items-center gap-2 border-b border-slate-800 px-3.5">
+          <Ic n="Terminal" size={18} className="shrink-0 text-cyan-400" />
+          {!collapsed && <span className="truncate text-sm font-semibold text-slate-100">IT Command</span>}
+        </div>
+        <ul className="flex-1 space-y-1 p-2">
+          {NAV.map(n => (
+            <li key={n.id}>
+              <button onClick={() => go(n.id)} title={n.label} aria-current={page === n.id ? 'page' : undefined}
+                className={'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors ' + (page === n.id ? 'bg-cyan-500/15 text-cyan-300' : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100')}>
+                <Ic n={n.icon} size={18} className="shrink-0" />{!collapsed && <span className="truncate">{n.label}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="m-2 flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-slate-500 hover:bg-slate-900 hover:text-slate-200">
+          <Ic n={collapsed ? 'ChevronsRight' : 'ChevronsLeft'} size={16} />{!collapsed && 'Collapse'}
+        </button>
+      </nav>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header mode={mode} setMode={setMode} apiState={apiState} lastSync={lastSync} T0={T0} />
+        <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto p-4" style={{ paddingRight: 'max(16px, env(safe-area-inset-right, 0px))' }}>
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-slate-100">{NAV.find(n => n.id === page).label}</h2></div>
+          <Boundary key={page}><Page metrics={metrics} T0={T0} openReport={() => setReport(true)} /></Boundary>
+          <footer className="py-6 text-center text-[11px] text-slate-600">Data source: {sourceLabel}. Figures are illustrative until the Local API feeds real values.</footer>
+        </main>
+      </div>
+      {report && <ReportModal onClose={() => setReport(false)} metrics={metrics} source={sourceLabel} />}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Boundary><App /></Boundary>);
+</script>
