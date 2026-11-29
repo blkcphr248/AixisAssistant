@@ -1,0 +1,13 @@
+# Docker OTel Collector, runs beside the native one (native owns 4317/4318).
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    container_name: otel-collector-docker
+    restart: unless-stopped
+    volumes:
+      - ./config.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - ./data:/data
+    ports:
+      - "127.0.0.1:14317:4317"
+      - "127.0.0.1:14318:4318"
+      - "127.0.0.1:13133:13133"
