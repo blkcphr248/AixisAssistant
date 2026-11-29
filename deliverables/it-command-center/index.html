@@ -314,6 +314,7 @@ function mapPayload(j, d, T0) {
     out.deflection = it.slaTrend.map(t => ({ day:t.day, deflected:t.aiDeflected ?? 0, escalated: t.humanEscalated ?? null }));
   }
   if (k.avgResponseTimeMins != null) out.trend = out.trend.map((t, i, a) => i === a.length - 1 ? { ...t, response: k.avgResponseTimeMins } : t);
+  if (arr(it.escalations)) out.escalations = it.escalations.map(e => ({ id:e.id, pri:e.priority, title:e.title, status:e.status, owner:e.assignee || 'Unassigned', age:e.age || '' }));
   if (arr(it.atRiskTickets)) out.tickets = it.atRiskTickets.map(t => ({ id:t.id, pri:t.priority, title:t.title, assignee:t.assignee || 'Unassigned', remaining: t.minsRemaining + (f - T0) / 60000, total: t.slaMins || ({ P1:60, P2:120 })[t.priority] || 240, state: t.state || 'Open' }));
 
   if (arr(cm.pendingMessages)) {
@@ -339,6 +340,9 @@ function mapPayload(j, d, T0) {
     const vx = out.vertex.reduce((s, v) => s + v.spend, 0);
     out.licenseCost = Math.max(0, k.mtdAiSpend - out.azure.spend - vx);
   }
+  // Ticket sections must never show simulated tickets next to a real source: blank them until ServiceNow answers.
+  const sn = (j._sources || []).find(s => s.id === 'servicenow');
+  if (sn && sn.status !== 'live') { out.tickets = []; out.escalations = []; ov.atRisk = 0; }
   out.override = ov;
   return out;
 }
@@ -914,6 +918,7 @@ function SlaWatchdog({ T0 }) {
     <TableWrap min={900}>
       <thead className="border-b border-slate-800"><tr><Th>Ticket</Th><Th>Priority</Th><Th>Summary</Th><Th>Assignee</Th><Th>State</Th><Th className="w-56">SLA countdown</Th></tr></thead>
       <tbody className="divide-y divide-slate-800">
+        {rows.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-500">No P1/P2 tickets with an SLA due time. If ServiceNow is still loading, they appear when it answers.</td></tr>}
         {rows.map(t => {
           const pct = t.left / t.total * 100, tone = t.left <= 0 ? 'bad' : t.left <= SLA_TARGET_MIN ? 'bad' : pct < 40 ? 'warn' : 'ok';
           return (
@@ -982,7 +987,7 @@ function ITSM({ T0 }) {
       </Card>
 
       <Card className="xl:col-span-3" title="Escalation queue" icon="ArrowUpRight"
-        right={<div className="flex flex-wrap items-center gap-3"><Seg options={['All', 'P1', 'P2', 'P3']} value={pri} onChange={setPri} /><Seg options={['All', 'Open', 'Assigned', 'Pending Vendor', 'Awaiting Approval', 'Resolved']} value={st} onChange={setSt} /></div>}>
+        right={<div className="flex flex-wrap items-center gap-3"><Seg options={['All', 'P1', 'P2', 'P3', 'P4']} value={pri} onChange={setPri} /><Seg options={['All', 'Open', 'Assigned', 'Pending Vendor', 'Awaiting Approval', 'Resolved']} value={st} onChange={setSt} /></div>}>
         <TableWrap min={760}>
           <thead className="border-b border-slate-800"><tr><Th>ID</Th><Th>Priority</Th><Th>Escalation</Th><Th>Status</Th><Th>Owner</Th><Th>Age</Th><Th className="text-right">Action</Th></tr></thead>
           <tbody className="divide-y divide-slate-800">
