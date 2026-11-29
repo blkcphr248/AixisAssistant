@@ -49,7 +49,6 @@ const moneyK = n => n >= 1000 ? '$' + (n/1000).toFixed(1) + 'k' : '$' + Math.rou
 const NAV = [
   { id:'overview', label:'Executive Overview', icon:'LayoutDashboard' },
   { id:'m365',     label:'M365 · Entra · Agent 365', icon:'Shield' },
-  { id:'google',   label:'Google & Vertex AI', icon:'Cloud' },
   { id:'projects', label:'Project Delivery', icon:'Kanban' },
   { id:'itsm',     label:'ITSM · ServiceNow', icon:'Ticket' },
   { id:'comms',    label:'Comms & Calendar', icon:'Mail' }
@@ -112,36 +111,6 @@ function makeSim(T0) {
       { id:'g4', kind:'Shadow AI OAuth grant', detail:'Meeting-bot app requests Calendars.ReadWrite for 14 users.', sev:'Medium', status:'open' },
       { id:'g5', kind:'Conditional Access gap', detail:'Sales Quote Assistant is outside every CA policy.', sev:'High', status:'open' }
     ],
-    vertex: [
-      { id:'v1', name:'gemini-1.5-pro', kind:'Gemini endpoint', useCase:'Executive document summarization', latency:820, spend:2140, dlp:'Compliant', status:'Active' },
-      { id:'v2', name:'gemini-1.5-flash', kind:'Gemini endpoint', useCase:'Helpdesk ticket triage classifier', latency:240, spend:780, dlp:'Compliant', status:'Active' },
-      { id:'v3', name:'rag-sop-pipeline', kind:'RAG pipeline', useCase:'SOP knowledge retrieval (Vertex AI Search)', latency:610, spend:1920, dlp:'Compliant', status:'Active' },
-      { id:'v4', name:'text-embedding-docs', kind:'Embedding model', useCase:'Nightly embedding index refresh', latency:130, spend:340, dlp:'Compliant', status:'Active' },
-      { id:'v5', name:'imagen-3', kind:'Model Garden', useCase:'Marketing asset generation', latency:2950, spend:1260, dlp:'Review needed', status:'Paused' },
-      { id:'v6', name:'automl-demand-forecast', kind:'AutoML', useCase:'Demand forecasting for planning', latency:410, spend:2380, dlp:'Compliant', status:'Active' },
-      { id:'v7', name:'gemini-ocr-invoices', kind:'Gemini endpoint', useCase:'Invoice field extraction', latency:1080, spend:1640, dlp:'DLP gap', status:'Active' }
-    ],
-    gws: { licensed:1180, active:742 },
-    driveFlags: [
-      { id:'d1', item:'Q4 pricing deck', owner:'Sales', issue:'Public link, no expiry', sev:'High' },
-      { id:'d2', item:'Supplier banking details.xlsx', owner:'Finance', issue:'Shared with 3 external domains', sev:'High' },
-      { id:'d3', item:'Plant 2 SOP folder', owner:'Operations', issue:'"Anyone in org" edit access', sev:'Medium' },
-      { id:'d4', item:'Candidate pipeline sheet', owner:'HR', issue:'External editor, 90+ days stale', sev:'Medium' },
-      { id:'d5', item:'Brand asset library', owner:'Marketing', issue:'Agency access not reviewed', sev:'Low' }
-    ],
-    automations: [
-      { id:'s1', name:'PO approval router', type:'Apps Script', owner:'Procurement', runs:4120, scopes:'Gmail, Sheets', status:'Reviewed' },
-      { id:'s2', name:'Safety walk-through app', type:'AppSheet', owner:'EHS', runs:980, scopes:'Drive, Sheets', status:'Reviewed' },
-      { id:'s3', name:'Lead scoring sync', type:'Apps Script', owner:'Sales Ops', runs:7310, scopes:'Gmail, Calendar, external API', status:'Unreviewed' },
-      { id:'s4', name:'Timesheet reminder bot', type:'Apps Script', owner:'HR', runs:2210, scopes:'Gmail', status:'Unreviewed' },
-      { id:'s5', name:'Inventory count app', type:'AppSheet', owner:'Warehouse', runs:1540, scopes:'Sheets', status:'Reviewed' },
-      { id:'s6', name:'Legacy onboarding script', type:'Apps Script', owner:'Unknown', runs:90, scopes:'Drive (full)', status:'Deprecated' }
-    ],
-    cloud: [
-      { m:'Jun', az:18.2, vx:4.1, azLat:640, vxLat:780 }, { m:'Jul', az:21.4, vx:5.2, azLat:610, vxLat:760 },
-      { m:'Aug', az:24.9, vx:6.8, azLat:585, vxLat:730 }, { m:'Sep', az:27.8, vx:8.1, azLat:560, vxLat:710 },
-      { m:'Oct', az:29.6, vx:9.4, azLat:540, vxLat:690 }, { m:'Nov', az:31.85, vx:10.46, azLat:525, vxLat:670 }
-    ],
     platformOnTrack: { 'Azure DevOps':78, 'Jira':71, 'Asana':84, 'Planner':67 },
     platformUnits: { 'Azure DevOps':'4 sprints', 'Jira':'6 sprints', 'Asana':'9 projects', 'Planner':'12 plans' },
     capacity: [
@@ -157,7 +126,7 @@ function makeSim(T0) {
       { id:'b5', platform:'Jira', title:'Epicor connector test data', owner:'Marcus Bell', days:7 },
       { id:'b6', platform:'Jira', title:'UKG API rate-limit exception', owner:'Sofia Petrov', days:5 },
       { id:'b7', platform:'Jira', title:'Helpdesk deflection model labels', owner:'Hannah Cho', days:3 },
-      { id:'b8', platform:'Jira', title:'Security review: Vertex DLP policy', owner:'Lena Fischer', days:2 },
+      { id:'b8', platform:'Jira', title:'Security review: Foundry content filter policy', owner:'Lena Fischer', days:2 },
       { id:'b9', platform:'Asana', title:'Copilot champions training calendar', owner:'Hannah Cho', days:8 },
       { id:'b10', platform:'Asana', title:'Comms plan for agent policy', owner:'Priya Raman', days:3 },
       { id:'b11', platform:'Planner', title:'Plant 3 tablet rollout', owner:'Raj Menon', days:11 },
@@ -193,7 +162,7 @@ function makeSim(T0) {
       { id:'m4', ch:'Outlook', from:'Walter Brandt', role:'Office of the CIO', subject:'Weekly AI governance summary for exec staff', wait:41, pri:'High', done:false },
       { id:'m5', ch:'Teams', from:'Joanna Pike', role:'Dir. HR', subject:'Can HR Policy Copilot answer PTO accrual questions?', wait:33, pri:'Medium', done:false },
       { id:'m6', ch:'Slack', from:'Omar Haddad', role:'Head of EHS', subject:'Plant Safety Q&A is quarantined. When does it come back?', wait:27, pri:'High', done:false },
-      { id:'m7', ch:'Outlook', from:'Colleen Frey', role:'Dir. Procurement', subject:'Gemini seat renewal: 1,180 licensed, 742 active', wait:19, pri:'Medium', done:false },
+      { id:'m7', ch:'Outlook', from:'Colleen Frey', role:'Dir. Procurement', subject:'Copilot seat renewal: 950 licensed, 710 active', wait:19, pri:'Medium', done:false },
       { id:'m8', ch:'Teams', from:'Ivan Soto', role:'Dir. Quality', subject:'RAG pipeline citation accuracy question', wait:11, pri:'Medium', done:false }
     ],
     cal: [
@@ -209,7 +178,6 @@ function makeSim(T0) {
     ],
     vendors: [
       { id:'ven1', name:'Microsoft 365 Copilot', cap:8.5, sec:9.0, integ:9.5, cost:6.5, monthly:28500 },
-      { id:'ven2', name:'Google Gemini for Workspace', cap:8.0, sec:7.5, integ:6.0, cost:7.0, monthly:14200 },
       { id:'ven3', name:'Azure AI Foundry', cap:9.0, sec:9.0, integ:8.5, cost:7.5, monthly:31850 },
       { id:'ven4', name:'Claude Team', cap:9.0, sec:8.0, integ:7.0, cost:8.0, monthly:6000 },
       { id:'ven5', name:'ServiceNow Now Assist', cap:7.5, sec:8.5, integ:8.0, cost:5.5, monthly:18000 }
@@ -238,35 +206,33 @@ function computeMetrics(d, now, T0) {
   const cap = d.override?.cap ?? (d.capacity.length ? d.capacity.reduce((s,p)=>s+p.bau+p.ai,0) / d.capacity.length : 0);
   const over95 = d.capacity.filter(p => p.bau + p.ai > 95);
   const activeAgents = d.agents.filter(a => a.status === 'Active').length;
-  const activeVx = d.vertex.filter(v => v.status === 'Active').length;
-  const vxSpend = d.vertex.reduce((s,v)=>s+v.spend,0);
-  const spend = d.azure.spend + vxSpend + d.licenseCost;
+  const spend = d.azure.spend + d.licenseCost;
   const savings = d.override?.savings ?? d.roi.hoursSaved * d.roi.rate;
   return {
     approaching: d.override?.atRisk ?? approaching, breached, resp,
     sla: d.sla.base - breached * 0.5,
     cap, over95,
-    activeFleet: activeAgents + activeVx, totalFleet: d.agents.length + d.vertex.length,
+    activeFleet: activeAgents, totalFleet: d.agents.length,
     gov: govScore(d.agents, d.alerts),
-    spend, savings, roiX: savings / spend, vxSpend
+    spend, savings, roiX: savings / spend
   };
 }
 const toneFor = (v, good, warn, higherBetter = true) => higherBetter ? (v >= good ? 'ok' : v >= warn ? 'warn' : 'bad') : (v <= good ? 'ok' : v <= warn ? 'warn' : 'bad');
 
 /* ───────────────────────── Local API payload mapper ─────────────────────────
-   Accepts the nested payload (kpis, microsoftStack, googleStack, projectManagement,
+   Accepts the nested payload (kpis, microsoftStack, projectManagement,
    itsm, commsTriage, vendorsAndRoi) and maps each section it contains onto the
    dashboard's internal shape. Sections missing from the payload keep their current
    (simulated) values. Assumptions where the payload has no field:
    - burnoutRisk Low/Medium/High -> 2 / 5.5 / 8 after-hours hours
-   - count-only fields (shadowAiAlerts, driveDlpFlags, appsScriptAutomations) become placeholder rows
+   - count-only field shadowAiAlerts becomes placeholder rows
    - calendar: 1 hr per exec sync; meeting and deep-work hours spread evenly Mon-Fri
    - vendor score (0-100) fills all four scorecard criteria as score/10
    - ticket SLA total: P1 60 min, P2 120 min, else 240 min
    - ticket / message clocks restart from the value in each poll */
 function mapPayload(j, d, T0) {
   const f = Date.now(), out = { ...d }, ov = { ...(d.override || {}) };
-  const k = j.kpis || {}, ms = j.microsoftStack || {}, gs = j.googleStack || {}, pm = j.projectManagement || {}, it = j.itsm || {}, cm = j.commsTriage || {};
+  const k = j.kpis || {}, ms = j.microsoftStack || {}, pm = j.projectManagement || {}, it = j.itsm || {}, cm = j.commsTriage || {};
   const arr = x => Array.isArray(x) ? x : null;
   const prevStatus = list => Object.fromEntries((list || []).map(x => [x.id, x.status]));
 
@@ -282,20 +248,6 @@ function mapPayload(j, d, T0) {
   if (ms.shadowAiAlerts != null) {
     const ps = prevStatus(d.alerts);
     out.alerts = Array.from({ length: ms.shadowAiAlerts }, (_, i) => ({ id:'api-sh' + i, kind:'Shadow AI OAuth grant', detail:'Flagged by the API. Detail is not in the payload.', sev:'Medium', status: ps['api-sh' + i] || 'open' }));
-  }
-
-  if (arr(gs.vertexEndpoints)) {
-    const ps = prevStatus(d.vertex);
-    out.vertex = gs.vertexEndpoints.map(v => ({ id:v.id, name:v.model, kind:'Vertex endpoint', useCase:v.useCase || '', latency:v.latencyMs || 0, spend:v.mtdCost || 0, dlp:v.dlpStatus || 'Review needed', status: v.status || ps[v.id] || 'Active' }));
-  }
-  if (gs.workspaceAi) {
-    const w = gs.workspaceAi;
-    out.gws = { licensed: w.totalLicensedSeats ?? d.gws.licensed, active: w.geminiActiveSeats ?? d.gws.active };
-    if (w.driveDlpFlags != null) out.driveFlags = Array.from({ length: w.driveDlpFlags }, (_, i) => ({ id:'api-d' + i, item:'Flagged item ' + (i + 1), owner:'Not in payload', issue:'Reported by the API as a Drive DLP flag', sev:'High' }));
-    if (w.appsScriptAutomations != null) {
-      const ps = prevStatus(d.automations);
-      out.automations = Array.from({ length: w.appsScriptAutomations }, (_, i) => ({ id:'api-s' + i, name:'Automation #' + (i + 1), type:'Apps Script', owner:'Not in payload', runs:0, scopes:'Not in payload', status: ps['api-s' + i] || 'Unreviewed' }));
-    }
   }
 
   if (arr(pm.platformSummary)) {
@@ -314,7 +266,7 @@ function mapPayload(j, d, T0) {
     out.deflection = it.slaTrend.map(t => ({ day:t.day, deflected:t.aiDeflected ?? 0, escalated: t.humanEscalated ?? null }));
   }
   if (k.avgResponseTimeMins != null) out.trend = out.trend.map((t, i, a) => i === a.length - 1 ? { ...t, response: k.avgResponseTimeMins } : t);
-  if (arr(it.escalations)) out.escalations = it.escalations.map(e => ({ id:e.id, pri:e.priority, title:e.title, status:e.status, owner:e.assignee || 'Unassigned', age:e.age || '' }));
+  if (arr(it.escalations)) out.escalations = it.escalations.map(e => ({ id:e.id, pri:e.priority, title:e.title, status:e.status, owner:e.assignee || 'Unassigned', age:e.age || '', type:e.type || 'Incident' }));
   if (arr(it.atRiskTickets)) out.tickets = it.atRiskTickets.map(t => ({ id:t.id, pri:t.priority, title:t.title, assignee:t.assignee || 'Unassigned', remaining: t.minsRemaining + (f - T0) / 60000, total: t.slaMins || ({ P1:60, P2:120 })[t.priority] || 240, state: t.state || 'Open' }));
 
   if (arr(cm.pendingMessages)) {
@@ -337,8 +289,7 @@ function mapPayload(j, d, T0) {
     if (hrs) out.roi = { ...d.roi, hoursSaved: hrs };
   }
   if (k.mtdAiSpend != null) {
-    const vx = out.vertex.reduce((s, v) => s + v.spend, 0);
-    out.licenseCost = Math.max(0, k.mtdAiSpend - out.azure.spend - vx);
+    out.licenseCost = Math.max(0, k.mtdAiSpend - out.azure.spend);
   }
   // Ticket sections must never show simulated tickets next to a real source: blank them until ServiceNow answers.
   const sn = (j._sources || []).find(s => s.id === 'servicenow');
@@ -435,16 +386,10 @@ function buildBrief(d, m) {
   const openAlerts = d.alerts.filter(a => a.status === 'open').length;
   const quar = d.agents.filter(a => a.status === 'Quarantined').length;
   const unowned = d.agents.filter(a => a.owner === 'Unassigned' && a.status === 'Active').length;
-  const seatPct = Math.round(d.gws.active / d.gws.licensed * 100);
-  const flagsHigh = d.driveFlags.filter(f => f.sev === 'High').length;
-  const unrev = d.automations.filter(a => a.status === 'Unreviewed').length;
-  const paused = d.vertex.filter(v => v.status === 'Paused').length;
-  const dlpGap = d.vertex.filter(v => v.dlp !== 'Compliant' && v.status === 'Active').length;
   const waiting = d.stake.filter(s => !s.done && s.pri === 'High').length;
   const oldest = d.stake.filter(s => !s.done).sort((a,b) => b.wait - a.wait)[0];
   return [
     { area:'Microsoft 365 / Entra', tone: openAlerts > 3 ? 'bad' : openAlerts ? 'warn' : 'ok', text:`${openAlerts} open governance alerts, ${unowned} active agent(s) with no owner, ${quar} agent(s) quarantined. Governance score ${m.gov}/100.` },
-    { area:'Google Workspace / Vertex', tone: dlpGap || flagsHigh ? 'warn' : 'ok', text:`Gemini seats ${seatPct}% active (${d.gws.active.toLocaleString()} of ${d.gws.licensed.toLocaleString()}). ${flagsHigh} high-severity Drive sharing flags, ${dlpGap} live Vertex endpoint(s) with a DLP gap, ${paused} paused, ${unrev} unreviewed automations.` },
     { area:'ITSM / ServiceNow', tone: m.breached ? 'bad' : m.approaching ? 'warn' : 'ok', text:`SLA compliance ${m.sla.toFixed(1)}%. ${m.breached} breached and ${m.approaching} ticket(s) within ${SLA_TARGET_MIN} min of breach. Mean response ${m.resp.toFixed(1)} min against a ${SLA_TARGET_MIN} min target.` },
     { area:'Project delivery', tone: d.blockers.length > 10 ? 'warn' : 'ok', text:`${d.blockers.length} blocked items across four PM tools. ${m.over95.length} engineer(s) over 95% allocation (${m.over95.map(p => p.name.split(' ')[0]).join(', ') || 'none'}). Team average ${Math.round(m.cap)}%.` },
     { area:'Comms & calendar', tone: waiting > 2 ? 'warn' : 'ok', text:`${waiting} high-priority message(s) waiting${oldest ? `, oldest from ${oldest.from} (${oldest.role})` : ''}.` }
@@ -480,7 +425,7 @@ ${br.map(b => `- **${b.area}:** ${b.text}`).join('\n')}
 ## 1. Executive Overview & ROI
 - Response time vs. sprint velocity correlation (7 days): r = ${calc.corr.toFixed(2)}
 - Realized savings: ${money(m.savings)} per month (${d.roi.hoursSaved.toLocaleString()} hrs saved)
-- AI spend: Azure ${money(d.azure.spend)}, Vertex ${money(m.vxSpend)}, licenses ${money(d.licenseCost)}
+- AI spend: Azure ${money(d.azure.spend)}, licenses ${money(d.licenseCost)}
 
 ## 2. Microsoft 365, Entra ID & Agent 365
 - Registry: ${agents.length} agents, ${act.length} active, ${agents.length - act.length} quarantined
@@ -489,23 +434,17 @@ ${br.map(b => `- **${b.area}:** ${b.text}`).join('\n')}
 - Alerts: ${d.alerts.filter(a => a.status === 'open').length} open, ${d.alerts.filter(a => a.status === 'approved').length} approved, ${d.alerts.filter(a => a.status === 'blocked').length} blocked
 - Copilot hours saved this week: ${d.squads.reduce((s,q)=>s+q.saved,0)}
 
-## 3. Google Workspace & Vertex AI
-- Gemini seats: ${d.gws.active.toLocaleString()} active of ${d.gws.licensed.toLocaleString()} licensed (${Math.round(d.gws.active / d.gws.licensed * 100)}%)
-- Vertex endpoints: ${d.vertex.filter(v => v.status === 'Active').length} active, ${d.vertex.filter(v => v.status === 'Paused').length} paused, MTD spend ${money(m.vxSpend)}
-- Drive flags: ${d.driveFlags.length} (${d.driveFlags.filter(f => f.sev === 'High').length} high)
-- Automations awaiting review: ${d.automations.filter(a => a.status === 'Unreviewed').length}
-
-## 4. Project Delivery
+## 3. Project Delivery
 ${Object.keys(d.platformOnTrack).map(p => `- ${p}: ${d.platformUnits[p]}, ${byPlat(p)} blocked, ${d.platformOnTrack[p]}% on track`).join('\n')}
 - Over 95% capacity: ${m.over95.map(p => `${p.name} (${p.bau + p.ai}%)`).join(', ') || 'none'}
 - Longest blocker: ${[...d.blockers].sort((a,b) => b.days - a.days)[0].title} (${[...d.blockers].sort((a,b) => b.days - a.days)[0].days} days)
 
-## 5. ITSM & Escalations
+## 4. ITSM & Escalations
 - P1/P2 under watch: ${d.tickets.length}; ${m.breached} breached, ${m.approaching} approaching
 - AI deflection (${d.deflection.length}d): ${defl} deflected${d.deflection.every(x => x.escalated != null) ? ` vs ${esc} escalated (${Math.round(defl / (defl + esc) * 100)}% deflection)` : ' (escalation counts not in feed)'}
 - Open escalations: ${open.length} (${open.filter(e => e.pri === 'P1').length} P1)
 
-## 6. Comms & Calendar
+## 5. Comms & Calendar
 - Waiting on a response: ${waiting.length} (${waiting.filter(s => s.pri === 'High').length} high priority)
 - Calendar: ${exec.toFixed(1)} hrs executive syncs vs ${focus.toFixed(1)} hrs protected focus this week
 `;
@@ -559,7 +498,7 @@ function Header({ mode, setMode, apiState, lastSync, T0 }) {
         <KPI icon="ShieldCheck" label="ServiceNow SLA compliance" value={m.sla.toFixed(1) + '%'} sub={`${m.approaching} approaching breach · ${m.breached} breached`} tone={m.breached ? 'bad' : toneFor(m.sla, 95, 92)} />
         <KPI icon="Timer" label="Mean response time" value={m.resp.toFixed(1) + ' min'} sub={`vs ${SLA_TARGET_MIN} min target (${m.resp <= SLA_TARGET_MIN ? '−' : '+'}${Math.abs(m.resp - SLA_TARGET_MIN).toFixed(1)})`} tone={toneFor(m.resp, 30, 33, false)} />
         <KPI icon="Users" label="Team capacity utilization" value={Math.round(m.cap) + '%'} sub={`${m.over95.length} engineer(s) over 95%`} tone={toneFor(m.cap, 85, 92, false)} />
-        <KPI icon="Bot" label="Active AI fleet · governance" value={`${m.activeFleet}/${m.totalFleet} · ${m.gov}`} sub="Agent 365 + Vertex AI · score /100" tone={toneFor(m.gov, 85, 70)} />
+        <KPI icon="Bot" label="Active AI fleet · governance" value={`${m.activeFleet}/${m.totalFleet} · ${m.gov}`} sub="Agent 365 · score /100" tone={toneFor(m.gov, 85, 70)} />
         <KPI icon="DollarSign" label="AI spend vs realized ROI" value={moneyK(m.spend) + ' → ' + moneyK(m.savings)} sub={`${m.roiX.toFixed(1)}x ROI · monthly`} tone={toneFor(m.roiX, 3, 1.5)} />
       </div>
     </header>
@@ -664,7 +603,7 @@ function Overview({ metrics: m }) {
 
       <Card title="Spend vs. savings (this month)" icon="Wallet">
         <div className="space-y-3 text-[13px]">
-          {[['Azure AI (Foundry, tokens)', d.azure.spend], ['Vertex AI endpoints', m.vxSpend], ['Licenses (Copilot, Gemini, Claude)', d.licenseCost]].map(([k, v]) => (
+          {[['Azure AI (Foundry, tokens)', d.azure.spend], ['Licenses (Copilot, Claude)', d.licenseCost]].map(([k, v]) => (
             <div key={k}><div className="mb-1 flex justify-between"><span className="text-slate-400">{k}</span><span className="tnum text-slate-100">{money(v)}</span></div><Progress pct={v / m.spend * 100} tone="info" /></div>
           ))}
           <div className="flex justify-between border-t border-slate-800 pt-3"><span className="text-slate-400">Total AI spend</span><span className="tnum font-semibold text-slate-100">{money(m.spend)}</span></div>
@@ -749,88 +688,6 @@ function M365() {
             </li>
           ))}
         </ul>
-      </Card>
-    </div>
-  );
-}
-
-/* ───────────────────────── PAGE 3: Google ───────────────────────── */
-function Google({ metrics: m }) {
-  const { data: d, set } = useD();
-  const toggleV = id => set('vertex', a => a.map(x => x.id === id ? { ...x, status: x.status === 'Active' ? 'Paused' : 'Active' } : x));
-  const review = id => set('automations', a => a.map(x => x.id === id ? { ...x, status: 'Reviewed' } : x));
-  const seat = d.gws.active / d.gws.licensed * 100;
-  const dlpTone = { Compliant:'ok', 'Review needed':'warn', 'DLP gap':'bad' };
-  const stTone = { Reviewed:'ok', Unreviewed:'warn', Deprecated:'mute' };
-  return (
-    <div className="grid gap-4 xl:grid-cols-3">
-      <Card className="xl:col-span-3" title="Vertex AI endpoints & Model Garden" icon="Cpu"
-        right={<span className="tnum text-[11px] text-slate-500">MTD spend {money(m.vxSpend)}</span>}>
-        <TableWrap min={860}>
-          <thead className="border-b border-slate-800"><tr><Th>Model / endpoint</Th><Th>Use case</Th><Th>Avg latency</Th><Th>MTD spend</Th><Th>DLP compliance</Th><Th>State</Th><Th className="text-right">Active</Th></tr></thead>
-          <tbody className="divide-y divide-slate-800">
-            {d.vertex.map(v => (
-              <tr key={v.id} className={v.status === 'Paused' ? 'opacity-60' : ''}>
-                <Td><div className="font-medium text-slate-100">{v.name}</div><div className="text-[11px] text-slate-500">{v.kind}</div></Td>
-                <Td className="text-slate-400">{v.useCase}</Td>
-                <Td className={'tnum ' + (v.latency > 2000 ? 'text-rose-300' : v.latency > 1000 ? 'text-amber-300' : 'text-slate-300')}>{v.latency.toLocaleString()} ms</Td>
-                <Td className="tnum text-slate-300">{money(v.spend)}</Td>
-                <Td><Badge tone={dlpTone[v.dlp] || 'mute'}>{v.dlp}</Badge></Td>
-                <Td><Badge tone={v.status === 'Active' ? 'ok' : 'mute'}>{v.status}</Badge></Td>
-                <Td className="text-right"><div className="flex justify-end"><Switch on={v.status === 'Active'} onClick={() => toggleV(v.id)} label={'Toggle ' + v.name} /></div></Td>
-              </tr>
-            ))}
-          </tbody>
-        </TableWrap>
-      </Card>
-
-      <Card title="Gemini for Workspace adoption" icon="Sparkles">
-        <div className="tnum text-3xl font-semibold text-slate-50">{Math.round(seat)}%</div>
-        <div className="mb-2 text-xs text-slate-400">{d.gws.active.toLocaleString()} active of {d.gws.licensed.toLocaleString()} licensed seats</div>
-        <Progress pct={seat} tone={seat >= 75 ? 'ok' : seat >= 55 ? 'warn' : 'bad'} />
-        <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-[12px] text-slate-400">
-          <span className="tnum font-semibold text-amber-300">{(d.gws.licensed - d.gws.active).toLocaleString()}</span> idle seats. Reclaiming them at a typical $30/seat is <span className="tnum font-semibold text-slate-100">{money((d.gws.licensed - d.gws.active) * 30)}</span> a month.
-        </div>
-      </Card>
-
-      <Card title="Drive DLP & external sharing flags" icon="FolderLock" right={<Badge tone="bad">{d.driveFlags.filter(f => f.sev === 'High').length} high</Badge>}>
-        <ul className="space-y-2">
-          {d.driveFlags.map(f => (
-            <li key={f.id} className="flex items-start justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 p-2.5">
-              <div className="min-w-0"><div className="truncate text-xs font-semibold text-slate-200">{f.item}</div><div className="text-[12px] text-slate-400">{f.issue} · {f.owner}</div></div>
-              <Badge tone={sevTone(f.sev)}>{f.sev}</Badge>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Card title="Apps Script & AppSheet tracker" icon="Code2">
-        <ul className="space-y-2">
-          {d.automations.map(a => (
-            <li key={a.id} className="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5">
-              <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold text-slate-200">{a.name}</span><Badge tone={stTone[a.status]}>{a.status}</Badge></div>
-              <div className="mt-0.5 text-[11px] text-slate-500">{a.type} · {a.owner} · <span className="tnum">{a.runs.toLocaleString()}</span> runs/mo</div>
-              <div className="text-[11px] text-slate-500">Scopes: {a.scopes}</div>
-              {a.status === 'Unreviewed' && <div className="mt-1.5"><Btn v="ok" icon="Check" onClick={() => review(a.id)}>Mark reviewed</Btn></div>}
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Card className="xl:col-span-3" title="Multi-cloud AI comparison: Azure AI vs. Vertex AI" icon="GitCompare">
-        <ChartBox h="h-72">
-          <ComposedChart data={d.cloud} margin={{ top:8, right:8, left:-4, bottom:0 }}>
-            <CartesianGrid stroke="#1e293b" vertical={false} />
-            <XAxis dataKey="m" {...AX} />
-            <YAxis yAxisId="l" {...AX} tickFormatter={v => '$' + v + 'k'} />
-            <YAxis yAxisId="r" orientation="right" {...AX} domain={[400, 900]} tickFormatter={v => v + 'ms'} />
-            <Tooltip {...TT} /><Legend wrapperStyle={{ fontSize:12, color:'#94a3b8' }} />
-            <Bar yAxisId="l" dataKey="az" name="Azure AI spend ($k)" fill={C.sky} radius={[4,4,0,0]} isAnimationActive={false} />
-            <Bar yAxisId="l" dataKey="vx" name="Vertex AI spend ($k)" fill={C.violet} radius={[4,4,0,0]} isAnimationActive={false} />
-            <Line yAxisId="r" dataKey="azLat" name="Azure latency (ms)" stroke={C.cyan} strokeWidth={2} dot={{ r:3 }} isAnimationActive={false} />
-            <Line yAxisId="r" dataKey="vxLat" name="Vertex latency (ms)" stroke={C.amber} strokeWidth={2} strokeDasharray="5 3" dot={{ r:3 }} isAnimationActive={false} />
-          </ComposedChart>
-        </ChartBox>
       </Card>
     </div>
   );
@@ -943,12 +800,13 @@ function ITSM({ T0 }) {
   const { data: d, set } = useD();
   const [pri, setPri] = useState('All');
   const [st, setSt] = useState('All');
+  const [typ, setTyp] = useState('All');
   const chart = d.deflection.map((x, i) => ({ ...x, response: d.trend[i]?.response }));
   const last = d.trend[d.trend.length - 1];
   const dTot = chart.reduce((s, x) => s + x.deflected, 0), eTot = chart.reduce((s, x) => s + (x.escalated || 0), 0);
   const hasEsc = chart.every(x => x.escalated != null);
   const rate = hasEsc && dTot + eTot ? Math.round(dTot / (dTot + eTot) * 100) : null;
-  const rows = d.escalations.filter(e => (pri === 'All' || e.pri === pri) && (st === 'All' || e.status === st));
+  const rows = d.escalations.filter(e => (pri === 'All' || e.pri === pri) && (st === 'All' || e.status === st) && (typ === 'All' || (e.type || 'Incident') === typ));
   const resolve = id => set('escalations', a => a.map(x => x.id === id ? { ...x, status: 'Resolved' } : x));
   const stTone = { Open:'bad', Assigned:'info', 'Pending Vendor':'warn', 'Awaiting Approval':'warn', Resolved:'ok' };
   return (
@@ -986,15 +844,16 @@ function ITSM({ T0 }) {
         </div>
       </Card>
 
-      <Card className="xl:col-span-3" title="Escalation queue" icon="ArrowUpRight"
-        right={<div className="flex flex-wrap items-center gap-3"><Seg options={['All', 'P1', 'P2', 'P3', 'P4']} value={pri} onChange={setPri} /><Seg options={['All', 'Open', 'Assigned', 'Pending Vendor', 'Awaiting Approval', 'Resolved']} value={st} onChange={setSt} /></div>}>
+      <Card className="xl:col-span-3" title="Group queue: incidents, tasks and requests" icon="ArrowUpRight"
+        right={<div className="flex flex-wrap items-center gap-3"><Seg options={['All', 'Incident', 'Task', 'Request']} value={typ} onChange={setTyp} /><Seg options={['All', 'P1', 'P2', 'P3', 'P4']} value={pri} onChange={setPri} /><Seg options={['All', 'Open', 'Assigned', 'Pending Vendor', 'Awaiting Approval', 'Resolved']} value={st} onChange={setSt} /></div>}>
         <TableWrap min={760}>
-          <thead className="border-b border-slate-800"><tr><Th>ID</Th><Th>Priority</Th><Th>Escalation</Th><Th>Status</Th><Th>Owner</Th><Th>Age</Th><Th className="text-right">Action</Th></tr></thead>
+          <thead className="border-b border-slate-800"><tr><Th>ID</Th><Th>Type</Th><Th>Priority</Th><Th>Ticket</Th><Th>Status</Th><Th>Owner</Th><Th>Age</Th><Th className="text-right">Action</Th></tr></thead>
           <tbody className="divide-y divide-slate-800">
-            {rows.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">No escalations match these filters.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-500">Nothing matches these filters.</td></tr>}
             {rows.map(e => (
               <tr key={e.id}>
                 <Td className="font-mono text-xs text-slate-300">{e.id}</Td>
+                <Td><Badge tone={({ Task:'info', Request:'warn' })[e.type] || 'mute'}>{e.type || 'Incident'}</Badge></Td>
                 <Td><Badge tone={e.pri === 'P1' ? 'bad' : e.pri === 'P2' ? 'warn' : 'mute'}>{e.pri}</Badge></Td>
                 <Td className="font-medium text-slate-100">{e.title}</Td>
                 <Td><Badge tone={stTone[e.status]}>{e.status}</Badge></Td>
@@ -1122,7 +981,7 @@ function ReportModal({ onClose, metrics, source }) {
   const [text, setText] = useState(md);
   return (
     <Modal title="Weekly Executive Status Report" onClose={onClose} wide>
-      <p className="mb-2 text-[12px] text-slate-400">Compiled from the live KPIs on all six pages. Edit before copying if needed.</p>
+      <p className="mb-2 text-[12px] text-slate-400">Compiled from the live KPIs on all five pages. Edit before copying if needed.</p>
       <textarea id="report-text" value={text} onChange={e => setText(e.target.value)} rows={20} className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-[12px] leading-relaxed text-slate-100" />
       <div className="mt-3 flex justify-end gap-2"><Btn onClick={() => setText(md)} icon="RotateCcw">Reset</Btn><CopyBtn getText={() => text} label="Copy Markdown" /></div>
     </Modal>
@@ -1162,7 +1021,7 @@ function App() {
         const r = await fetch(API_URL, { signal: ctrl.signal }); clearTimeout(to);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json(); if (dead) return;
-        setData(d => (j && (j.kpis || j.microsoftStack || j.googleStack || j.projectManagement || j.itsm || j.commsTriage || j.vendorsAndRoi || j._sources) ? mapPayload(j, d, T0) : { ...d, ...j })); setApiState('connected'); setLastSync(new Date());
+        setData(d => (j && (j.kpis || j.microsoftStack || j.projectManagement || j.itsm || j.commsTriage || j.vendorsAndRoi || j._sources) ? mapPayload(j, d, T0) : { ...d, ...j })); setApiState('connected'); setLastSync(new Date());
       } catch (e) { clearTimeout(to); if (!dead) setApiState('fallback'); }
       if (!dead) timer = setTimeout(load, 15000);
     };
@@ -1187,7 +1046,7 @@ function App() {
 
   const sourceLabel = mode === 'sim' ? 'Simulated Live Telemetry' : apiState === 'connected' ? 'Local API' : 'Simulated (Local API offline)';
   const ctx = useMemo(() => ({ data, set }), [data]);
-  const Page = { overview: Overview, m365: M365, google: Google, projects: Projects, itsm: ITSM, comms: Comms }[page];
+  const Page = { overview: Overview, m365: M365, projects: Projects, itsm: ITSM, comms: Comms }[page];
 
   return (
     <DCtx.Provider value={ctx}>
