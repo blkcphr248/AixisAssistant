@@ -26,6 +26,13 @@ exporters:
     endpoint: 0.0.0.0:8889
   otlphttp/loki:
     endpoint: http://loki:3100/otlp
+  # Copy of everything to the native collector so its JSONL files keep filling.
+  otlphttp/native:
+    endpoint: http://host.docker.internal:4318
+    sending_queue:
+      queue_size: 1000
+    retry_on_failure:
+      max_elapsed_time: 60s
   otlp/tempo:
     endpoint: tempo:4317
     tls:
@@ -47,12 +54,17 @@ service:
     traces:
       receivers: [otlp]
       processors: [batch]
-      exporters: [debug, file/traces, otlp/tempo]
+      exporters: [debug, file/traces, otlp/tempo, otlphttp/native]
     metrics:
       receivers: [otlp]
       processors: [deltatocumulative, batch]
       exporters: [debug, file/metrics, prometheus]
+    # Native collector gets the original delta metrics, before deltatocumulative.
+    metrics/native:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/native]
     logs:
       receivers: [otlp]
       processors: [batch]
-      exporters: [debug, file/logs, otlphttp/loki]
+      exporters: [debug, file/logs, otlphttp/loki, otlphttp/native]
