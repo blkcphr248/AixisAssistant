@@ -37,6 +37,12 @@ extensions:
 
 service:
   extensions: [health_check]
+  # Audit trail: collector's own lifecycle, config and export errors, JSON, kept on disk.
+  telemetry:
+    logs:
+      level: info
+      encoding: json
+      output_paths: [stderr, /data/audit/collector.log]
   pipelines:
     traces:
       receivers: [otlp]
