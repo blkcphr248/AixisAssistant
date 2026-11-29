@@ -299,18 +299,22 @@ function mapPayload(j, d, T0) {
   }
 
   if (arr(pm.platformSummary)) {
-    out.platformOnTrack = {}; out.platformUnits = {}; out.platformBlocked = {};
-    pm.platformSummary.forEach(p => { out.platformOnTrack[p.platform] = p.onTrackPct; out.platformUnits[p.platform] = p.activeSprints + ' sprints'; out.platformBlocked[p.platform] = p.blockedItems; });
+    out.platformOnTrack = { ...d.platformOnTrack }; out.platformUnits = { ...d.platformUnits }; out.platformBlocked = { ...(d.platformBlocked || {}) };
+    pm.platformSummary.forEach(p => { out.platformOnTrack[p.platform] = p.onTrackPct; out.platformUnits[p.platform] = p.activeUnits || (p.activeSprints + ' sprints'); out.platformBlocked[p.platform] = p.blockedItems; });
   }
   if (arr(pm.teamCapacity)) out.capacity = pm.teamCapacity.map(p => ({ name:p.name, bau:p.bauPct || 0, ai:p.innovationPct || 0 }));
-  if (arr(pm.blockers)) out.blockers = pm.blockers.map(b => ({ id:b.id, platform:b.platform, title:b.title, owner:b.owner, days:b.daysBlocked || 0, escalated: (d.blockers.find(x => x.id === b.id) || {}).escalated }));
+  if (arr(pm.blockers) || arr(pm.platformSummary)) {
+    // Platforms present in the payload replace their own rows; other platforms keep their current rows.
+    const covered = new Set([...(pm.platformSummary || []).map(p => p.platform), ...(pm.blockers || []).map(b => b.platform)]);
+    out.blockers = [...d.blockers.filter(b => !covered.has(b.platform)), ...(pm.blockers || []).map(b => ({ id:b.id, platform:b.platform, title:b.title, owner:b.owner, days:b.daysBlocked || 0, escalated: (d.blockers.find(x => x.id === b.id) || {}).escalated }))];
+  }
 
   if (arr(it.slaTrend)) {
     out.trend = it.slaTrend.map(t => ({ day:t.day, response:t.responseMins, sla:t.slaPct, velocity: t.velocity ?? null }));
     out.deflection = it.slaTrend.map(t => ({ day:t.day, deflected:t.aiDeflected ?? 0, escalated: t.humanEscalated ?? null }));
   }
   if (k.avgResponseTimeMins != null) out.trend = out.trend.map((t, i, a) => i === a.length - 1 ? { ...t, response: k.avgResponseTimeMins } : t);
-  if (arr(it.atRiskTickets)) out.tickets = it.atRiskTickets.map(t => ({ id:t.id, pri:t.priority, title:t.title, assignee:t.assignee || 'Unassigned', remaining: t.minsRemaining + (f - T0) / 60000, total: ({ P1:60, P2:120 })[t.priority] || 240, state: t.state || 'Open' }));
+  if (arr(it.atRiskTickets)) out.tickets = it.atRiskTickets.map(t => ({ id:t.id, pri:t.priority, title:t.title, assignee:t.assignee || 'Unassigned', remaining: t.minsRemaining + (f - T0) / 60000, total: t.slaMins || ({ P1:60, P2:120 })[t.priority] || 240, state: t.state || 'Open' }));
 
   if (arr(cm.pendingMessages)) {
     const key = m => m.source + '|' + m.sender + '|' + m.subject;
@@ -324,6 +328,7 @@ function mapPayload(j, d, T0) {
     out.blocks = days.map((day, i) => ({ id:'api-f' + i, day, time:'API aggregate', title:'Deep work (spread evenly)', hrs:(c.deepWorkHours || 0) / 5, protectedBlock: keep['api-f' + i] !== false }));
   }
   if (cm.executiveBrief) out.apiBrief = cm.executiveBrief;
+  if (arr(j._sources)) out.sources = j._sources;
 
   if (arr(j.vendorsAndRoi)) {
     out.vendors = j.vendorsAndRoi.map((v, i) => { const s = (v.score || 0) / 10; return { id:'apiv' + i, name:v.vendor, cap:s, sec:s, integ:s, cost:s, monthly:v.cost || 0, stage:v.stage }; });
@@ -520,7 +525,7 @@ function Header({ mode, setMode, apiState, lastSync, T0 }) {
   const now = useNow();
   const m = computeMetrics(data, now, T0);
   const status = mode === 'sim' ? { t:'Simulated telemetry', tone:'info' } :
-    apiState === 'connected' ? { t:'Local API connected', tone:'ok' } :
+    apiState === 'connected' ? (data.sources ? { t:`Local API: ${data.sources.filter(s => s.status === 'live').length} of ${data.sources.length} sources live`, tone: data.sources.some(s => s.status === 'live') ? 'ok' : 'warn' } : { t:'Local API connected', tone:'ok' }) :
     apiState === 'checking' ? { t:'Connecting to localhost…', tone:'warn' } :
     { t:'Local API offline, using simulated data', tone:'warn' };
   return (
@@ -1152,7 +1157,7 @@ function App() {
         const r = await fetch(API_URL, { signal: ctrl.signal }); clearTimeout(to);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json(); if (dead) return;
-        setData(d => (j && (j.kpis || j.microsoftStack || j.googleStack || j.projectManagement || j.itsm || j.commsTriage || j.vendorsAndRoi) ? mapPayload(j, d, T0) : { ...d, ...j })); setApiState('connected'); setLastSync(new Date());
+        setData(d => (j && (j.kpis || j.microsoftStack || j.googleStack || j.projectManagement || j.itsm || j.commsTriage || j.vendorsAndRoi || j._sources) ? mapPayload(j, d, T0) : { ...d, ...j })); setApiState('connected'); setLastSync(new Date());
       } catch (e) { clearTimeout(to); if (!dead) setApiState('fallback'); }
       if (!dead) timer = setTimeout(load, 15000);
     };
@@ -1217,7 +1222,10 @@ function PageShell({ data, T0, page, go, collapsed, setCollapsed, mode, setMode,
         <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto p-4" style={{ paddingRight: 'max(16px, env(safe-area-inset-right, 0px))' }}>
           <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-slate-100">{NAV.find(n => n.id === page).label}</h2></div>
           <Boundary key={page}><Page metrics={metrics} T0={T0} openReport={() => setReport(true)} /></Boundary>
-          <footer className="py-6 text-center text-[11px] text-slate-600">Data source: {sourceLabel}. Figures are illustrative until the Local API feeds real values.</footer>
+          <footer className="space-y-1 py-6 text-center text-[11px] text-slate-600">
+            <div>Data source: {sourceLabel}. {data.sources ? 'Sections without a live source still show simulated values.' : 'Figures are illustrative until the Local API feeds real values.'}</div>
+            {data.sources && <div className="flex flex-wrap justify-center gap-1.5">{data.sources.map(s => <span key={s.id} title={s.error || s.updated || ''} className={'rounded px-1.5 py-0.5 ring-1 ring-inset ' + ({ live:'text-emerald-400 ring-emerald-500/30', loading:'text-sky-400 ring-sky-500/30', error:'text-rose-400 ring-rose-500/30' }[s.status] || 'text-slate-500 ring-slate-700')}>{s.label}: {s.status.replace('_', ' ')}</span>)}</div>}
+          </footer>
         </main>
       </div>
       {report && <ReportModal onClose={() => setReport(false)} metrics={metrics} source={sourceLabel} />}

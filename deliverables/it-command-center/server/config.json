@@ -1,0 +1,11 @@
+{
+  "snow": { "assignmentGroup": "" },
+  "outlook": {
+    "vip": [],
+    "unreadHours": 72,
+    "execSyncPattern": "exec|leadership|staff meeting|steering|business review|board",
+    "deepWorkPattern": "focus|deep work|innovation|strategy block|no meetings|heads.?down"
+  },
+  "agent365": { "csv": "../../../ValueLens-Real-Data/agent365_inventory.csv", "staleDays": 7 },
+  "planner": { "overdueIsBlocked": true }
+}
