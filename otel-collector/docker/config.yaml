@@ -8,6 +8,7 @@ receivers:
 
 processors:
   batch: {}
+  deltatocumulative: {}
 
 exporters:
   debug:
@@ -21,6 +22,14 @@ exporters:
   file/traces:
     path: /data/traces.jsonl
     rotation: { max_megabytes: 50, max_backups: 10 }
+  prometheus:
+    endpoint: 0.0.0.0:8889
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
 
 extensions:
   health_check:
@@ -32,12 +41,12 @@ service:
     traces:
       receivers: [otlp]
       processors: [batch]
-      exporters: [debug, file/traces]
+      exporters: [debug, file/traces, otlp/tempo]
     metrics:
       receivers: [otlp]
-      processors: [batch]
-      exporters: [debug, file/metrics]
+      processors: [deltatocumulative, batch]
+      exporters: [debug, file/metrics, prometheus]
     logs:
       receivers: [otlp]
       processors: [batch]
-      exporters: [debug, file/logs]
+      exporters: [debug, file/logs, otlphttp/loki]
